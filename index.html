@@ -1142,6 +1142,10 @@ function route() {
   if (a === 'screen') { const t = T(id); if (!t) return render('<main class="wrap"><p>Auction not found.</p></main>'); return tab === 'overlay' ? pageOverlay(t) : pageProjector(t); }
   if (a === 'join') return pageJoin(id, tab);
   if (a === 'new') return pageForm(null);
+  if (a === 'ipl') { // a link to share: opens the IPL-style auction, and makes it only if this browser has none yet
+    let to = '#/'; try { to = `#/t/${(DB.tournaments.find(x => x.league) || makeLeague()).id}/teams`; } catch (e) { toast(e.message, true); }
+    return location.replace(to);
+  }
   if (a === 't') {
     const t = T(id); if (!t) return go('#/');
     return ({ overview: pageOverview, settings: pageForm, teams: pageTeams, players: pagePlayers, control: pageControl, results: pageResults, ...(cloudOn() ? { signups: pageSignups } : {}) }[tab] || pageOverview)(t);
