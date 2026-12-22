@@ -1,4 +1,4 @@
-// Matchstick Auctions: player sign-up on Appwrite Cloud.
+// StrikeBid: player sign-up and online saving of auctions, on Appwrite Cloud.
 // Runs as an Appwrite Function (Node.js 22, entrypoint index.js, no build command, execute access: Any).
 // It is the only door to the data: the tables and the picture bucket have no public access at all.
 //   Scopes:    databases, tables, columns, indexes, rows, buckets and files, each read + write.
@@ -78,11 +78,15 @@ module.exports = async ({ req, res, error }) => {
   /** First use: make the private tables and the picture bucket. Safe to repeat. */
   async function setup() {
     const exists = e => { if (e.status !== 409) throw e; };
-    const text = (k, size) => ({ key: k, type: 'varchar', size, required: false }), of = type => k => ({ key: k, type, required: false }), int = of('integer'), bool = of('boolean');
+    const text = (k, size) => ({ key: k, type: 'varchar', size, required: false }), of = type => k => ({ key: k, type, required: false }), int = of('integer'), bool = of('boolean'), big = of('mediumtext');
     const tables = {
       auctions: [[text('name', 150), text('sport', 30), text('venue', 200), text('date', 40), int('fee'), text('upi', 100), bool('open')], []],
       signups: [[text('auction', 16), text('info', 3000), text('phone', 10), int('fee'), text('utr', 12), text('proof', 36), text('status', 12), text('note', 200), int('tries')], [{ key: 'auction', type: 'key', attributes: ['auction'] }]],
       claims: [[text('signup', 32)], []],
+      // Saved auctions: "docs" says which save is the newest, "saves" holds the last 20, "pics" the photos and logos.
+      saves: [[text('doc', 16), text('by', 16), big('data')], [{ key: 'doc', type: 'key', attributes: ['doc'] }]],
+      pics: [[text('doc', 16), big('data')], [{ key: 'doc', type: 'key', attributes: ['doc'] }]],
+      docs: [[text('name', 150), int('rev'), text('by', 16), bool('gone')], []], // made last: when it is there, the others are too
     };
     await api('POST', '/tablesdb', { databaseId: DB, name: 'Matchstick Auctions' }).catch(exists);
     for (const [id, [columns, indexes]] of Object.entries(tables)) await api('POST', `/tablesdb/${DB}/tables`, { tableId: id, name: id, permissions: [], rowSecurity: false, columns, indexes }).catch(exists);
@@ -152,6 +156,8 @@ module.exports = async ({ req, res, error }) => {
     },
   };
 
+  const docId = q => { if (typeof q.doc !== 'string' || !/^[0-9a-z]{6,16}$/.test(q.doc)) throw new Stop('Please reload the page and try again.'); };
+
   const admin = {
     async load(q) {
       const get = () => list('auctions', { method: 'orderDesc', attribute: '$createdAt' }, limit(200));
@@ -196,12 +202,73 @@ module.exports = async ({ req, res, error }) => {
       const b = await api('GET', `${files}/${q.id}/view`, null, true).catch(ifMissing(null));
       if (!b) throw new Stop('Picture not found.'); return b.toString('base64');
     },
+
+    /* ---- saved auctions ---- */
+    async heads() {
+      const get = () => list('docs', { method: 'orderDesc', attribute: '$createdAt' }, limit(500));
+      const r = await get().catch(async e => { if (e.status !== 404) throw e; await setup(); return get(); });
+      return r.rows.map(h => ({ doc: h.$id, name: h.name, rev: h.rev, gone: !!h.gone }));
+    },
+    /** Save one auction. "rev" is the save it was changed from: if someone else saved in between, nothing is overwritten.
+        The new save's ID holds its number, and Appwrite refuses the same ID twice, so two devices can never both win. */
+    async keep(q) {
+      docId(q); if (!hex(q.by, 16) || !Number.isInteger(q.rev) || q.rev < 0) throw new Stop('Please reload the page and try again.');
+      let d = null; try { d = typeof q.data === 'string' ? q.data.length <= 1500000 && JSON.parse(q.data) : null; } catch { /* not an auction */ }
+      if (d === false) throw new Stop('This auction is too big to save online.', 'big');
+      if (!d || typeof d !== 'object' || !Array.isArray(d.teams) || !Array.isArray(d.players)) throw new Stop('This auction could not be read.');
+      const h = await row('docs', q.doc), now = h ? h.rev : 0;
+      let base = h?.gone && q.rev === 0 ? now : q.rev;
+      if (h && !h.gone && now === base + 1 && h.by === q.by) base = now; // this device's own last save, whose answer got lost
+      if (now !== base) throw new Stop('This auction was changed on another device.', 'newer');
+      const rev = base + 1, id = `${q.doc}-${rev}`, save = { doc: q.doc, by: q.by, data: q.data }, head = { name: str(d.name).slice(0, 150), rev, by: q.by, gone: false };
+      const point = x => (h ? patch('docs', q.doc, x) : add('docs', q.doc, x).catch(e => { if (e.status !== 409) throw e; return patch('docs', q.doc, x); }));
+      try { await add('saves', id, save); } catch (e) {
+        if (e.status !== 409) throw e;
+        const c = await row('saves', id);
+        if (c && c.by !== q.by) { // another device got there first; if it stopped half-way, finish its save
+          if (Date.now() - Date.parse(c.$createdAt) > 30000) { let n = ''; try { n = str(JSON.parse(c.data).name).slice(0, 150); } catch { /* no name */ } await point({ ...head, by: c.by, name: n }); }
+          throw new Stop('This auction was changed on another device.', 'newer');
+        }
+        await patch('saves', id, save); // this device's own save that stopped half-way
+      }
+      await point(head);
+      if (rev > 20) await drop('saves', `${q.doc}-${rev - 20}`);
+      return rev;
+    },
+    async open(q) {
+      docId(q); const h = await row('docs', q.doc), s = h && !h.gone && await row('saves', `${q.doc}-${h.rev}`);
+      if (!s) throw new Stop('This auction is not saved online any more.', 'gone'); return { rev: h.rev, data: s.data };
+    },
+    /** Delete an auction, its older saves and its pictures. Only its number stays, so other devices learn that it is gone. */
+    async discard(q) {
+      docId(q); const h = await row('docs', q.doc); if (!h) return true;
+      if (!h.gone) {
+        if (h.rev !== q.rev) throw new Stop('This auction was changed on another device.', 'newer');
+        await patch('docs', q.doc, { name: '', rev: h.rev + 1, by: '', gone: true });
+      }
+      for (const t of ['saves', 'pics']) for (let i = 0; i < 40; i++) {
+        const { rows: r } = await list(t, eq('doc', q.doc), { method: 'select', values: ['$id'] }, limit(25)); if (!r.length) break;
+        await Promise.all(r.map(x => drop(t, x.$id)));
+      }
+      return true;
+    },
+    // Photos and logos are saved once each, apart from the auction, so every bid sends only a little.
+    async putpics(q) {
+      docId(q); if (!Array.isArray(q.pics) || q.pics.length > 40) throw new Stop('Please reload the page and try again.');
+      for (const p of q.pics) if (typeof p !== 'string' || p.length > 700000 || !/^data:image\/(jpeg|png|webp|gif|svg\+xml)[;,]/.test(p)) throw new Stop('One of the pictures is too big to save online.', 'big');
+      await Promise.all(q.pics.map(p => add('pics', require('crypto').createHash('sha256').update(q.doc + '|' + p).digest('hex').slice(0, 32), { doc: q.doc, data: p }).catch(e => { if (e.status !== 409) throw e; })));
+      return true;
+    },
+    async getpics(q) {
+      docId(q); if (!Array.isArray(q.ids) || q.ids.length > 20 || !q.ids.every(i => hex(i, 32))) throw new Stop('Please reload the page and try again.');
+      return Promise.all(q.ids.map(async i => { const r = await row('pics', i); return r?.doc === q.doc ? r.data : null; }));
+    },
   };
 
   // Always answers 200 with ok true/false: Appwrite may replace error answers with a page of its own.
   // Any website may call this, because access is decided by the private link or the organiser's login, never by the site.
   const send = o => res.text(JSON.stringify(o), 200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-  if (req.method !== 'POST') return send({ ok: true, data: 'Matchstick Auctions sign-up is running.' });
+  if (req.method !== 'POST') return send({ ok: true, data: 'StrikeBid online service is running.' });
   try {
     let q; try { q = JSON.parse(req.bodyText); } catch { q = null; }
     const own = o => typeof q?.do === 'string' && Object.hasOwn(o, q.do) && o[q.do];

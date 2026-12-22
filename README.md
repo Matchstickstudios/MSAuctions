@@ -25,7 +25,7 @@ Data is stored only in the browser you use. Use **Backup and restore** on the My
 
 Before putting it online, set your own database details in `auction-platform/config.php`. Do not commit real passwords.
 
-## Player sign-up on GitHub Pages (free, with Appwrite Cloud)
+## Online saving and player sign-up on GitHub Pages (free, with Appwrite Cloud)
 
 The standalone app can take player registrations: one link per auction, details and photo, a UPI QR code for the fee,
 Payment ID and screenshot, and approval in the **Sign-ups** tab. The data is stored in your own Appwrite project.
@@ -48,5 +48,15 @@ Payment ID and screenshot, and approval in the **Sign-ups** tab. The data is sto
 7. Publish the file, open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
    The first login makes the tables and the picture storage.
 
-Approve players on the computer that will run the auction, because the player list is saved in that browser.
+### Online saving
+
+Press **Log in** at the top of the site once on each phone or computer. From then on every auction, with its teams, players,
+photos and bids, saves online by itself, and the same auctions show on every device where you are logged in.
+
+- Each auction is also kept in the browser, so bidding goes on without internet. The top of the page shows **Not online**, and the changes are sent when the internet is back.
+- If the same auction was changed on two devices, nothing is overwritten: open it and choose which version to keep.
+- The last 20 saves of each auction stay in the `saves` table. Deleting an auction deletes them and its photos.
+- Without a login, everything stays in that browser only, as before.
+- After updating `index.js`, upload the function again (step 2) before publishing the page. The first login adds the new tables.
+
 Free projects pause after a week without use: open the Appwrite console to start one again.

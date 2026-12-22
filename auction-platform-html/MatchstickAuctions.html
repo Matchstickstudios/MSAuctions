@@ -243,6 +243,9 @@ body.ovl { overflow:hidden; }
 @keyframes stump { from { transform:none; } } @keyframes bail { from { transform:none; } 45% { transform:translateY(-58px) rotate(260deg); } } @keyframes bowl { from { transform:translate(-78px,-60px); } 30% { transform:translate(-50px,6px); } 58% { transform:translate(-6px,-12px); } }
 
 /* ---- parts only the standalone app has ---- */
+.cloud { white-space:nowrap; } .cloud.offline,.cloud.error,.cloud.clash,.cloud.full { color:#FFE9A8!important; } #clash { border-left:8px solid var(--accent); }
+@media (max-width:760px){ .cloud.saved span,.cloud.saving span { display:none; } .topbar nav a.cloud { display:inline-block!important; }
+  .topbar nav a.cloud:is(.offline,.error,.clash,.full) { position:fixed; left:12px; bottom:12px; z-index:60; margin:0; padding:9px 14px; border-radius:8px; background:#1F1713; box-shadow:0 2px 10px rgba(0,0,0,.35); } }
 .join { max-width:620px; } .join > * + * { margin-top:18px; } .join .alert { margin-bottom:0; } .join .btn-lg { white-space:normal; } .qr { width:min(300px,100%); margin:0 auto 16px; background:#fff; padding:8px; border:1px solid var(--line2); border-radius:12px; } .qr svg { display:block; width:100%; height:auto; } @media (hover:hover) and (pointer:fine) { .only-phone { display:none; } }
 .su-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 0; border-bottom:1px solid var(--line2); } .su-row .grow { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; } .su-row .actions { flex:0 1 auto; align-items:flex-start; } .avatar[data-pic] { overflow:hidden; } .avatar[data-pic] img { width:100%; height:100%; object-fit:cover; }
 .proof { flex:none; width:56px; height:80px; padding:0; border:1px solid var(--field); border-radius:6px; overflow:hidden; background:var(--panel2); color:var(--muted); font-size:.7rem; cursor:pointer; } .proof img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
@@ -444,9 +447,12 @@ function load() { try { return JSON.parse(localStorage.getItem(STORE)) || { seq:
 let holdSave = false; // many steps at once are saved together at the end
 function save() {
   if (holdSave) return;
+  DB.tournaments.forEach(t => { t.cid ||= t.league ? 'practiceleague' : t.sample ? 'practicesample' : hexId(8); }); // the auction's name online
   try { localStorage.setItem(STORE, JSON.stringify(DB)); }
   catch (e) { toast('Browser storage is full. Use smaller photos or delete old auctions (back up first).', true); throw e; }
+  Net.soon();
 }
+const hexId = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
 /** Take over what another window saved. Each auction stays the same object, so an open page keeps working on the current data. */
 function reload() {
   const old = DB.tournaments; DB = load();
@@ -732,6 +738,136 @@ async function me(what, args = {}) {
 const appUrl = h => location.href.split('#')[0] + h;
 const joinUrl = (id, token) => appUrl('#/join/' + id + (token ? '/' + token : ''));
 
+/* ---------------- online saving ----------------
+   Every auction is kept in this browser first, so bidding never waits for the internet, and then saved online.
+   An auction is the same online under its "cid". SYNCED remembers, for this browser, which online save each auction came from. */
+const SYNCED = 'strikebid_online';
+const Net = {
+  timer: 0, busy: false, again: false, state: '', clash: new Set(), skip: new Set(), hashes: new Map(),
+  memo() { let m = null; try { m = JSON.parse(localStorage.getItem(SYNCED)); } catch { /* start fresh */ } return { dev: hexId(8), docs: {}, gone: {}, ...m }; },
+  keep(change) { const m = this.memo(); change(m); localStorage.setItem(SYNCED, JSON.stringify(m)); return m; },
+  /** A short fingerprint, to see whether an auction changed. */
+  mark(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); },
+  isPic: v => typeof v === 'string' && v.startsWith('data:image/'),
+  async picId(cid, p) { const k = cid + '|' + p; if (!this.hashes.has(k)) this.hashes.set(k, [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('')); return this.hashes.get(k); },
+  /** The auction as it is saved online: without this browser's own number, and with pictures replaced by their IDs. */
+  async pack(t) {
+    const { id, ...x } = t, pics = new Map(); JSON.stringify(x, (k, v) => { if (this.isPic(v)) pics.set(v, ''); return v; });
+    for (const p of pics.keys()) pics.set(p, await this.picId(t.cid, p));
+    const data = JSON.stringify(x, (k, v) => (this.isPic(v) ? 'pic:' + pics.get(v) : v === 'practice-' + id ? 'practice-0' : v));
+    return { data, mark: this.mark(data), pics };
+  },
+  soon(ms = 1500) { if (!cloudOn() || !session) return; clearTimeout(this.timer); this.show('saving'); this.timer = setTimeout(() => this.run(), ms); },
+  /** Save what changed here, then fetch what changed elsewhere. One window at a time. */
+  async run() {
+    if (!cloudOn() || !session) return this.show('');
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    try { await (navigator.locks ? navigator.locks.request('strikebid-online', () => this.round()) : this.round()); this.show(this.clash.size ? 'clash' : this.full ? 'full' : 'saved'); }
+    catch (e) { this.why = e.message; this.show(!session ? '' : !navigator.onLine || /^(No connection|Could not reach)/.test(e.message) ? 'offline' : 'error'); }
+    this.busy = false;
+    if (this.again) { this.again = false; this.soon(300); }
+  },
+  async round() {
+    this.full = false;
+    if (!this.ready) { await me('heads'); this.ready = true; } // the first time ever, this makes the tables
+    for (const [doc, rev] of Object.entries(this.memo().gone)) {
+      try { await me('discard', { doc, rev }); } catch (e) { if (e.code !== 'newer') throw e; toast('An auction you deleted was changed on another device, so it is back.'); }
+      this.keep(m => { delete m.gone[doc]; delete m.docs[doc]; });
+    }
+    for (const t of load().tournaments) if (t.cid && !this.clash.has(t.cid)) await this.push(t);
+    const heads = await me('heads'); for (const h of heads) await this.pull(h);
+  },
+  async push(t) {
+    const p = await this.pack(t), m = this.memo(), was = m.docs[t.cid]; if (was?.mark === p.mark) return;
+    this.show('saving');
+    const sent = new Set(was?.pics || []), todo = [...p.pics].filter(([, id]) => !sent.has(id)).map(([v]) => v);
+    while (todo.length) { const some = [todo.pop()]; let size = some[0].length; while (todo.length && some.length < 25 && size + todo[todo.length - 1].length < 500000) { size += todo[todo.length - 1].length; some.push(todo.pop()); } await me('putpics', { doc: t.cid, pics: some }); }
+    this.keep(x => { x.dev = m.dev; });
+    try { const rev = await me('keep', { doc: t.cid, rev: was?.rev || 0, by: m.dev, data: p.data }); this.keep(x => { x.docs[t.cid] = { rev, mark: p.mark, pics: [...p.pics.values()] }; }); }
+    catch (e) { if (e.code !== 'newer') throw e; } // settled in pull()
+  },
+  /** Bring one auction up to date with its online save. */
+  async pull(h, force) {
+    const cid = h.doc, find = () => load().tournaments.find(x => x.cid === cid), m = this.memo(), was = m.docs[cid];
+    let mine = find(); const p = mine && await this.pack(mine), changed = mine && was?.mark !== p.mark, raw = JSON.stringify(mine);
+    if (m.gone[cid]) return;
+    if (h.gone) {
+      this.clash.delete(cid); if (!mine || !was) return;
+      if (changed) { this.edit(() => { const t = DB.tournaments.find(x => x.cid === cid); t.cid = hexId(8); }); this.keep(x => { delete x.docs[cid]; }); toast(`${mine.name} was deleted on another device. Your changed copy is kept.`); return this.soon(100); }
+      this.keep(x => { delete x.docs[cid]; }); return this.edit(() => { DB.tournaments = DB.tournaments.filter(x => x.cid !== cid); }, true);
+    }
+    if (mine && was && h.rev <= was.rev && !force) { if (!changed) this.clash.delete(cid); return; }
+    const untouched = mine && !was && (mine.league || mine.sample) && mine.status === 'setup' && !mine.bids.length; // a new practice auction gives way to the one online
+    if (this.skip.has(cid + h.rev) && !force) { this.full = true; return; }
+    if (this.clash.has(cid) && !force) return;
+    const got = await me('open', { doc: cid });
+    if (changed && !force && !untouched) {
+      if (this.mark(got.data) === p.mark) return void this.keep(x => { x.docs[cid] = { rev: got.rev, mark: p.mark, pics: [...p.pics.values()] }; }); // both are the same
+      this.clash.add(cid); return this.refresh();
+    }
+    const ids = [...new Set([...got.data.matchAll(/"pic:([0-9a-f]{32})"/g)].map(x => x[1]))], have = new Map(p ? [...p.pics].map(([v, i]) => [i, v]) : []);
+    const need = ids.filter(i => !have.has(i));
+    for (let i = 0; i < need.length; i += 15) { const some = need.slice(i, i + 15), r = await me('getpics', { doc: cid, ids: some }); some.forEach((x, k) => have.set(x, r[k])); }
+    if (JSON.stringify(find()) !== raw) return this.soon(300); // changed here in the meantime: look again
+    this.edit(() => {
+      const old = DB.tournaments.find(x => x.cid === cid), first = JSON.parse(got.data); let top = 0;
+      JSON.stringify(first, (k, v) => { if (k === 'id' && Number.isInteger(v)) top = Math.max(top, v); return v; }); DB.seq = Math.max(DB.seq, top + 1); // new teams and players here must not reuse a number
+      const id = old ? old.id : newId(), t = JSON.parse(got.data, (k, v) => (v === 'practice-0' ? 'practice-' + id : typeof v === 'string' && /^pic:[0-9a-f]{32}$/.test(v) ? have.get(v.slice(4)) || v : v));
+      const before = JSON.stringify(DB);
+      if (old) { Object.keys(old).forEach(k => delete old[k]); Object.assign(old, { id, ...t }); } else DB.tournaments.push({ id, ...t });
+      try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch { DB = JSON.parse(before); if (!old) DB.tournaments.pop(); this.skip.add(cid + h.rev); this.full = true; return; }
+      this.clash.delete(cid); this.keep(x => { x.docs[cid] = { rev: got.rev, mark: this.mark(got.data), pics: ids }; });
+    }, true);
+  },
+  /** Change the data on behalf of another device, then show it. */
+  edit(change, show) { reload(); change(); localStorage.setItem(STORE, JSON.stringify(DB)); if (show) this.refresh(); },
+  refresh() {
+    const h = location.hash; if (/^#\/(join|login|new)/.test(h)) return;
+    if (/^#\/screen\//.test(h)) return onExternalChange();
+    if (document.activeElement?.closest?.('form') || $('dialog[open]')) return toast('This page has newer data from another device. Finish typing, then open it again.');
+    const y = scrollY; route(); scrollTo(0, y);
+  },
+  /** Both this browser and another device changed the auction: the organiser chooses. */
+  async settle(t, online) {
+    const cid = t.cid, h = (await me('heads')).find(x => x.doc === cid);
+    if (online) { this.edit(() => { const c = structuredClone(DB.tournaments.find(x => x.cid === cid)), id = newId(); DB.tournaments.push(JSON.parse(JSON.stringify({ ...c, id, cid: hexId(8), name: c.name + ' (this browser)', league: undefined, sample: undefined, practice: undefined, ...(c.practice ? { cloud: undefined } : {}) }))); }); await this.pull(h, true); }
+    else { this.keep(m => { m.docs[cid] = { rev: h.gone ? 0 : h.rev, mark: '', pics: m.docs[cid]?.pics || [] }; }); this.clash.delete(cid); }
+    await this.run(); route();
+  },
+  forget(t) { if (this.memo().docs[t.cid]) this.keep(m => { m.gone[t.cid] = m.docs[t.cid].rev; }); this.clash.delete(t.cid); },
+  words() { return { saved: ['☁', 'Saved online'], saving: ['↻', 'Saving online…'], offline: ['⚠', 'Not online'], error: ['⚠', 'Not saved online'], clash: ['⚠', 'Choose a version'], full: ['⚠', 'Browser is full'] }[this.state]; },
+  pill() { const w = this.words(); return !cloudOn() ? '' : !session ? '<a href="#/login">Log in</a>' : `<a class="cloud ${this.state}" href="#/login" title="${w?.[1] || 'Online saving'}">${w ? `${w[0]}<span> ${w[1]}</span>` : '☁'}</a>`; },
+  show(s) { this.state = s; const e = $('.cloud'); if (e) e.outerHTML = this.pill(); const d = $('#netWhy'); if (d) d.textContent = this.explain(); },
+  explain() { return { saved: 'Everything is saved online. Log in on another phone or computer to see the same auctions.', saving: 'Saving your latest changes…', offline: 'There is no connection now. Your changes are safe in this browser and will be saved online when the internet is back.', error: 'Your changes are safe in this browser, but could not be saved online: ' + this.why, clash: 'An auction was changed here and on another device. Open it to choose which version to keep.', full: 'This browser has no room for one of your online auctions. Delete an auction you no longer need here, or use another browser.' }[this.state] || ''; },
+};
+addEventListener('online', () => Net.soon(200));
+addEventListener('storage', e => { if (e.key !== SESSION) return; try { session = JSON.parse(e.newValue); } catch { session = null; } Net.show(session ? Net.state : ''); if (session) Net.soon(200); }); // logged in or out in another window
+document.addEventListener('visibilitychange', () => { if (session) Net.soon(document.hidden ? 0 : 200); });
+addEventListener('beforeunload', e => { if (session && ['saving', 'offline', 'error'].includes(Net.state) && !/^#\/(join|screen)/.test(location.hash)) e.preventDefault(); });
+// Look for changes from other devices: often on the big screen, now and then elsewhere.
+document.addEventListener('click', e => { const b = e.target.closest?.('#useOnline,#useMine'); if (!b) return; const t = T(location.hash.split('/')[2]); if (!t || (b.id === 'useMine' && !confirm('Keep the version on this screen? It replaces the online version on every device.'))) return; b.disabled = true; Net.settle(t, b.id === 'useOnline').catch(x => { b.disabled = false; toast(x.message, true); }); });
+let netTick = 0; setInterval(() => { netTick++; if (session && !document.hidden && !Net.busy && !/^#\/join/.test(location.hash) && netTick % (/^#\/screen/.test(location.hash) ? 1 : 4) === 0) Net.run(); }, 5000);
+
+function loginForm(done) {
+  setTimeout(() => { const f = $('#cl'); if (f) f.onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(f), b = f.querySelector('button'); b.disabled = true;
+    try { await logIn(fd.get('email').trim(), fd.get('password')); Net.soon(0); done(); }
+    catch (ex) { b.disabled = false; if ($('#cerr')) $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(ex.code === 'user_invalid_credentials' ? 'Wrong email or password.' : ex.message)}</div>`; }
+  }; });
+  return `<form class="card" id="cl" style="max-width:460px"><h2>Organiser login</h2><p class="muted">Log in to save every auction online and see it on any phone or computer. Use the user you made in Appwrite.</p><div id="cerr"></div>
+      <div class="field"><label for="ce">Email</label><input type="email" id="ce" name="email" required autocomplete="username"></div><div class="field"><label for="cp">Password</label><input type="password" id="cp" name="password" required autocomplete="current-password"></div>
+      <button class="btn">Log in</button></form>`;
+}
+function pageLogin() {
+  if (!cloudOn()) return go('#/');
+  if (!session) return render(shell(loginForm(() => go('#/'))));
+  render(shell(`<div class="card" style="max-width:560px"><h2>Online saving is on</h2><p id="netWhy">${esc(Net.explain())}</p>
+    <p class="muted small">Log out on a computer that other people use. Auctions already on it stay there until you delete them.</p>
+    <div class="row"><button class="btn" id="netNow">Save now</button><button class="btn btn-ghost" id="netOut">Log out</button></div></div>`));
+  $('#netNow').onclick = () => Net.soon(0); $('#netOut').onclick = () => { if (['saving', 'offline', 'error'].includes(Net.state) && !confirm('Your latest changes are not saved online yet. Log out anyway? They stay in this browser.')) return; logOut(); clearTimeout(Net.timer); Net.state = ''; go('#/'); };
+}
+
 /** Any picture → a smaller JPEG file that fits the upload limit. */
 async function toJpeg(file, max) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Please choose an image file (JPG or PNG).');
@@ -915,14 +1051,7 @@ async function pageSignups(t) {
   const box = h => { if (still()) $('#su').innerHTML = h; }, again = () => location.hash === here && pageSignups(t);
   if (t.practice) onExternalChange = again; // the practice form may be open in another tab
   if (!session && !t.practice) {
-    box(`<form class="card" id="cl" style="max-width:460px"><h2>Organiser login</h2><p class="muted">Log in with the user you made in Appwrite.</p><div id="cerr"></div>
-      <div class="field"><label for="ce">Email</label><input type="email" id="ce" name="email" required autocomplete="username"></div><div class="field"><label for="cp">Password</label><input type="password" id="cp" name="password" required autocomplete="current-password"></div>
-      <button class="btn">Log in</button></form>`);
-    return $('#cl').onsubmit = async e => {
-      e.preventDefault(); const fd = new FormData(e.target), b = e.target.querySelector('button'); b.disabled = true;
-      try { await logIn(fd.get('email').trim(), fd.get('password')); again(); }
-      catch (ex) { b.disabled = false; if (still()) $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(ex.code === 'user_invalid_credentials' ? 'Wrong email or password.' : ex.message)}</div>`; }
-    };
+    return box(loginForm(again));
   }
   let a = null, list = [], others = [];
   try {
@@ -1142,6 +1271,7 @@ function route() {
   if (a === 'screen') { const t = T(id); if (!t) return render('<main class="wrap"><p>Auction not found.</p></main>'); return tab === 'overlay' ? pageOverlay(t) : pageProjector(t); }
   if (a === 'join') return pageJoin(id, tab);
   if (a === 'new') return pageForm(null);
+  if (a === 'login') return pageLogin();
   if (a === 'ipl') { // a link to share: opens the IPL-style auction, and makes it only if this browser has none yet
     let to = '#/'; try { to = `#/t/${(DB.tournaments.find(x => x.league) || makeLeague()).id}/teams`; } catch (e) { toast(e.message, true); }
     return location.replace(to);
@@ -1160,11 +1290,13 @@ function clearWm() { wmEye?.disconnect(); const f = $('.foot'), w = $('.wm'); if
 function shell(body, t = null, tab = '') {
   const tabs = [['overview', 'Overview'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() || t?.practice ? [['signups', 'Sign-ups']] : []), ['control', 'Live auction'], ['results', 'Results'], ['settings', 'Settings']];
   return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt="">${WORD}</a>
-    <nav>${themeSwitch()}<a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
+    <nav>${themeSwitch()}${Net.pill()}<a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
   ${t ? `<div class="t-head"><div class="wrap"><div class="t-title">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
     <div><h1>${esc(t.name)}</h1><span class="badge badge-${t.status}" id="hdrBadge">${t.status}</span></div></div>
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
-  <main class="wrap">${body}</main><footer class="foot wrap muted">${APP_NAME} · Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.</footer>`;
+  <main class="wrap">${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
+    <div class="row"><button class="btn" id="useOnline">Use the online version</button><button class="btn btn-ghost" id="useMine">Keep the version on this screen</button></div><p class="muted small" style="margin-bottom:0">If you use the online version, the one here is kept as a separate copy in My Auctions.</p></div>` : ''}${body}</main>
+  <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'}</footer>`;
 }
 
 /* ---------------- dashboard ---------------- */
@@ -1179,7 +1311,8 @@ function pageDashboard() {
   `<div class="grid g3">${list.map(t => `<a class="card t-card" href="#/t/${t.id}/overview"><div class="row between"><span style="font-size:28px">${sport(t.sport).icon}</span><span class="badge badge-${t.status}">${t.status}</span></div>
     <h3 style="margin:10px 0 4px">${esc(t.name)}</h3><div class="muted small">${t.date ? esc(new Date(t.date).toDateString()) : 'Date not set'}${t.venue ? ' · ' + esc(t.venue) : ''}</div>
     <div class="row small" style="margin-top:12px"><span class="chip">${t.teams.length} teams</span><span class="chip">${t.players.length} players</span><span class="chip">${t.players.filter(p => p.status === 'sold').length} sold</span></div></a>`).join('')}</div>`}
-  <details class="card more" style="margin-top:22px"><summary>Backup and restore</summary><div><p class="muted" style="margin-top:0">Your auctions are saved only in this browser. Download a backup before the auction day, or to move to another computer.</p>
+  ${cloudOn() && !session ? `<div class="card nextup" style="margin-top:22px"><div><h2>Save your auctions online</h2><p class="muted">Log in once, and every auction saves by itself. Log in on another phone or computer to see the same auctions there.</p></div><a class="btn" href="#/login">Log in</a></div>` : ''}
+  <details class="card more" style="margin-top:22px"><summary>Backup and restore</summary><div><p class="muted" style="margin-top:0">${session ? 'Your auctions are saved online. A backup file is an extra copy for the auction day.' : 'Your auctions are saved only in this browser. Download a backup before the auction day, or to move to another computer.'}</p>
     <div class="row"><button class="btn btn-sm" id="backup">⬇ Download backup</button><label class="btn btn-ghost btn-sm" style="margin:0">⬆ Restore a backup<input type="file" id="restore" accept=".json" hidden></label></div></div></details>`));
   $$('[data-sample]').forEach(b => b.onclick = () => { try { const t = makeSample(); toast('Sample auction ready. Nothing in it is real.'); go(`#/t/${t.id}/overview`); } catch (e) { toast(e.message, true); } });
   $$('[data-league]').forEach(b => b.onclick = () => { try { const t = makeLeague(); toast('13 teams and 195 players are ready. Nobody in it is real.'); go(`#/t/${t.id}/overview`); } catch (e) { toast(e.message, true); } });
@@ -1187,7 +1320,7 @@ function pageDashboard() {
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.tournaments)) throw 0;
-      if (!confirm('Replace all current data in this browser with this backup?')) return; DB = d; save(); toast('Backup restored.'); route(); }
+      if (!confirm('Replace all current data in this browser with this backup?')) return; DB = d; Net.keep(m => { m.docs = {}; }); save(); toast('Backup restored.'); route(); }
     catch { toast('That file is not a valid backup.', true); }
   };
 }
@@ -1241,7 +1374,7 @@ function pageForm(t) {
   };
   if (!isNew) $('#del').onclick = () => {
     if (prompt('Type the tournament name to delete it forever:') !== t.name) return toast('Name did not match. Nothing deleted.', true);
-    DB.tournaments = DB.tournaments.filter(x => x !== t); save(); toast('Tournament deleted.'); go('#/');
+    Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== t); save(); toast('Tournament deleted.'); go('#/');
   };
 }
 
@@ -1281,11 +1414,11 @@ function pageOverview(t) {
   if (t.league) {
     if ($('#lPlay')) $('#lPlay').onclick = () => { if (!confirm('Auction every player who is left with made-up bids? Players already sold stay with their teams.')) return; try { playRest(t); toast('Done. Every squad is in Results.'); } catch (e) { reload(); toast(e.message, true); } route(); };
     $('#lReset').onclick = () => { if (!confirm('Start this auction again? All bids are cleared. Your teams and players stay.')) return; try { makeLeague(); toast('All players are back in the pool.'); route(); } catch (e) { toast(e.message, true); } };
-    $('#lDel').onclick = () => { if (!confirm('Delete this practice auction? Your other auctions stay.')) return; DB.tournaments = DB.tournaments.filter(x => x !== T(t.id)); save(); toast('Practice auction deleted.'); go('#/'); };
+    $('#lDel').onclick = () => { if (!confirm('Delete this practice auction? Your other auctions stay.')) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== T(t.id)); save(); toast('Practice auction deleted.'); go('#/'); };
   }
   if (t.sample) {
     $('#sReset').onclick = () => { if (!confirm('Start the sample again? Everything you did in the sample is cleared.')) return; try { makeSample(); toast('The sample is back to the start.'); route(); } catch (e) { toast(e.message, true); } };
-    $('#sDel').onclick = () => { if (!confirm('Delete the sample auction? Your other auctions stay.')) return; DB.tournaments = DB.tournaments.filter(x => !x.sample); save(); toast('Sample deleted.'); go('#/'); };
+    $('#sDel').onclick = () => { if (!confirm('Delete the sample auction? Your other auctions stay.')) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => !x.sample); save(); toast('Sample deleted.'); go('#/'); };
   }
 }
 
@@ -1691,7 +1824,9 @@ function pageOverlay(t) {
 }
 
 if (!/^#\/(screen|join)\//.test(location.hash)) intro();
+if (DB.tournaments.some(t => !t.cid)) { try { save(); } catch { /* storage is full */ } }
 route();
+if (!/^#\/join/.test(location.hash)) Net.soon(400);
 </script>
 </body>
 </html>
