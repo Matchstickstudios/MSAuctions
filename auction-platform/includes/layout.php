@@ -3,13 +3,13 @@
 function head_assets(): void { ?>
 <link rel="icon" type="image/svg+xml" href="<?= e(asset('logo.svg')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&family=Jost:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
 <?php }
 
 /** Dark theme switch. The script right after it shows the saved choice. */
 function theme_switch(): void { ?>
-<button type="button" class="sw" role="switch" aria-checked="false" data-theme title="Dark theme"><i><img src="<?= e(asset('logo.svg')) ?>" alt=""></i><span>Dark theme</span></button><script>document.querySelector('[data-theme]').setAttribute('aria-checked', document.documentElement.classList.contains('night'));</script>
+<button type="button" class="sw" role="switch" aria-checked="false" data-theme title="Dark theme"><i><img src="<?= e(asset('ball.svg')) ?>" alt=""></i><span>Dark theme</span></button><script>document.querySelector('[data-theme]').setAttribute('aria-checked', document.documentElement.classList.contains('night'));</script>
 <?php }
 
 /** Turns the saved dark theme on before the page is drawn. */
@@ -32,7 +32,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 </head>
 <body class="enter">
 <header class="topbar">
-  <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><span><?= e(APP_NAME) ?></span></a>
+  <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><?php [$w1, $w2] = explode(' ', APP_NAME, 2) + [1 => '']; ?><span class="word"><b><?= e($w1) ?></b><i><?= e(mb_strtolower($w2)) ?></i></span></a>
   <nav>
     <?php theme_switch(); if ($u): ?>
       <a href="<?= e(url('dashboard.php')) ?>">My Auctions</a>

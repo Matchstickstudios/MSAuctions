@@ -123,7 +123,7 @@ if ($payOpen) {
       <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you have paid. It is your private link back here.</p>
     </form>
   <?php elseif ($p): $in_pool = $p['status'] !== 'pending'; ?>
-    <div class="card" style="text-align:center"><div id="art"><?php if (!$in_pool): ?><div class="bounce" aria-hidden="true"><img src="<?= e(asset('logo.svg')) ?>" alt=""></div><?php endif; ?></div>
+    <div class="card" style="text-align:center"><div id="art"><?php if (!$in_pool): ?><div class="bounce" aria-hidden="true"><img src="<?= e(asset('ball.svg')) ?>" alt=""></div><?php endif; ?></div>
       <h2><?= $in_pool ? "You're in!" : ($p['pay_status'] === 'submitted' ? 'Waiting for approval' : 'Details received') ?></h2>
       <p class="muted"><?= $p['pay_status'] === 'verified' ? 'Your payment is confirmed and you are on the player list.' : ($in_pool ? 'You are on the player list.'
         : ($p['pay_status'] === 'submitted' ? 'Your payment details were sent. The organiser will check your payment and then add you to the player list. This page updates by itself, and you can come back to it any time.' : 'The organiser will review your details and add you to the player list.')) ?></p>

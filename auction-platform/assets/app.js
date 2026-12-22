@@ -53,7 +53,7 @@ function burst(host, n = 28, spread = 220) {
   setTimeout(() => layer.remove(), 1500);
 }
 
-const LOGO = document.querySelector('link[rel=icon]')?.href || '';
+const BALL = (document.querySelector('link[rel=icon]')?.href || '').replace('logo.svg', 'ball.svg');
 /* ---- dark theme switch ---- */
 const isNight = () => document.documentElement.classList.contains('night');
 function setNight(on) { document.documentElement.classList.toggle('night', on); $$('[data-theme]').forEach(b => b.setAttribute('aria-checked', on)); }
@@ -61,7 +61,7 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-theme]'))
 window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.newValue === 'dark'); }); // other open windows follow
 /** A ball flies off an element, with an optional label such as "+₹ 10,000" (a new bid). */
 function hit(host, label = '', size = 1) {
-  if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = LOGO; b.alt = ''; b.className = 'fly';
+  if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = BALL; b.alt = ''; b.className = 'fly';
   b.style.cssText = `--s:${46 * size}px;--tx:${(innerWidth - r.left) * .7}px;--ty:${-r.top - 60}px;left:${r.left + 20}px;top:${r.top}px`;
   document.body.appendChild(b); setTimeout(() => b.remove(), 900);
   if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; document.body.appendChild(l); setTimeout(() => l.remove(), 1250); }
@@ -78,7 +78,7 @@ const wicket = (go, w = 150) => `<svg class="wkt ${go && !calm() ? 'go' : ''}" v
 const UMPIRE = '<svg class="ump" viewBox="0 0 160 170" width="132" aria-hidden="true"><path d="M50 92L30 20M110 92L130 20" stroke="#7F9A96" stroke-width="24" stroke-linecap="round"/><path d="M50 92L30 20M110 92L130 20" stroke="#F4F7F5" stroke-width="20" stroke-linecap="round"/><circle cx="29" cy="14" r="10" fill="#B9774C"/><circle cx="131" cy="14" r="10" fill="#B9774C"/><path d="M44 170V104Q44 84 64 84H96Q116 84 116 104V170Z" fill="#F4F7F5" stroke="#7F9A96" stroke-width="2"/><path d="M68 84L80 108L92 84Z" fill="#07292C"/><path d="M80 108V170" stroke="#7F9A96" stroke-width="2"/><circle cx="80" cy="60" r="22" fill="#B9774C"/><path d="M70 66Q80 76 90 66" fill="none" stroke="#5A2F17" stroke-width="3" stroke-linecap="round"/><circle cx="72" cy="58" r="2.500" fill="#2B1A14"/><circle cx="88" cy="58" r="2.500" fill="#2B1A14"/><path d="M58 46H102L96 28Q80 20 64 28Z" fill="#FFF" stroke="#7F9A96" stroke-width="2"/><path d="M48 48H112" stroke="#07292C" stroke-width="7" stroke-linecap="round"/></svg>';
 function sixer(line) {
   if (calm()) return; const d = document.createElement('div'); d.className = 'six'; d.setAttribute('aria-hidden', 'true');
-  d.innerHTML = `<img src="${LOGO}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
+  d.innerHTML = `<img src="${BALL}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
   setTimeout(() => { if (d.isConnected) burst(d.querySelector('b'), 60, Math.max(innerWidth, 500) * .6); }, 700); d.onclick = () => d.remove(); setTimeout(() => d.remove(), 3000);
 }
 /** The ball rolls down the pitch as the form is filled in: 4 runs for a needed answer, 1 for an extra one. */
@@ -95,7 +95,7 @@ function formOver(form) {
   form.addEventListener('invalid', e => { const f = e.target.closest('.field'); if (!f || calm()) return; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }, true);
   draw();
 }
-const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${LOGO}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
+const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${BALL}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
 
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => document.body.classList.remove('enter'), 900);

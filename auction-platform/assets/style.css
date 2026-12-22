@@ -31,8 +31,9 @@ main.wrap { padding-top:28px; padding-bottom:48px; min-height:70vh; }
 .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 24px; background:var(--night); position:sticky; top:0; z-index:20; }
 .topbar nav { display:flex; gap:16px; align-items:center; } .topbar nav > a:not(.btn) { color:var(--muted); font-weight:600; white-space:nowrap; } .topbar nav > a:not(.btn):hover { color:var(--text); } @media (max-width:520px){ .topbar nav > a:not(.btn) { display:none; } .topbar { padding:10px 16px; } }
 .brand { display:flex; gap:11px; align-items:center; color:var(--text)!important; }
-.brand img { height:34px; width:34px; display:block; transition:transform .5s var(--ease); } .brand:hover img { transform:rotate(180deg); }
-.brand span { font-family:var(--ff-display); font-weight:800; font-size:1.55rem; line-height:1; }
+.brand img { height:42px; width:42px; margin:-4px 0; display:block; transition:transform .5s var(--ease); } .brand:hover img { transform:rotate(-14deg) scale(1.08); }
+/* the name is set like the Matchstick Studios logo: orange word, spaced white word below */
+.word { display:block; font-family:Jost,Futura,sans-serif; line-height:1; } .word b { display:block; font-weight:700; font-size:1.45rem; color:#F9762E; } .word i { display:block; font-style:normal; font-weight:500; font-size:.86rem; letter-spacing:.3em; margin:2px 0 0 .1em; color:#FFF; }
 .t-head { background:linear-gradient(90deg,rgba(7,41,44,.9),rgba(7,41,44,.55) 45%,transparent 80%) 0 0/100% calc(100% - 50px) no-repeat,var(--scene) center 34.5%/max(100%,1400px) auto,var(--night2); } .t-head .wrap { padding-top:24px; }
 .t-title { display:flex; gap:16px; align-items:center; }
 .t-title img,.t-icon { width:58px; height:58px; object-fit:cover; background:#FFF; color:var(--night); display:grid; place-items:center; font-size:28px; border-radius:50%; flex:none; }
@@ -140,7 +141,7 @@ body.proj { overflow:hidden; background:var(--scene) center bottom/cover no-repe
 .scr { position:relative; z-index:1; display:grid; grid-template-rows:auto 1fr auto; height:100vh; padding:2.4vh 3vw; gap:2vh; }
 .scr .hdr { display:flex; justify-content:space-between; align-items:center; gap:2vw; padding:0 8.4vw; min-height:7vh; }
 .scr .tname { display:flex; align-items:center; gap:1vw; font-family:var(--ff-display); font-size:4.6vh; line-height:1; font-weight:700; min-width:0; } .scr .tname img { height:6.4vh; }
-.hdr-r { display:flex; align-items:center; gap:1.2vw; flex:none; } .pbrand { height:4.6vh; }
+.hdr-r { display:flex; align-items:center; gap:1.2vw; flex:none; } .pbrand { height:8vh; margin:-2vh 0; }
 .live { background:#D7263D; color:#FFF; border-radius:.6vh; padding:.8vh 1.4vw; font-weight:700; font-size:2.2vh; line-height:1.3; }
 .pmain { display:grid; grid-template-columns:32% 1fr; gap:3.4vw; align-items:center; min-height:0; } .pmain > * { min-width:0; }
 .pphoto { width:100%; height:64vh; object-fit:cover; object-position:50% 20%; border:.9vh solid #FFF; border-radius:2vh; background:linear-gradient(#11555A 0 62%,#2C8A4B 62%); box-shadow:0 2vh 0 rgba(4,40,24,.35); }
@@ -192,7 +193,8 @@ body.ovl { overflow:hidden; }
 .sw img { position:absolute; left:2px; top:2px; width:22px; height:22px; transition:left .45s var(--ease), transform .45s var(--ease); }
 .sw[aria-checked=true] i { background:#04191D; } .sw[aria-checked=true] i::before { right:auto; left:8px; background:none; box-shadow:4px -2px 0 1px #FFE9A8; } .sw[aria-checked=true] img { left:28px; transform:rotate(360deg); }
 .topbar .sw span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .banner .sw { margin-top:14px; }
-@media (max-width:520px){ .topbar nav { gap:10px; } .brand { gap:8px; } .brand span { font-size:1.2rem; } .topbar .btn-sm { padding:6px 10px; } }
+@media (max-width:520px){ .topbar nav { gap:10px; } .brand { gap:8px; } .word b { font-size:1.25rem; } .word i { font-size:.76rem; } .topbar .btn-sm { padding:6px 10px; } }
+@media (max-width:389px){ .brand { gap:5px; } .brand img { height:36px; width:36px; } .word b { font-size:1.08rem; } .word i { font-size:.66rem; } .topbar nav { gap:8px; } }
 
 /* ---- cricket effects (all switched off for people who ask for less motion) ---- */
 .fly { position:fixed; z-index:65; width:var(--s,46px); height:var(--s,46px); pointer-events:none; animation:fly .85s cubic-bezier(.2,.7,.4,1) forwards; }

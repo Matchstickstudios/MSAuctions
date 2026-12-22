@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matchstick Auctions · Player Auction</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMjMiIGZpbGw9IiNENzI2M0QiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTM3IDVBMjMgMjMgMCAwIDEgMTEgNDNBMzAgMzAgMCAwIDAgMzcgNVoiIGZpbGw9IiM4RTE0MjIiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTE2IDMuNTAwUTMwIDI0IDE2IDQ0LjUwME0yMSAyUTM1IDI0IDIxIDQ2IiBzdHJva2Utd2lkdGg9IjEuMjAwIi8+PHBhdGggZD0iTTEzIDVRMjcgMjQgMTMgNDNNMjQgMlEzOCAyNCAyNCA0NiIgc3Ryb2tlLXdpZHRoPSIyLjYwMCIgc3Ryb2tlLWRhc2hhcnJheT0iMS4zMDAgMi42MDAiLz48L2c+PC9zdmc+"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijg0IDQyIDMwNCAzMDQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZiIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii41NSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTMyNjBCIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iI0Y0NTYwRSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGQjAxRiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJ3IiB4MT0iMCIgeDI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0U4MzMwQyIvPjxzdG9wIG9mZnNldD0iLjE2IiBzdG9wLWNvbG9yPSIjRkY4QTFDIi8+PHN0b3Agb2Zmc2V0PSIuMzYiIHN0b3AtY29sb3I9IiNGRkQ5OEEiLz48c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjRjZEREIwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTIwNSA0NkMyMDEgOTUgMTU4IDExMiAxMzEgMTY1QzEwNiAyMTQgMTA4IDI2MiAxMzEgMzA2TDE2NiAyOTJDMTQwIDI0MCAxNTYgMTk0IDE4MSAxNjZDMjA3IDE5MiAyMjQgMjI4IDIxMiAyNjJMMjA2IDI5MkMyMjggMjc2IDI0MiAyNTYgMjQ4IDIzMkMyNDIgMTk0IDIxNiAxNjYgMjA1IDEzMEMxOTkgMTA1IDIwMSA3OCAyMDUgNDZaIiBmaWxsPSJ1cmwoI2YpIi8+PHBhdGggZD0iTTE0NiAzMDZDMTQwIDI3MCAxNjAgMjUwIDE3MiAyMTJDMTc2IDIzNiAxOTIgMjQ2IDE5NiAyNzBDMTk3IDI4MiAxOTIgMjkyIDE4NCAzMDBaIiBmaWxsPSIjRkZDOTNBIi8+PHBhdGggZD0iTTE1OCAzMDBDMTU1IDI4MCAxNjYgMjY4IDE3MiAyNDhDMTc2IDI2NCAxODQgMjcwIDE4MyAyODRaIiBmaWxsPSIjRkZGM0M0Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQwIDMxNikgcm90YXRlKC0zMikiPjxyZWN0IHg9IjE0NiIgeT0iLTExIiB3aWR0aD0iMTA0IiBoZWlnaHQ9IjIyIiByeD0iOSIgZmlsbD0iI0M4MUYzNSIvPjxwYXRoIGQ9Ik0xNzAtMTFsLTggMjJNMTkxLTExbC04IDIyTTIxMi0xMWwtOCAyMk0yMzMtMTFsLTggMjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE0LTI3SDEyOEMxNDItMjcgMTQ2LTE1IDE2MC0xMVYxMUMxNDYgMTUgMTQyIDI3IDEyOCAyN0gxNEMtNCAyNy04IDE0LTggMFMtNC0yNyAxNC0yN1oiIGZpbGw9InVybCgjdykiIHN0cm9rZT0iIzdBM0UxMiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTQ0IDRIMTM4IiBzdHJva2U9IiNDOThCNDUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg=="><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&family=Jost:wght@500;700&display=swap" rel="stylesheet">
 <script>try { if (localStorage.msa_theme === 'dark') document.documentElement.classList.add('night'); } catch { /* private window */ }</script>
 <style>
 /* ===== Floodlights theme. The website copy is ../auction-platform/assets/style.css: change both together. ===== */
@@ -41,8 +41,9 @@ main.wrap { padding-top:28px; padding-bottom:48px; min-height:70vh; }
 .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 24px; background:var(--night); position:sticky; top:0; z-index:20; }
 .topbar nav { display:flex; gap:16px; align-items:center; } .topbar nav > a:not(.btn) { color:var(--muted); font-weight:600; white-space:nowrap; } .topbar nav > a:not(.btn):hover { color:var(--text); } @media (max-width:520px){ .topbar nav > a:not(.btn) { display:none; } .topbar { padding:10px 16px; } }
 .brand { display:flex; gap:11px; align-items:center; color:var(--text)!important; }
-.brand img { height:34px; width:34px; display:block; transition:transform .5s var(--ease); } .brand:hover img { transform:rotate(180deg); }
-.brand span { font-family:var(--ff-display); font-weight:800; font-size:1.55rem; line-height:1; }
+.brand img { height:42px; width:42px; margin:-4px 0; display:block; transition:transform .5s var(--ease); } .brand:hover img { transform:rotate(-14deg) scale(1.08); }
+/* the name is set like the Matchstick Studios logo: orange word, spaced white word below */
+.word { display:block; font-family:Jost,Futura,sans-serif; line-height:1; } .word b { display:block; font-weight:700; font-size:1.45rem; color:#F9762E; } .word i { display:block; font-style:normal; font-weight:500; font-size:.86rem; letter-spacing:.3em; margin:2px 0 0 .1em; color:#FFF; }
 .t-head { background:linear-gradient(90deg,rgba(7,41,44,.9),rgba(7,41,44,.55) 45%,transparent 80%) 0 0/100% calc(100% - 50px) no-repeat,var(--scene) center 34.5%/max(100%,1400px) auto,var(--night2); } .t-head .wrap { padding-top:24px; }
 .t-title { display:flex; gap:16px; align-items:center; }
 .t-title img,.t-icon { width:58px; height:58px; object-fit:cover; background:#FFF; color:var(--night); display:grid; place-items:center; font-size:28px; border-radius:50%; flex:none; }
@@ -150,7 +151,7 @@ body.proj { overflow:hidden; background:var(--scene) center bottom/cover no-repe
 .scr { position:relative; z-index:1; display:grid; grid-template-rows:auto 1fr auto; height:100vh; padding:2.4vh 3vw; gap:2vh; }
 .scr .hdr { display:flex; justify-content:space-between; align-items:center; gap:2vw; padding:0 8.4vw; min-height:7vh; }
 .scr .tname { display:flex; align-items:center; gap:1vw; font-family:var(--ff-display); font-size:4.6vh; line-height:1; font-weight:700; min-width:0; } .scr .tname img { height:6.4vh; }
-.hdr-r { display:flex; align-items:center; gap:1.2vw; flex:none; } .pbrand { height:4.6vh; }
+.hdr-r { display:flex; align-items:center; gap:1.2vw; flex:none; } .pbrand { height:8vh; margin:-2vh 0; }
 .live { background:#D7263D; color:#FFF; border-radius:.6vh; padding:.8vh 1.4vw; font-weight:700; font-size:2.2vh; line-height:1.3; }
 .pmain { display:grid; grid-template-columns:32% 1fr; gap:3.4vw; align-items:center; min-height:0; } .pmain > * { min-width:0; }
 .pphoto { width:100%; height:64vh; object-fit:cover; object-position:50% 20%; border:.9vh solid #FFF; border-radius:2vh; background:linear-gradient(#11555A 0 62%,#2C8A4B 62%); box-shadow:0 2vh 0 rgba(4,40,24,.35); }
@@ -202,7 +203,8 @@ body.ovl { overflow:hidden; }
 .sw img { position:absolute; left:2px; top:2px; width:22px; height:22px; transition:left .45s var(--ease), transform .45s var(--ease); }
 .sw[aria-checked=true] i { background:#04191D; } .sw[aria-checked=true] i::before { right:auto; left:8px; background:none; box-shadow:4px -2px 0 1px #FFE9A8; } .sw[aria-checked=true] img { left:28px; transform:rotate(360deg); }
 .topbar .sw span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .banner .sw { margin-top:14px; }
-@media (max-width:520px){ .topbar nav { gap:10px; } .brand { gap:8px; } .brand span { font-size:1.2rem; } .topbar .btn-sm { padding:6px 10px; } }
+@media (max-width:520px){ .topbar nav { gap:10px; } .brand { gap:8px; } .word b { font-size:1.25rem; } .word i { font-size:.76rem; } .topbar .btn-sm { padding:6px 10px; } }
+@media (max-width:389px){ .brand { gap:5px; } .brand img { height:36px; width:36px; } .word b { font-size:1.08rem; } .word i { font-size:.66rem; } .topbar nav { gap:8px; } }
 
 /* ---- cricket effects (all switched off for people who ask for less motion) ---- */
 .fly { position:fixed; z-index:65; width:var(--s,46px); height:var(--s,46px); pointer-events:none; animation:fly .85s cubic-bezier(.2,.7,.4,1) forwards; }
@@ -269,7 +271,9 @@ body.ovl { background:#00b140; } /* green screen: remove it in OBS with a Chroma
    browser (localStorage). Use Backup to save a .json copy of your data.
    ===================================================================== */
 const APP_NAME = 'Matchstick Auctions';
-const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMjMiIGZpbGw9IiNENzI2M0QiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTM3IDVBMjMgMjMgMCAwIDEgMTEgNDNBMzAgMzAgMCAwIDAgMzcgNVoiIGZpbGw9IiM4RTE0MjIiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTE2IDMuNTAwUTMwIDI0IDE2IDQ0LjUwME0yMSAyUTM1IDI0IDIxIDQ2IiBzdHJva2Utd2lkdGg9IjEuMjAwIi8+PHBhdGggZD0iTTEzIDVRMjcgMjQgMTMgNDNNMjQgMlEzOCAyNCAyNCA0NiIgc3Ryb2tlLXdpZHRoPSIyLjYwMCIgc3Ryb2tlLWRhc2hhcnJheT0iMS4zMDAgMi42MDAiLz48L2c+PC9zdmc+';
+const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijg0IDQyIDMwNCAzMDQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZiIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9Ii41NSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRTMyNjBCIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iI0Y0NTYwRSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGQjAxRiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJ3IiB4MT0iMCIgeDI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0U4MzMwQyIvPjxzdG9wIG9mZnNldD0iLjE2IiBzdG9wLWNvbG9yPSIjRkY4QTFDIi8+PHN0b3Agb2Zmc2V0PSIuMzYiIHN0b3AtY29sb3I9IiNGRkQ5OEEiLz48c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjRjZEREIwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTIwNSA0NkMyMDEgOTUgMTU4IDExMiAxMzEgMTY1QzEwNiAyMTQgMTA4IDI2MiAxMzEgMzA2TDE2NiAyOTJDMTQwIDI0MCAxNTYgMTk0IDE4MSAxNjZDMjA3IDE5MiAyMjQgMjI4IDIxMiAyNjJMMjA2IDI5MkMyMjggMjc2IDI0MiAyNTYgMjQ4IDIzMkMyNDIgMTk0IDIxNiAxNjYgMjA1IDEzMEMxOTkgMTA1IDIwMSA3OCAyMDUgNDZaIiBmaWxsPSJ1cmwoI2YpIi8+PHBhdGggZD0iTTE0NiAzMDZDMTQwIDI3MCAxNjAgMjUwIDE3MiAyMTJDMTc2IDIzNiAxOTIgMjQ2IDE5NiAyNzBDMTk3IDI4MiAxOTIgMjkyIDE4NCAzMDBaIiBmaWxsPSIjRkZDOTNBIi8+PHBhdGggZD0iTTE1OCAzMDBDMTU1IDI4MCAxNjYgMjY4IDE3MiAyNDhDMTc2IDI2NCAxODQgMjcwIDE4MyAyODRaIiBmaWxsPSIjRkZGM0M0Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQwIDMxNikgcm90YXRlKC0zMikiPjxyZWN0IHg9IjE0NiIgeT0iLTExIiB3aWR0aD0iMTA0IiBoZWlnaHQ9IjIyIiByeD0iOSIgZmlsbD0iI0M4MUYzNSIvPjxwYXRoIGQ9Ik0xNzAtMTFsLTggMjJNMTkxLTExbC04IDIyTTIxMi0xMWwtOCAyMk0yMzMtMTFsLTggMjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE0LTI3SDEyOEMxNDItMjcgMTQ2LTE1IDE2MC0xMVYxMUMxNDYgMTUgMTQyIDI3IDEyOCAyN0gxNEMtNCAyNy04IDE0LTggMFMtNC0yNyAxNC0yN1oiIGZpbGw9InVybCgjdykiIHN0cm9rZT0iIzdBM0UxMiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTQ0IDRIMTM4IiBzdHJva2U9IiNDOThCNDUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg==';
+const BALL = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMjMiIGZpbGw9IiNENzI2M0QiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTM3IDVBMjMgMjMgMCAwIDEgMTEgNDNBMzAgMzAgMCAwIDAgMzcgNVoiIGZpbGw9IiM4RTE0MjIiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTE2IDMuNTAwUTMwIDI0IDE2IDQ0LjUwME0yMSAyUTM1IDI0IDIxIDQ2IiBzdHJva2Utd2lkdGg9IjEuMjAwIi8+PHBhdGggZD0iTTEzIDVRMjcgMjQgMTMgNDNNMjQgMlEzOCAyNCAyNCA0NiIgc3Ryb2tlLXdpZHRoPSIyLjYwMCIgc3Ryb2tlLWRhc2hhcnJheT0iMS4zMDAgMi42MDAiLz48L2c+PC9zdmc+'; // the ball in the effects and the theme switch
+const WORD = (([a, ...b]) => `<span class="word"><b>${a}</b><i>${b.join(' ').toLowerCase()}</i></span>`)(APP_NAME.split(' '));
 // Online player sign-up (Appwrite): the web address of the function in appwrite-function/, for example https://abc123.fra.appwrite.run
 // It is meant to be public. Never put an API key or a password in this file. Setup steps: README.md.
 const CLOUD = { url: 'https://matchstick-signups.sgp.appwrite.run' };
@@ -350,13 +354,13 @@ function burst(host, n = 28, spread = 220) {
 }
 /* ---- dark theme switch ---- */
 const isNight = () => document.documentElement.classList.contains('night');
-const themeSwitch = () => `<button type="button" class="sw" role="switch" aria-checked="${isNight()}" data-theme title="Dark theme"><i><img src="${LOGO}" alt=""></i><span>Dark theme</span></button>`;
+const themeSwitch = () => `<button type="button" class="sw" role="switch" aria-checked="${isNight()}" data-theme title="Dark theme"><i><img src="${BALL}" alt=""></i><span>Dark theme</span></button>`;
 function setNight(on) { document.documentElement.classList.toggle('night', on); $$('[data-theme]').forEach(b => b.setAttribute('aria-checked', on)); }
 document.addEventListener('click', e => { if (!e.target.closest('[data-theme]')) return; const on = !isNight(); setNight(on); try { localStorage.msa_theme = on ? 'dark' : 'light'; } catch { /* private window: lasts until the page closes */ } });
 window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.newValue === 'dark'); }); // other open windows follow
 /** A ball flies off an element, with an optional label such as "+₹ 10,000" (a new bid). */
 function hit(host, label = '', size = 1) {
-  if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = LOGO; b.alt = ''; b.className = 'fly';
+  if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = BALL; b.alt = ''; b.className = 'fly';
   b.style.cssText = `--s:${46 * size}px;--tx:${(innerWidth - r.left) * .7}px;--ty:${-r.top - 60}px;left:${r.left + 20}px;top:${r.top}px`;
   document.body.appendChild(b); setTimeout(() => b.remove(), 900);
   if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; document.body.appendChild(l); setTimeout(() => l.remove(), 1250); }
@@ -595,7 +599,7 @@ const picText = async (file, max) => b64(await toJpeg(file, max));
 const UMPIRE = '<svg class="ump" viewBox="0 0 160 170" width="132" aria-hidden="true"><path d="M50 92L30 20M110 92L130 20" stroke="#7F9A96" stroke-width="24" stroke-linecap="round"/><path d="M50 92L30 20M110 92L130 20" stroke="#F4F7F5" stroke-width="20" stroke-linecap="round"/><circle cx="29" cy="14" r="10" fill="#B9774C"/><circle cx="131" cy="14" r="10" fill="#B9774C"/><path d="M44 170V104Q44 84 64 84H96Q116 84 116 104V170Z" fill="#F4F7F5" stroke="#7F9A96" stroke-width="2"/><path d="M68 84L80 108L92 84Z" fill="#07292C"/><path d="M80 108V170" stroke="#7F9A96" stroke-width="2"/><circle cx="80" cy="60" r="22" fill="#B9774C"/><path d="M70 66Q80 76 90 66" fill="none" stroke="#5A2F17" stroke-width="3" stroke-linecap="round"/><circle cx="72" cy="58" r="2.500" fill="#2B1A14"/><circle cx="88" cy="58" r="2.500" fill="#2B1A14"/><path d="M58 46H102L96 28Q80 20 64 28Z" fill="#FFF" stroke="#7F9A96" stroke-width="2"/><path d="M48 48H112" stroke="#07292C" stroke-width="7" stroke-linecap="round"/></svg>';
 function sixer(line) {
   if (calm()) return; const d = document.createElement('div'); d.className = 'six'; d.setAttribute('aria-hidden', 'true');
-  d.innerHTML = `<img src="${LOGO}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
+  d.innerHTML = `<img src="${BALL}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
   setTimeout(() => { if (d.isConnected) burst(d.querySelector('b'), 60, Math.max(innerWidth, 500) * .6); }, 700); d.onclick = () => d.remove(); setTimeout(() => d.remove(), 3000);
 }
 /** The ball rolls down the pitch as the form is filled in: 4 runs for a needed answer, 1 for an extra one. */
@@ -612,7 +616,7 @@ function formOver(form) {
   form.addEventListener('invalid', e => { const f = e.target.closest('.field'); if (!f || calm()) return; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }, true);
   draw();
 }
-const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${LOGO}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
+const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${BALL}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
 
 /* ---- the page players open from WhatsApp ---- */
 async function pageJoin(id, token) {
@@ -669,7 +673,7 @@ async function pageJoin(id, token) {
   const news = seen !== token + s.status; // play each result's effect once, not on every visit
   if (s.status === 'submitted' || s.status === 'approved') {
     const ok = s.status === 'approved';
-    frame(a, `<div class="card" style="text-align:center">${ok ? UMPIRE : `<div class="bounce" aria-hidden="true"><img src="${LOGO}" alt=""></div>`}<h2>${ok ? "You're in!" : 'Waiting for approval'}</h2>
+    frame(a, `<div class="card" style="text-align:center">${ok ? UMPIRE : `<div class="bounce" aria-hidden="true"><img src="${BALL}" alt=""></div>`}<h2>${ok ? "You're in!" : 'Waiting for approval'}</h2>
       <p class="muted">${esc(s.name)}, ${ok ? (s.utr ? 'your payment is confirmed and you are on the player list.' : 'you are on the player list.') : (s.fee ? 'your payment details were sent. The organiser will check your payment and then add you to the player list.' : 'your details were sent. The organiser will check them and add you to the player list.') + ' This page updates by itself, and you can come back to it any time.'}</p>
       ${s.utr ? `<p class="small">Payment ID: <b>${esc(s.utr)}</b></p>` : ''}</div>`);
     if (ok && news) sixer(s.utr ? 'Payment approved' : 'You are in');
@@ -988,7 +992,7 @@ function route() {
 function render(html) { $('#app').innerHTML = html; }
 function shell(body, t = null, tab = '') {
   const tabs = [['overview', 'Overview'], ['settings', 'Settings'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() ? [['signups', 'Sign-ups']] : []), ['control', 'Control Room'], ['results', 'Results']];
-  return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt=""><span>${APP_NAME}</span></a>
+  return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt="">${WORD}</a>
     <nav>${themeSwitch()}<a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
   ${t ? `<div class="t-head"><div class="wrap"><div class="t-title">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
     <div><h1>${esc(t.name)}</h1><span class="badge badge-${t.status}" id="hdrBadge">${t.status}</span></div></div>
