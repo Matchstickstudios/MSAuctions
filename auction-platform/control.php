@@ -13,7 +13,8 @@ page_header('Control Room', $t, 'control');
     <label class="check"><input type="checkbox" id="soundToggle"> Sounds</label>
   </div>
   <div class="row small muted">Shortcuts: <b>N</b> next · <b>R</b> random · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid
-    <a class="btn btn-sm btn-ghost" href="<?= e(url('projector.php?k=' . $t['public_key'])) ?>" target="_blank">Open projector ↗</a></div>
+    <a class="btn btn-sm" href="<?= e(url('projector.php?k=' . $t['public_key'])) ?>" target="_blank">📽️ Open projector</a>
+    <a class="btn btn-sm btn-ghost" href="<?= e(url('overlay.php?k=' . $t['public_key'])) ?>" target="_blank">🎥 Open stream overlay</a></div>
 </div>
 
 <div class="cr">
@@ -100,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function render(s) {
     if (!s || s.v === lastV) return;
     if (S) playSounds(s);
+    const prev = S;
     S = s; lastV = s.v; lastBidCount = s.bids.length; lastStatus = s.bid_status;
     const p = s.player;
     const stage = $('#stage');
@@ -119,13 +121,18 @@ document.addEventListener('DOMContentLoaded', () => {
         ${s.bid_status === 'bidding' ? `<div class="muted small">Next bid: ${money(s.next_bid)}</div>` : ''}
         <div style="margin-top:10px">${history}</div>`;
     }
+    if (p && prev) {
+      if (!prev.player || prev.player.id !== p.id) $('.stage-player')?.classList.add('pop-in');
+      else if (s.current_bid !== prev.current_bid) $('.stage-bid')?.classList.add('bump');
+      if (s.bid_status === 'sold' && prev.bid_status !== 'sold') burst($('.stage-bid'), 34, 240);
+    }
     // team buttons
     const bidding = s.bid_status === 'bidding';
     $('#teamBids').innerHTML = s.teams.length ? s.teams.map(tm => {
       const leading = s.leader && s.leader.id === tm.id;
       const can = bidding && !leading && tm.max_bid >= s.next_bid;
       return `<button class="team-btn ${leading ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>
-        <b>${esc(tm.name)}</b><small>${tm.count} players · ${money(tm.remaining)} left</small><br><small>Max bid ${money(tm.max_bid)}</small></button>`;
+        <b>${esc(tm.name)}</b><small>${tm.count} players · ${money(tm.remaining)} left</small><br><small>Max bid ${money(tm.max_bid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></button>`;
     }).join('') : '<p class="muted">Add teams first.</p>';
     $$('[data-act="sold"]').forEach(b => b.disabled = !(bidding && s.leader));
     $$('[data-act="unsold"]').forEach(b => b.disabled = !(bidding && !s.leader));

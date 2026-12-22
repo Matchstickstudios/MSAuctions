@@ -5,8 +5,8 @@
  */
 require __DIR__ . '/config.php';
 header('Content-Type: text/html; charset=utf-8');
-echo '<body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 20px">';
-echo '<h1>Installer</h1>';
+echo '<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installer</title><link rel="stylesheet" href="assets/style.css"></head>';
+echo '<body><main class="wrap" style="max-width:640px"><div class="card"><img src="assets/logo.svg" alt="" style="height:46px;margin-bottom:14px"><h1>Installer</h1>';
 try {
     $pdo = new PDO('mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';charset=utf8mb4', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '', DB_NAME) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');

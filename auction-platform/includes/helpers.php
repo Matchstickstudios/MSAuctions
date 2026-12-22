@@ -10,6 +10,9 @@ function abs_url(string $path = ''): string {
     return ($https ? 'https' : 'http') . '://' . $host . url($path);
 }
 
+/** URL of a file in assets/ that changes when the file does, so browsers never show an old design. */
+function asset(string $file): string { return url('assets/' . $file) . '?v=' . (int)@filemtime(__DIR__ . '/../assets/' . $file); }
+
 function redirect(string $path): void { header('Location: ' . url($path)); exit; }
 
 function json_out($data, int $code = 200): void {

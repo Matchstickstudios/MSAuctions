@@ -37,6 +37,7 @@ and it appears in the Create Auction form. Sport-specific fields are stored as J
 so no database change is needed.
 
 ## Files
+- `assets/style.css` – the design, shared by every page (same look as the standalone app); `assets/logo.svg` – the logo
 - `includes/engine.php` – all auction rules and live actions (locked transactions, safe for simultaneous bids)
 - `api/state.php` – live state polled by every screen; `api/action.php` – control room; `api/bid.php` – phone bids
 - `projector.php`, `overlay.php`, `bid/` – public screens (opened with the tournament's private key)

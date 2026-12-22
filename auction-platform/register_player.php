@@ -43,11 +43,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Register · <?= e($t['name']) ?></title>
-<link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
+<?php head_assets(); ?>
+<script>window.APP = {base: <?= json_encode(BASE_URL) ?>};</script>
+<script src="<?= e(asset('app.js')) ?>" defer></script>
 </head>
-<body>
+<body class="enter">
 <main class="wrap" style="max-width:560px">
   <div class="card" style="text-align:center">
+    <div><img class="reg-logo" src="<?= e(asset('logo.svg')) ?>" alt=""></div>
     <?php if ($t['logo']): ?><img src="<?= e(url($t['logo'])) ?>" alt="" style="height:70px;border-radius:12px"><?php else: ?><div style="font-size:44px"><?= $sport['icon'] ?></div><?php endif; ?>
     <h1 style="font-size:1.5rem;margin-top:10px"><?= e($t['name']) ?></h1>
     <p class="muted">Player registration<?= $t['auction_date'] ? ' · Auction on ' . e(date('d M Y', strtotime($t['auction_date']))) : '' ?><?= $t['venue'] ? ' · ' . e($t['venue']) : '' ?></p>

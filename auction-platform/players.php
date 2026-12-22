@@ -97,7 +97,7 @@ $edit = isset($_GET['edit']) ? load_player($pdo, $id, $_GET['edit']) : null;
 
 page_header('Players', $t, 'players');
 ?>
-<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start">
+<div class="grid side">
 <div>
   <div class="card">
     <div class="row between">

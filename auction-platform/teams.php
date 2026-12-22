@@ -60,7 +60,7 @@ $deskUrl = abs_url('bid/?k=' . $t['public_key']);
 
 page_header('Teams', $t, 'teams');
 ?>
-<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start">
+<div class="grid side">
   <div class="card">
     <div class="row between"><h2>Teams (<?= count($teams) ?>)</h2>
       <?php if ($t['mobile_bidding']): ?><span class="muted small">Bidding desk: <a href="<?= e($deskUrl) ?>" target="_blank"><?= e($deskUrl) ?></a></span><?php endif; ?>
@@ -72,14 +72,14 @@ page_header('Teams', $t, 'teams');
         $wa = 'https://wa.me/' . preg_replace('/\D/', '', $tm['owner_phone'] ?? '') . '?text=' . rawurlencode("Hi! Bid live for {$tm['name']} in {$t['name']}.\nOpen: $deskUrl\nYour team PIN: {$tm['pin']}\nKeep this PIN private."); ?>
         <tr>
           <td><div class="row" style="flex-wrap:nowrap">
-            <?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e(url($tm['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000"><?= e($tm['short_name']) ?></span><?php endif; ?>
+            <?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e(url($tm['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000;font-size:.7rem"><?= e($tm['short_name']) ?></span><?php endif; ?>
             <div><b><?= e($tm['name']) ?></b><div class="muted small"><?= e($tm['short_name']) ?></div></div></div></td>
           <td><?= e($tm['owner_name']) ?><div class="muted small"><?= e($tm['owner_phone']) ?></div></td>
           <td><span class="pin"><?= e($tm['pin']) ?></span></td>
           <td><?= $s['cnt'] ?> · <?= money($s['remaining']) ?> left</td>
           <td><div class="actions">
             <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&edit=<?= (int)$tm['id'] ?>">Edit</a>
-            <a class="btn btn-sm btn-ghost" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Send PIN on WhatsApp">WhatsApp PIN</a>
+            <a class="btn btn-sm btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Send PIN on WhatsApp">WhatsApp PIN</a>
             <form method="post" class="inline" data-confirm="Create a new PIN for this team? The old one will stop working."><?= csrf_field() ?><input type="hidden" name="do" value="pin"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">New PIN</button></form>
             <form method="post" class="inline" data-confirm="Delete this team?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
           </div></td>

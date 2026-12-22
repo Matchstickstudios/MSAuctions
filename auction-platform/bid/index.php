@@ -51,33 +51,17 @@ $teams = $st->fetchAll();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0B0916">
 <title><?= e($team ? $team['name'] . ' · ' : '') . e($t['name']) ?> · Bidding Desk</title>
-<link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
+<?php head_assets(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
-<script src="<?= e(url('assets/app.js')) ?>"></script>
-<style>
-  body { padding-bottom: 120px; }
-  body.light { --bg: #f4f6f9; --panel: #fff; --panel2: #eef1f5; --line: #d8dee6; --text: #10161f; --muted: #5b6776; }
-  .desk { max-width: 520px; margin: 0 auto; padding: 14px; }
-  .dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .purse { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-  .purse div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
-  .purse b { display: block; font-size: 1.05rem; } .purse span { font-size: .75rem; color: var(--muted); }
-  .pcard { text-align: center; }
-  .pcard .stage-photo { margin: 0 auto 10px; width: 130px; height: 130px; }
-  .bidbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px; background: var(--panel); border-top: 1px solid var(--line); }
-  .bidbar .btn { width: 100%; max-width: 520px; display: flex; margin: 0 auto; padding: 20px; font-size: 1.35rem; }
-  .status { text-align: center; font-weight: 700; padding: 10px; border-radius: 10px; margin-top: 10px; }
-  .status.lead { background: rgba(47,191,113,.15); color: var(--ok); }
-  .status.out { background: rgba(239,83,80,.12); color: var(--bad); }
-  .tabs2 { display: flex; gap: 6px; margin: 14px 0 8px; } .tabs2 button { flex: 1; }
-</style>
+<script src="<?= e(asset('app.js')) ?>"></script>
 </head>
-<body>
+<body class="deskpage">
 <div class="desk">
 <?php if (!$team): ?>
   <div class="card" style="margin-top:30px">
+    <div style="text-align:center"><img class="reg-logo" src="<?= e(asset('logo.svg')) ?>" alt=""></div>
     <div style="text-align:center;font-size:40px"><?= sport($t['sport'])['icon'] ?></div>
     <h2 style="text-align:center"><?= e($t['name']) ?></h2>
     <p class="muted" style="text-align:center">Team owner bidding desk</p>

@@ -13,10 +13,10 @@ if (isset($_GET['template'])) {
     header('Content-Disposition: attachment; filename="players-template.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, $columns);
+    fputcsv($out, $columns, ',', '"', '');
     $sample = ['Rahul Patil', 'Marquee', $sport['roles'][0]];
     foreach ($sport['fields'] as $f) $sample[] = $f['options'][0];
-    fputcsv($out, array_merge($sample, ['24', 'Pune', '9800000000', '', '1']));
+    fputcsv($out, array_merge($sample, ['24', 'Pune', '9800000000', '', '1']), ',', '"', '');
     exit;
 }
 
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect("players_import.php?t=$id");
     }
     $fh = fopen($f['tmp_name'], 'r');
-    $head = fgetcsv($fh);
+    $head = fgetcsv($fh, 0, ',', '"', '');
     if (!$head) { flash('err', 'The file is empty.'); redirect("players_import.php?t=$id"); }
     $head[0] = preg_replace('/^\xEF\xBB\xBF/', '', $head[0]);
     $map = [];
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $added = 0; $skipped = [];
     $line = 1;
     $pdo->beginTransaction();
-    while (($row = fgetcsv($fh)) !== false) {
+    while (($row = fgetcsv($fh, 0, ',', '"', '')) !== false) {
         $line++;
         if (count(array_filter($row, fn($v) => trim((string)$v) !== '')) === 0) continue;
         $name = $col($row, 'Name');

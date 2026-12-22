@@ -17,19 +17,20 @@ if ($export === 'squads' || $export === 'players') {
     header('Content-Disposition: attachment; filename="' . $fname . '"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // so Excel reads ₹ and Indian names correctly
+    $put = fn(array $row) => fputcsv($out, $row, ',', '"', ''); // '' = no escape character, the format Excel uses
     // Prevent spreadsheet formula injection from player-entered text.
     $safe = fn($v) => is_string($v) && $v !== '' && strpbrk($v[0], '=+-@') !== false ? "'" . $v : $v;
     if ($export === 'squads') {
-        fputcsv($out, ['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price']);
+        $put(['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price']);
         foreach ($players as $p) if ($p['status'] === 'sold')
-            fputcsv($out, array_map($safe, [$teams[(int)$p['team_id']]['name'] ?? '', $p['name'], $p['category'], $p['role'], $p['city'], $p['phone'], (int)$p['sold_price']]));
-        fputcsv($out, []);
-        fputcsv($out, ['Team', 'Players', 'Spent', 'Remaining purse']);
-        foreach ($teams as $tm) fputcsv($out, array_map($safe, [$tm['name'], $tm['cnt'], $tm['spent'], $tm['remaining']]));
+            $put(array_map($safe, [$teams[(int)$p['team_id']]['name'] ?? '', $p['name'], $p['category'], $p['role'], $p['city'], $p['phone'], (int)$p['sold_price']]));
+        $put([]);
+        $put(['Team', 'Players', 'Spent', 'Remaining purse']);
+        foreach ($teams as $tm) $put(array_map($safe, [$tm['name'], $tm['cnt'], $tm['spent'], $tm['remaining']]));
     } else {
-        fputcsv($out, ['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price']);
+        $put(['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price']);
         foreach ($players as $p)
-            fputcsv($out, array_map($safe, [$p['name'], $p['category'], $p['role'], $p['age'], $p['city'], $p['phone'], (int)$p['base_price'], $p['status'],
+            $put(array_map($safe, [$p['name'], $p['category'], $p['role'], $p['age'], $p['city'], $p['phone'], (int)$p['base_price'], $p['status'],
                 $teams[(int)$p['team_id']]['name'] ?? '', $p['sold_price']]));
     }
     exit;
@@ -43,7 +44,7 @@ foreach ($players as $p) {
 }
 page_header('Results', $t, 'results');
 ?>
-<div class="row between" style="margin-bottom:16px">
+<div class="row between noprint" style="margin-bottom:16px">
   <h2 style="margin:0">Squads</h2>
   <div class="row">
     <a class="btn btn-sm" href="?t=<?= $id ?>&export=squads">⬇ Download squads (Excel)</a>

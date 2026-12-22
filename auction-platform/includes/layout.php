@@ -1,4 +1,12 @@
 <?php
+/** Fonts and stylesheet, shared by every page. */
+function head_assets(): void { ?>
+<link rel="icon" type="image/svg+xml" href="<?= e(asset('logo.svg')) ?>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
+<?php }
+
 /** Page header. Pass $t (tournament row) and $tab to show the tournament sub-navigation. */
 function page_header(string $title, ?array $t = null, string $tab = ''): void {
     $u = current_user();
@@ -8,21 +16,21 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
-<link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
+<?php head_assets(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
-<script src="<?= e(url('assets/app.js')) ?>" defer></script>
+<script src="<?= e(asset('app.js')) ?>" defer></script>
 </head>
-<body>
+<body class="enter">
 <header class="topbar">
-  <a class="brand" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><span class="brand-mark">🔨</span><?= e(APP_NAME) ?></a>
+  <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><span><?= e(APP_NAME) ?></span></a>
   <nav>
     <?php if ($u): ?>
       <a href="<?= e(url('dashboard.php')) ?>">My Auctions</a>
       <span class="muted hide-sm"><?= e($u['name']) ?></span>
       <a class="btn btn-ghost btn-sm" href="<?= e(url('logout.php')) ?>">Log out</a>
     <?php else: ?>
-      <a href="<?= e(url('login.php')) ?>">Log in</a>
-      <a class="btn btn-sm" href="<?= e(url('register.php')) ?>">Create free account</a>
+      <a class="btn btn-ghost btn-sm" href="<?= e(url('login.php')) ?>">Log in</a>
+      <a class="btn btn-sm" href="<?= e(url('register.php')) ?>">Create account</a>
     <?php endif; ?>
   </nav>
 </header>
@@ -51,7 +59,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 
 function page_footer(): void { ?>
 </main>
-<footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?> · Live player auctions</footer>
+<footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?></footer>
 </body>
 </html>
 <?php }

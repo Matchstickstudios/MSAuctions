@@ -29,9 +29,46 @@ function toast(msg, isErr = false) {
   t.textContent = msg;
   t.classList.toggle('err', isErr);
   t.style.display = 'block';
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(t._h);
   t._h = setTimeout(() => (t.style.display = 'none'), 3200);
 }
+
+/* ---------- little animations (same as the standalone app) ---------- */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Pixel confetti flying out from the centre of an element (used on SOLD). */
+function burst(host, n = 28, spread = 220) {
+  if (!host || calm()) return;
+  const r = host.getBoundingClientRect(), layer = document.createElement('div');
+  layer.className = 'burst';
+  layer.style.left = r.left + r.width / 2 + 'px';
+  layer.style.top = r.top + r.height / 2 + 'px';
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = spread * (.35 + Math.random() * .65);
+    s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#C6FF3D', '#6D3BFF', '#FFFFFF', '#FF3D7F'][i % 4]}`;
+    layer.appendChild(s);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 1500);
+}
+
+/** Small pixels drifting up behind the page. */
+function pixels() {
+  const box = document.createElement('div');
+  box.className = 'pixels';
+  box.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 14; i++) {
+    const e = document.createElement('i'), s = 3 + Math.random() * 5;
+    e.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--s:${s.toFixed(1)}px;--d:${(9 + Math.random() * 10).toFixed(1)}s;--w:${(-Math.random() * 18).toFixed(1)}s;--c:${i % 3 ? '#6D3BFF' : '#C6FF3D'}`;
+    box.appendChild(e);
+  }
+  document.body.prepend(box);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.body.classList.contains('ovl')) pixels(); // never on the stream overlay
+  setTimeout(() => document.body.classList.remove('enter'), 900);
+});
 
 async function postJSON(path, data) {
   const body = new FormData();

@@ -16,7 +16,7 @@ page_header('Screens & Links', $t, 'links');
     <h2><?= $ic ?> <?= e($title) ?></h2>
     <div class="copy-row"><input type="text" readonly value="<?= e($full) ?>" id="l<?= $i ?>"><button class="btn btn-sm" data-copy="#l<?= $i ?>">Copy</button><a class="btn btn-sm btn-ghost" href="<?= e($full) ?>" target="_blank">Open</a></div>
     <p class="muted small"><?= e($help) ?></p>
-    <?php if ($i >= 2): ?><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode($title . ' - ' . $t['name'] . "\n" . $full) ?>">Share on WhatsApp</a><?php endif; ?>
+    <?php if ($i >= 2): ?><a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode($title . ' - ' . $t['name'] . "\n" . $full) ?>">Share on WhatsApp</a><?php endif; ?>
   </div>
 <?php endforeach; ?>
 </div>
