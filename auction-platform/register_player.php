@@ -165,5 +165,6 @@ document.addEventListener('DOMContentLoaded', () => {
   <?php if ($p && !$payOpen && $p['status'] !== 'pending'): ?>$('#art').innerHTML = UMPIRE; if (news) sixer(<?= json_encode($p['pay_status'] === 'verified' ? 'Payment approved' : 'You are in') ?>);<?php endif; ?>
 });
 </script>
+<?php watermark(); ?>
 </body>
 </html>

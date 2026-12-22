@@ -20,7 +20,7 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
     <div class="hdr-r"><img class="pbrand" src="<?= e(asset('logo.svg')) ?>" alt=""><span class="live">Live auction</span></div>
   </div>
   <div class="pmain" id="main"></div>
-  <div class="ticker" id="ticker"></div>
+  <div class="pfoot"><div class="ticker" id="ticker"></div><?php watermark(); ?></div>
 </div>
 <div class="stamp" id="stamp"><div></div></div>
 <script>

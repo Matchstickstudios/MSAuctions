@@ -43,7 +43,7 @@ function tournament_from_post(array $old): array {
     if ($d['base_price'] * $d['min_squad'] > $d['purse']) return [$d, 'The purse is too small: ' . $d['min_squad'] . ' players at base price ' . money($d['base_price']) . ' cost more than ' . money($d['purse']) . '.'];
     if ($d['reg_upi'] !== '' && !preg_match('/^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.]+$/', $d['reg_upi'])) return [$d, 'That UPI ID does not look right. It should be like name@bank.'];
     if ($d['reg_open'] && $d['reg_fee'] > 0 && $d['reg_upi'] === '' && !gateway_ready()) return [$d, 'Enter the UPI ID that should receive the registration fee.'];
-    if (!$slabs) return [$d, 'Add at least one bid increment step.'];
+    if (!$slabs) return [$d, 'Add at least one bid step (under More options).'];
     try {
         $logo = upload_image('logo', 'logos');
         if ($logo) { delete_upload($d['logo']); $d['logo'] = $logo; }
@@ -61,32 +61,24 @@ function render_tournament_form(array $t, string $submitLabel): void {
     <legend>Tournament</legend>
     <div class="fields">
       <div class="field" style="grid-column:1/-1"><label>Tournament name *</label><input type="text" name="name" value="<?= e($t['name']) ?>" required maxlength="150" placeholder="e.g. Village Premier League 2027"></div>
-      <div class="field"><label>Sport</label>
-        <select name="sport">
-          <?php foreach (sports() as $k => $s): ?>
-            <option value="<?= e($k) ?>" <?= $t['sport'] === $k ? 'selected' : '' ?> <?= $s['enabled'] ? '' : 'disabled' ?>><?= $s['icon'] . ' ' . e($s['name']) . ($s['enabled'] ? '' : ' (coming soon)') ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
       <div class="field"><label>Auction date</label><input type="date" name="auction_date" value="<?= e($t['auction_date']) ?>"></div>
       <div class="field"><label>Venue</label><input type="text" name="venue" value="<?= e($t['venue']) ?>" maxlength="150"></div>
-      <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*">
-        <?php if (!empty($t['logo'])): ?><div class="hint"><img src="<?= e(url($t['logo'])) ?>" alt="" style="height:32px;vertical-align:middle"> Current logo. Upload a new one to replace it.</div><?php endif; ?></div>
     </div>
   </fieldset>
 
   <fieldset>
-    <legend>Budget & squad rules</legend>
+    <legend>Money and squad size</legend>
     <div class="fields">
-      <div class="field"><label>Purse per team *</label><input type="text" name="purse" value="<?= e($t['purse']) ?>" required><div class="hint">Amount each team can spend. You can type 1000000, 10L or 1Cr.</div></div>
-      <div class="field"><label>Default base price *</label><input type="text" name="base_price" value="<?= e($t['base_price']) ?>" required><div class="hint">Starting price for players (can be changed per category or player).</div></div>
-      <div class="field"><label>Minimum squad size *</label><input type="number" name="min_squad" value="<?= e($t['min_squad']) ?>" min="1" max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
-      <div class="field"><label>Maximum squad size *</label><input type="number" name="max_squad" value="<?= e($t['max_squad']) ?>" min="1" max="100" required></div>
+      <div class="field"><label>Money each team can spend *</label><input type="text" name="purse" value="<?= e($t['purse']) ?>" required><div class="hint">You can type 1000000, 10L or 1Cr.</div></div>
+      <div class="field"><label>Starting price of a player *</label><input type="text" name="base_price" value="<?= e($t['base_price']) ?>" required><div class="hint">You can change it for one category or one player.</div></div>
+      <div class="field"><label>Fewest players in a team *</label><input type="number" name="min_squad" value="<?= e($t['min_squad']) ?>" min="1" max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
+      <div class="field"><label>Most players in a team *</label><input type="number" name="max_squad" value="<?= e($t['max_squad']) ?>" min="1" max="100" required></div>
     </div>
   </fieldset>
 
+  <details class="more"><summary>More options: bid steps, phone bidding, sign-up fee, logo</summary><div>
   <fieldset>
-    <legend>Bid increments</legend>
+    <legend>Bid steps</legend>
     <p class="muted small" style="margin-top:0">How much each new bid adds. Example: from ₹0 add ₹5,000; once the bid reaches ₹50,000 add ₹10,000.</p>
     <?php foreach ($slabs as $s): ?>
       <div class="row" style="margin-bottom:8px">
@@ -108,6 +100,18 @@ function render_tournament_form(array $t, string $submitLabel): void {
       <div class="field"><label>UPI ID for the fee</label><input type="text" name="reg_upi" value="<?= e($t['reg_upi']) ?>" maxlength="100" placeholder="name@upi"><div class="hint"><?= gateway_ready() ? 'Not needed: the fee is collected and checked through Razorpay.' : 'Players get a QR code for this UPI ID. You check each payment in your bank app and approve the player.' ?></div></div>
     </div>
   </fieldset>
+  <div class="fields">
+      <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*">
+        <?php if (!empty($t['logo'])): ?><div class="hint"><img src="<?= e(url($t['logo'])) ?>" alt="" style="height:32px;vertical-align:middle"> Current logo. Upload a new one to replace it.</div><?php endif; ?></div>
+      <div class="field"><label>Sport</label>
+        <select name="sport">
+          <?php foreach (sports() as $k => $s): ?>
+            <option value="<?= e($k) ?>" <?= $t['sport'] === $k ? 'selected' : '' ?> <?= $s['enabled'] ? '' : 'disabled' ?>><?= $s['icon'] . ' ' . e($s['name']) . ($s['enabled'] ? '' : ' (coming soon)') ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+    </div>
+  </div></details>
   <button class="btn btn-lg"><?= e($submitLabel) ?></button>
 </form>
 <?php }

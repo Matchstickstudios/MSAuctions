@@ -51,7 +51,7 @@ $teams = $st->fetchAll();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#07292C">
+<meta name="theme-color" content="#1F1713">
 <title><?= e($team ? $team['name'] . ' · ' : '') . e($t['name']) ?> · Bidding Desk</title>
 <?php head_assets(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
@@ -156,5 +156,6 @@ $teams = $st->fetchAll();
 </script>
 <?php endif; ?>
 </div>
+<?php watermark(); ?>
 </body>
 </html>

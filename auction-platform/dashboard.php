@@ -10,19 +10,22 @@ $st = db()->prepare('SELECT t.*,
 $st->execute([$u['id']]);
 $list = $st->fetchAll();
 
+$hasSample = in_array(SAMPLE_NAME, array_column($list, 'name'), true);
+$sampleBtn = function (string $cls): void { ?><form method="post" action="<?= e(url('sample.php')) ?>" class="inline"><?= csrf_field() ?><button class="btn btn-ghost <?= $cls ?>">🏏 Try a sample auction</button></form><?php };
+
 page_header('My auctions');
 ?>
 <div class="row between banner" style="margin-bottom:20px">
   <div><h1>My auctions</h1></div>
-  <a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a>
+  <div class="row"><?php if ($list && !$hasSample) $sampleBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
 </div>
 
 <?php if (!$list): ?>
   <div class="card" style="text-align:center;padding:50px 20px">
     <div style="font-size:48px">🏏</div>
     <h2>No auctions yet</h2>
-    <p class="muted">Create your first tournament auction. It takes about a minute.</p>
-    <a class="btn btn-lg" href="<?= e(url('tournament_new.php')) ?>">Create new auction</a>
+    <p class="muted">New here? Open the sample auction first. It is filled with made-up teams and players, so you can try everything safely.</p>
+    <div class="row" style="justify-content:center"><a class="btn btn-lg" href="<?= e(url('tournament_new.php')) ?>">Create new auction</a><?php $sampleBtn('btn-lg'); ?></div>
   </div>
 <?php else: ?>
   <div class="grid g3">

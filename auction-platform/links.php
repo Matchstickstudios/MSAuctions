@@ -20,11 +20,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $reg = abs_url('register_player.php?k=' . $k);
 $invite = sport($t['sport'])['icon'] . ' *' . $t['name'] . "* player registration is open!\n\nFill in your details, add your photo" . ($fee > 0 ? ' and pay the ' . money($fee) . ' fee' : '') . " here:\n" . $reg;
 $links = [
-    ['📽️', 'Projector / big screen', 'projector.php?k=' . $k, 'Open on the laptop connected to the venue TV or LED wall. Click once to enable sound, then press F for full screen.'],
+    ['📽️', 'Big screen', 'projector.php?k=' . $k, 'Open on the laptop connected to the venue TV or LED wall. Click once to enable sound, then press F for full screen.'],
     ['🎥', 'Live-stream overlay (OBS / vMix)', 'overlay.php?k=' . $k, 'In OBS: Sources → + → Browser, paste this URL, width 1920, height 1080. The background is transparent. Add &ticker=0 to hide the team purse ticker.'],
     ['📱', 'Team owner bidding desk', 'bid/?k=' . $k, 'Send this link to team owners with their PIN (see the Teams page). Mobile bidding is currently ' . ($t['mobile_bidding'] ? 'ON' : 'OFF') . '.'],
 ];
-page_header('Screens & Links', $t, 'links');
+page_header('Links', $t, 'links');
 ?>
 <div class="card" style="margin-bottom:18px">
   <div class="row between"><h2 style="margin:0">Player registration link</h2><span class="badge badge-<?= $t['reg_open'] ? 'live' : 'finished' ?>"><?= $t['reg_open'] ? 'Open' : 'Closed' ?></span></div>

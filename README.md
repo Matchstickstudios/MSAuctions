@@ -1,4 +1,4 @@
-# Matchstick Auctions
+# StrikeBid
 
 Live player auction software for cricket tournaments, by [Matchstick Studios](https://matchstickstudios.in/).
 
@@ -13,11 +13,12 @@ There are two versions in this repo:
 
 - Create auctions, teams, players and categories; import players from CSV or Google Form responses
 - Player stats (matches, runs, averages, strike rate, wickets) and a consent answer; a player who says No has their photo, age, city and stats kept off the big screen and overlay
-- Control room with bidding rules, SOLD / UNSOLD, undo and keyboard shortcuts
+- **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely
+- Live auction page with bidding rules, SOLD / UNSOLD, undo and keyboard shortcuts
 - Projector screen and green-screen stream overlay, updated live in a second window
 - Results and CSV export
 
-Data is stored only in the browser you use. Use **Backup data** on the My Auctions page to keep a copy.
+Data is stored only in the browser you use. Use **Backup and restore** on the My Auctions page to keep a copy.
 
 ## PHP version
 

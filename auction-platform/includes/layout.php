@@ -17,6 +17,11 @@ function theme_start(): void { ?>
 <script>try { if (localStorage.msa_theme === 'dark') document.documentElement.classList.add('night'); } catch { /* private window */ }</script>
 <?php }
 
+/** Matchstick Studios watermark, bottom right. */
+function watermark(): void { ?>
+<div class="wm" aria-hidden="true"><svg viewBox="0 0 60 104"><path d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path class="mt" d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="currentColor"/></svg><span><b>Matchstick</b><i>studios</i></span></div>
+<?php }
+
 /** Page header. Pass $t (tournament row) and $tab to show the tournament sub-navigation. */
 function page_header(string $title, ?array $t = null, string $tab = ''): void {
     $u = current_user();
@@ -32,7 +37,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 </head>
 <body class="enter">
 <header class="topbar">
-  <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><?php [$w1, $w2] = explode(' ', APP_NAME, 2) + [1 => '']; ?><span class="word"><b><?= e($w1) ?></b><i><?= e(mb_strtolower($w2)) ?></i></span></a>
+  <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><span class="word"><b><?= e(APP_NAME) ?></b><i>cricket auction</i></span></a>
   <nav>
     <?php theme_switch(); if ($u): ?>
       <a href="<?= e(url('dashboard.php')) ?>">My Auctions</a>
@@ -52,9 +57,9 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
       <div><h1><?= e($t['name']) ?></h1><span class="badge badge-<?= e($t['status']) ?>"><?= e(ucfirst($t['status'])) ?></span></div>
     </div>
     <nav class="tabs">
-      <?php foreach (['overview' => ['tournament.php', 'Overview'], 'settings' => ['tournament_edit.php', 'Settings'], 'teams' => ['teams.php', 'Teams'],
-                      'players' => ['players.php', 'Players'], 'control' => ['control.php', 'Control Room'], 'links' => ['links.php', 'Screens & Links'],
-                      'results' => ['results.php', 'Results']] as $k => [$file, $label]): ?>
+      <?php foreach (['overview' => ['tournament.php', 'Overview'], 'teams' => ['teams.php', 'Teams'],
+                      'players' => ['players.php', 'Players'], 'links' => ['links.php', 'Links'], 'control' => ['control.php', 'Live auction'],
+                      'results' => ['results.php', 'Results'], 'settings' => ['tournament_edit.php', 'Settings']] as $k => [$file, $label]): ?>
         <a class="<?= $tab === $k ? 'active' : '' ?>" href="<?= e(url("$file?t=$id")) ?>"><?= e($label) ?></a>
       <?php endforeach; ?>
     </nav>
@@ -70,6 +75,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 function page_footer(): void { ?>
 </main>
 <footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?></footer>
+<?php watermark(); ?>
 </body>
 </html>
 <?php }

@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_header('Create new auction');
 ?>
 <h1>Create new auction</h1>
-<p class="muted">Set up the basics. You can change everything later in Settings.</p>
+<p class="muted">Only the name is needed. The rest is filled in with common values, and you can change it later in Settings.</p>
 <?php if ($err): ?><div class="alert alert-err"><?= e($err) ?></div><?php endif; ?>
 <?php render_tournament_form($t, 'Create auction →'); ?>
 <?php page_footer();

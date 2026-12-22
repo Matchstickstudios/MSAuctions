@@ -86,9 +86,9 @@ function tournament_by_key(string $key): ?array {
 /** Indian-style amount: ₹ 4.25 Cr, ₹ 50 L, ₹ 25,000 */
 function money($n): string {
     $n = (int)$n;
-    if ($n >= 10000000) return '₹ ' . rtrim(rtrim(number_format($n / 10000000, 2), '0'), '.') . ' Cr';
-    if ($n >= 100000)   return '₹ ' . rtrim(rtrim(number_format($n / 100000, 2), '0'), '.') . ' L';
-    return '₹ ' . inr_digits($n);
+    if ($n >= 10000000) return "₹\u{00A0}" . rtrim(rtrim(number_format($n / 10000000, 2), '0'), '.') . ' Cr';
+    if ($n >= 100000)   return "₹\u{00A0}" . rtrim(rtrim(number_format($n / 100000, 2), '0'), '.') . ' L';
+    return "₹\u{00A0}" . inr_digits($n);
 }
 function inr_digits(int $n): string {
     $s = (string)$n;
@@ -98,6 +98,9 @@ function inr_digits(int $n): string {
     $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
     return $rest . ',' . $last3;
 }
+
+/** The made-up auction from "Try a sample auction" (sample.php). */
+const SAMPLE_NAME = 'Sample Cup (practice)';
 
 function gen_pin(): string { return str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); }
 function gen_key(): string { return substr(bin2hex(random_bytes(8)), 0, 16); }

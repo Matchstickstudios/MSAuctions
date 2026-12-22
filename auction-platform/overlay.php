@@ -16,6 +16,7 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
 <div class="bar" id="bar"><div class="ph" id="ph"></div><div class="info"><div class="cat" id="cat"></div><div class="nm" id="nm"></div><div class="sub" id="sub"></div></div>
   <div class="bid"><small id="bl"></small><b id="amt"></b><span class="tm" id="tm"></span></div></div>
 <div class="oticker" id="ticker"></div>
+<?php watermark(); ?>
 <script>
   const showTicker = new URLSearchParams(location.search).get('ticker') !== '0';
   pollState(APP.base + '/api/state.php?k=<?= e($t['public_key']) ?>', s => {

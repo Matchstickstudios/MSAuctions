@@ -10,9 +10,9 @@ function esc(s) {
 function money(n) {
   n = Number(n) || 0;
   const trim = x => x.toFixed(2).replace(/\.?0+$/, '');
-  if (n >= 1e7) return '₹ ' + trim(n / 1e7) + ' Cr';
-  if (n >= 1e5) return '₹ ' + trim(n / 1e5) + ' L';
-  return '₹ ' + n.toLocaleString('en-IN');
+  if (n >= 1e7) return '₹\u00a0' + trim(n / 1e7) + ' Cr';
+  if (n >= 1e5) return '₹\u00a0' + trim(n / 1e5) + ' L';
+  return '₹\u00a0' + n.toLocaleString('en-IN');
 }
 
 function initials(name) {
@@ -46,7 +46,7 @@ function burst(host, n = 28, spread = 220) {
   layer.style.top = r.top + r.height / 2 + 'px';
   for (let i = 0; i < n; i++) {
     const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = spread * (.35 + Math.random() * .65);
-    s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#D7263D', '#FFE9A8', '#FFFFFF', '#349A56'][i % 4]}`;
+    s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#F37021', '#FFE9A8', '#FFFFFF', '#349A56'][i % 4]}`;
     layer.appendChild(s);
   }
   document.body.appendChild(layer);
@@ -75,7 +75,7 @@ function flashes() {
 /** Broken stumps; with go they are hit first. */
 const wicket = (go, w = 150) => `<svg class="wkt ${go && !calm() ? 'go' : ''}" viewBox="-50 -40 170 130" width="${w}" aria-hidden="true"><path d="M-50 88H120" stroke="#2C8A4B" stroke-width="5"/>${[0, 18, 36].map((x, i) => `<rect class="g s${i + 1}" x="${x + 6}" y="16" width="7" height="70" rx="3" fill="#E3BD83"/>`).join('')}<rect class="g b1" x="6" y="9" width="19" height="6" rx="3" fill="#C81F35"/><rect class="g b2" x="29" y="9" width="19" height="6" rx="3" fill="#C81F35"/><g class="ball"><circle cx="20" cy="74" r="9" fill="#D7263D"/><path d="M17 66Q23 74 17 82" fill="none" stroke="#FFF" stroke-width="1.6" stroke-dasharray="2 1.6"/></g></svg>`;
 /** The umpire's signal for a six. */
-const UMPIRE = '<svg class="ump" viewBox="0 0 160 170" width="132" aria-hidden="true"><path d="M50 92L30 20M110 92L130 20" stroke="#7F9A96" stroke-width="24" stroke-linecap="round"/><path d="M50 92L30 20M110 92L130 20" stroke="#F4F7F5" stroke-width="20" stroke-linecap="round"/><circle cx="29" cy="14" r="10" fill="#B9774C"/><circle cx="131" cy="14" r="10" fill="#B9774C"/><path d="M44 170V104Q44 84 64 84H96Q116 84 116 104V170Z" fill="#F4F7F5" stroke="#7F9A96" stroke-width="2"/><path d="M68 84L80 108L92 84Z" fill="#07292C"/><path d="M80 108V170" stroke="#7F9A96" stroke-width="2"/><circle cx="80" cy="60" r="22" fill="#B9774C"/><path d="M70 66Q80 76 90 66" fill="none" stroke="#5A2F17" stroke-width="3" stroke-linecap="round"/><circle cx="72" cy="58" r="2.500" fill="#2B1A14"/><circle cx="88" cy="58" r="2.500" fill="#2B1A14"/><path d="M58 46H102L96 28Q80 20 64 28Z" fill="#FFF" stroke="#7F9A96" stroke-width="2"/><path d="M48 48H112" stroke="#07292C" stroke-width="7" stroke-linecap="round"/></svg>';
+const UMPIRE = '<svg class="ump" viewBox="0 0 160 170" width="132" aria-hidden="true"><path d="M50 92L30 20M110 92L130 20" stroke="#94857A" stroke-width="24" stroke-linecap="round"/><path d="M50 92L30 20M110 92L130 20" stroke="#F4F7F5" stroke-width="20" stroke-linecap="round"/><circle cx="29" cy="14" r="10" fill="#B9774C"/><circle cx="131" cy="14" r="10" fill="#B9774C"/><path d="M44 170V104Q44 84 64 84H96Q116 84 116 104V170Z" fill="#F4F7F5" stroke="#94857A" stroke-width="2"/><path d="M68 84L80 108L92 84Z" fill="#1F1713"/><path d="M80 108V170" stroke="#94857A" stroke-width="2"/><circle cx="80" cy="60" r="22" fill="#B9774C"/><path d="M70 66Q80 76 90 66" fill="none" stroke="#5A2F17" stroke-width="3" stroke-linecap="round"/><circle cx="72" cy="58" r="2.500" fill="#2B1A14"/><circle cx="88" cy="58" r="2.500" fill="#2B1A14"/><path d="M58 46H102L96 28Q80 20 64 28Z" fill="#FFF" stroke="#94857A" stroke-width="2"/><path d="M48 48H112" stroke="#1F1713" stroke-width="7" stroke-linecap="round"/></svg>';
 function sixer(line) {
   if (calm()) return; const d = document.createElement('div'); d.className = 'six'; d.setAttribute('aria-hidden', 'true');
   d.innerHTML = `<img src="${BALL}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
@@ -95,7 +95,7 @@ function formOver(form) {
   form.addEventListener('invalid', e => { const f = e.target.closest('.field'); if (!f || calm()) return; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }, true);
   draw();
 }
-const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${BALL}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
+const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${BALL}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#1F1713"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
 
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => document.body.classList.remove('enter'), 900);
@@ -181,3 +181,6 @@ document.addEventListener('change', async e => {
   } catch { /* the browser could not read it: send the original and let the server decide */ }
   if (btn) btn.disabled = false;
 });
+
+/* The watermark is faint over a long page and clear at its end. */
+document.addEventListener('DOMContentLoaded', () => { const f = $('.foot'), w = $('.wm'); if (f && w) new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)).observe(f); });

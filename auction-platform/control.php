@@ -5,16 +5,12 @@ $id = (int)$t['id'];
 $st = db()->prepare('SELECT id, name FROM categories WHERE tournament_id = ? ORDER BY sort_order, id');
 $st->execute([$id]);
 $cats = $st->fetchAll();
-page_header('Control Room', $t, 'control');
+page_header('Live auction', $t, 'control');
 ?>
 <div class="row between" style="margin-bottom:12px">
-  <div class="row">
-    <label class="check"><input type="checkbox" id="mobileToggle" <?= $t['mobile_bidding'] ? 'checked' : '' ?>> Mobile bidding</label>
-    <label class="check"><input type="checkbox" id="soundToggle"> Sounds</label>
-  </div>
-  <div class="row small muted">Shortcuts: <b>N</b> next · <b>R</b> random · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid
-    <a class="btn btn-sm" href="<?= e(url('projector.php?k=' . $t['public_key'])) ?>" target="_blank">📽️ Open projector</a>
-    <a class="btn btn-sm btn-ghost" href="<?= e(url('overlay.php?k=' . $t['public_key'])) ?>" target="_blank">🎥 Open stream overlay</a></div>
+  <span class="muted">1. Next player &nbsp; 2. Click teams to bid &nbsp; 3. SOLD</span>
+  <div class="row"><label class="check"><input type="checkbox" id="mobileToggle" <?= $t['mobile_bidding'] ? 'checked' : '' ?>> Teams bid from phones</label>
+    <a class="btn btn-sm btn-ghost" href="<?= e(url('projector.php?k=' . $t['public_key'])) ?>" target="_blank">📽️ Open big screen</a></div>
 </div>
 
 <div class="cr">
@@ -23,9 +19,9 @@ page_header('Control Room', $t, 'control');
 
     <div class="card">
       <div class="row between"><h2 style="margin:0">Bid for a team</h2>
-        <div class="row"><label class="small muted" for="customAmt" style="margin:0">Custom amount</label><input type="text" id="customAmt" placeholder="optional, e.g. 2.5L" style="width:150px"></div>
+        <div class="row"><label class="small muted" for="customAmt" style="margin:0">Custom amount</label><input type="text" id="customAmt" placeholder="e.g. 2.5L" style="width:150px"></div>
       </div>
-      <p class="muted small">Click a team to place the next bid for them. Teams that can't afford it are greyed out.</p>
+      <p class="muted small">Click a team to bid for them. Teams that cannot afford the next bid are greyed out.</p>
       <div class="team-bids" id="teamBids"></div>
       <div class="big-actions">
         <button class="btn btn-lg btn-ok" data-act="sold">🔨 SOLD</button>
@@ -33,24 +29,20 @@ page_header('Control Room', $t, 'control');
         <button class="btn btn-lg btn-ghost" data-act="undo_bid">↶ Undo bid</button>
       </div>
     </div>
+    <details class="card more"><summary>Sound, live stream and shortcuts</summary><div>
+      <div class="row"><label class="check"><input type="checkbox" id="soundToggle"> Play sounds here</label>
+        <a class="btn btn-sm btn-ghost" href="<?= e(url('overlay.php?k=' . $t['public_key'])) ?>" target="_blank">🎥 Open stream overlay</a>
+        <button class="btn btn-ghost btn-sm" data-act="clear">Take player off the stage</button></div>
+      <p class="muted small" style="margin-bottom:0">Keyboard: <b>N</b> next · <b>R</b> random · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid</p></div></details>
   </div>
 
   <div>
     <div class="card">
-      <h2>Next player</h2>
-      <div class="field"><select id="catFilter"><option value="0">All categories</option>
+      <div class="row between"><h2 style="margin:0">Players left <span class="muted small" id="poolCount"></span></h2>
+        <button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn">Bring back unsold</button></div>
+      <div class="field" style="margin:10px 0"><select id="catFilter" aria-label="Category"><option value="0">All categories</option>
         <?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
-      <div class="row">
-        <button class="btn" data-act="start" data-mode="next">▶ Next in order</button>
-        <button class="btn btn-info" data-act="start" data-mode="random">🎲 Random pick</button>
-        <button class="btn btn-ghost btn-sm" data-act="clear">Clear stage</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row between"><h2 style="margin:0">Player pool <span class="muted small" id="poolCount"></span></h2>
-        <button class="btn btn-sm btn-ghost" data-act="requeue_unsold" title="Put all unsold players back in the pool">Re-auction unsold</button></div>
-      <input type="search" id="poolSearch" placeholder="Search player" style="margin:10px 0">
+      <input type="search" id="poolSearch" placeholder="Search player" aria-label="Search player" style="margin:0 0 10px">
       <div class="pool" id="pool"></div>
     </div>
 
@@ -104,11 +96,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const prev = S;
     S = s; lastV = s.v; lastBidCount = s.bids.length; lastStatus = s.bid_status;
     const p = s.player;
-    const stage = $('#stage');
+    const stage = $('#stage'), left = s.counts.available, back = s.counts.unsold;
+    // Whenever nobody is being bid on, the one thing to do next is right here.
+    const next = s.bid_status === 'bidding' || s.tournament.status === 'finished' ? '' : `<div class="big-next">${left ? '<button class="btn btn-lg" data-act="start" data-mode="next">▶ Next player</button><button class="btn btn-lg btn-ghost" data-act="start" data-mode="random">🎲 Random</button>'
+      : `${back ? `<button class="btn btn-lg" data-act="requeue_unsold">Bring back ${back} unsold</button>` : ''}<button class="btn btn-lg ${back ? 'btn-ghost' : ''}" data-act="finish" data-confirm="Finish the auction? Phone bidding will be switched off.">Finish auction</button>`}</div>`;
+    $('#reUn').hidden = !back;
     if (!p) {
-      stage.innerHTML = `<div style="padding:30px 0"><div style="font-size:48px">${esc(s.tournament.icon)}</div><h2>Stage is empty</h2>
-        <p class="muted">Pick the next player from the right to start bidding.</p>
-        <p class="muted small">${s.counts.available} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p></div>`;
+      stage.innerHTML = `<div style="padding:30px 0"><div style="font-size:48px">${esc(s.tournament.icon)}</div><h2>${s.tournament.status === 'finished' ? 'Auction finished' : left ? 'Ready for the next player' : 'Every player has had a turn'}</h2>
+        <p class="muted small">${s.counts.available} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p></div>` + next;
     } else {
       const badge = s.bid_status === 'sold' ? '<span class="badge badge-sold">SOLD</span>' : s.bid_status === 'unsold' ? '<span class="badge badge-unsold">UNSOLD</span>' : '<span class="badge badge-live">BIDDING</span>';
       const chips = [p.category, p.role, ...p.extra, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('');
@@ -119,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="stage-bid">${money(s.current_bid)}</div>
         <div class="leader">${s.leader ? `Highest bid: <b class="tmc" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>
         ${s.bid_status === 'bidding' ? `<div class="muted small">Next bid: ${money(s.next_bid)}</div>` : ''}
-        <div style="margin-top:10px">${history}</div>`;
+        <div style="margin-top:10px">${history}</div>` + next;
     }
     if (p && prev) {
       if (!prev.player || prev.player.id !== p.id) $('.stage-player')?.classList.add('pop-in');

@@ -1,4 +1,4 @@
-# Matchstick Auctions – live player auction platform (PHP + MySQL)
+# StrikeBid – live player auction platform (PHP + MySQL)
 
 Organisers create a tournament auction, add teams and players, and run the auction live
 from a control room. Projector screen, OBS overlay and team-owner phone bidding update every second.
@@ -23,13 +23,13 @@ Make sure the `uploads/` folder is writable (permission 755).
 1. **Create new auction** – name, purse per team, base price, min/max squad, bid increments.
 2. **Teams** – add teams; each gets a 6-digit PIN. Send the desk link + PIN on WhatsApp.
 3. **Players** – add one by one, import a CSV from Excel, or share the registration link (see below).
-4. **Screens & Links** – open the projector on the venue screen; add the overlay to OBS.
-5. **Control Room** – pick the next player (in order or random), take bids by clicking a team
+4. **Links** – open the projector on the venue screen; add the overlay to OBS.
+5. **Live auction** – pick the next player (in order or random), take bids by clicking a team
    (or let owners bid from their phones), then SOLD / UNSOLD. Keyboard: N, R, S, U, Z.
 6. **Results** – squads per team, download to Excel.
 
 ### Player registration and fees
-In **Settings**, set a registration fee. In **Screens & Links**, open registration and share the link on WhatsApp.
+In **Settings**, set a registration fee. In **Links**, open registration and share the link on WhatsApp.
 Players enter their details and photo, pay by QR code, and type the Payment ID (12-digit UTR).
 
 - **Automatic checking:** put your Razorpay API keys in `config.php` (needs the PHP `curl` extension, and QR Codes enabled
