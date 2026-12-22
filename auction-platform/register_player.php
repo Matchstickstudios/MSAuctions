@@ -6,36 +6,73 @@ $key = (string)($_GET['k'] ?? '');
 $t = tournament_by_key($key);
 if (!$t) { http_response_code(404); exit('Registration link not found.'); }
 $sport = sport($t['sport']);
+$fee = (int)$t['reg_fee'];
 $err = '';
-$done = false;
 $in = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
+// Step 2: a player who already filled in the form comes back through a private link (&p=...).
+$p = null;
+if (!empty($_GET['p'])) {
+    $st = db()->prepare('SELECT * FROM players WHERE reg_token = ? AND tournament_id = ?');
+    $st->execute([(string)$_GET['p'], $t['id']]);
+    $p = $st->fetch() ?: null;
+    if (!$p) { http_response_code(404); exit('This registration was not found. Please contact the organiser.'); }
+}
+$self = 'register_player.php?k=' . $t['public_key'];
+$payOpen = $p && $p['status'] === 'pending' && in_array($p['pay_status'], ['unpaid', 'rejected'], true); // the player can (still) send payment details
+$state = $p ? $p['status'] . '-' . $p['pay_status'] : '';
+if ($p && isset($_GET['state'])) { header('Content-Type: text/plain'); header('Cache-Control: no-store'); exit($state); }
+
+// Someone who opens the group link again on the same phone gets a way back to their own page.
+$cookie = 'reg_' . (int)$t['id'];
+$mine = null;
+if (!$p && is_string($_COOKIE[$cookie] ?? null)) {
+    $st = db()->prepare('SELECT name, reg_token FROM players WHERE reg_token = ? AND tournament_id = ?');
+    $st->execute([$_COOKIE[$cookie], $t['id']]);
+    $mine = $st->fetch() ?: null;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $p) {
+    csrf_check();
+    if ($payOpen) $err = submit_payment($t, $p, (string)($_POST['payment_ref'] ?? '')) ?? '';
+    if ($err === '') redirect($self . '&p=' . $p['reg_token']);
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
     csrf_check();
     $in = $_POST;
     $name = trim($_POST['name'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    $ref = trim($_POST['payment_ref'] ?? '');
-    $last = $_SESSION['reg_last'] ?? 0;
-    if (time() - $last < 20) $err = 'Please wait a few seconds before submitting again.';
+    $phone = preg_replace('/[\s-]/', '', $_POST['phone'] ?? '');
+    $role = clean_role($sport, $_POST['role'] ?? '');
+    if (time() - ($_SESSION['reg_last'] ?? 0) < 20) $err = 'Please wait a few seconds before submitting again.';
     elseif ($name === '' || mb_strlen($name) > 120) $err = 'Please enter your full name.';
-    elseif (!preg_match('/^\+?\d{10,13}$/', preg_replace('/[\s-]/', '', $phone))) $err = 'Please enter a valid mobile number.';
-    elseif ($t['reg_fee'] > 0 && $ref === '') $err = 'Please enter the UPI transaction ID (UTR) of your fee payment.';
-    else {
-        $dup = db()->prepare('SELECT COUNT(*) FROM players WHERE tournament_id = ? AND phone = ?');
-        $dup->execute([$t['id'], $phone]);
-        if ($dup->fetchColumn() > 0) $err = 'This mobile number is already registered for this tournament.';
-    }
+    elseif (!$role) $err = 'Please choose your role.';
+    elseif (!preg_match('/^\+?\d{10,13}$/', $phone)) $err = 'Please enter a valid mobile number.';
+    elseif (phone_taken((int)$t['id'], $phone)) $err = 'This mobile number is already registered for this tournament.';
+    elseif (empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) $err = 'Please add your photo.';
     if (!$err) {
         try {
+            $qr = $fee > 0 && gateway_ready() ? fee_qr($t) : null;
             $photo = upload_image('photo', 'players');
-            db()->prepare('INSERT INTO players (tournament_id, name, role, extra, age, city, phone, photo, base_price, status, source, payment_ref) VALUES (?,?,?,?,?,?,?,?,?, "pending", "self", ?)')
-                ->execute([$t['id'], $name, clean_role($sport, $_POST['role'] ?? ''), json_encode(player_extra_from_post($sport)), clean_age($_POST['age'] ?? ''),
-                    mb_substr(trim($_POST['city'] ?? ''), 0, 100) ?: null, $phone, $photo, $t['base_price'], mb_substr($ref, 0, 100) ?: null]);
+            $token = bin2hex(random_bytes(16));
+            db()->prepare('INSERT INTO players (tournament_id, name, role, extra, age, city, phone, photo, base_price, status, source, pay_status, reg_token, fee_due, fee_qr_id) VALUES (?,?,?,?,?,?,?,?,?, "pending", "self", ?,?,?,?)')
+                ->execute([$t['id'], $name, $role, json_encode(player_extra_from_post($sport)), clean_age($_POST['age'] ?? ''),
+                    mb_substr(trim($_POST['city'] ?? ''), 0, 100) ?: null, $phone, $photo, $t['base_price'], $fee > 0 ? 'unpaid' : 'none', $token, $fee, $qr['id'] ?? null]);
             $_SESSION['reg_last'] = time();
-            $done = true;
-        } catch (RuntimeException $ex) { $err = $ex->getMessage(); }
+            setcookie($cookie, $token, ['expires' => time() + 90 * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+            redirect($self . '&p=' . $token);
+        } catch (PaymentServiceError $ex) { $err = 'The payment service is not available right now. Please try again in a few minutes.'; }
+        catch (RuntimeException $ex) { $err = $ex->getMessage(); }
     }
+}
+
+$qrImage = $payLink = '';
+if ($payOpen) {
+    if ($p['fee_qr_id']) {
+        $st = db()->prepare('SELECT image_url, upi_link FROM fee_qrs WHERE id = ?');
+        $st->execute([$p['fee_qr_id']]);
+        $row = $st->fetch() ?: ['image_url' => '', 'upi_link' => ''];
+        $payLink = (string)$row['upi_link'];
+        if (!$payLink) $qrImage = $row['image_url'];
+    } elseif ($t['reg_upi']) $payLink = upi_link($t, $p);
 }
 ?><!DOCTYPE html>
 <html lang="en">
@@ -46,6 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
 <?php head_assets(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>};</script>
 <script src="<?= e(asset('app.js')) ?>" defer></script>
+<script src="<?= e(asset('qr.js')) ?>"></script>
+<meta name="referrer" content="no-referrer"><!-- the page address holds the player's private link -->
 </head>
 <body class="enter">
 <main class="wrap" style="max-width:560px">
@@ -56,10 +95,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
     <p class="muted">Player registration<?= $t['auction_date'] ? ' · Auction on ' . e(date('d M Y', strtotime($t['auction_date']))) : '' ?><?= $t['venue'] ? ' · ' . e($t['venue']) : '' ?></p>
   </div>
 
-  <?php if ($done): ?>
-    <div class="card" style="text-align:center"><div style="font-size:48px">✅</div><h2>You're registered!</h2>
-      <p class="muted">The organiser will review your details and add you to the auction pool.</p></div>
-  <?php elseif (!$t['reg_open']): ?>
+  <?php if ($payOpen): ?>
+    <?php if ($p['pay_status'] === 'rejected'): ?><div class="alert alert-err" role="alert" style="margin-top:16px"><b>Your payment was not approved.</b><br><?= e($p['pay_note']) ?><br>If you already paid, check the Payment ID and send it again below. Do not pay twice. Contact the organiser if you need help.</div><?php endif; ?>
+    <div class="card paybox">
+      <h2><?= $p['pay_status'] === 'rejected' ? 'Pay ' . money($p['fee_due']) . ' if you have not paid' : 'Pay ' . money($p['fee_due']) . ' to finish' ?></h2>
+      <?php if ($p['pay_status'] === 'unpaid'): ?><p class="muted">Thanks, <?= e($p['name']) ?>. Your details are saved. You join the player list after the fee is paid.</p><?php endif; ?>
+      <?php if ($payLink): ?>
+        <div class="qr" id="qr"></div>
+        <a class="btn btn-lg only-phone" href="<?= e($payLink) ?>">Pay with a UPI app</a>
+        <script>document.getElementById('qr').innerHTML = qrSvg(<?= json_encode($payLink, JSON_HEX_TAG | JSON_HEX_AMP) ?>);</script>
+      <?php elseif ($qrImage): ?>
+        <div class="qr"><img src="<?= e($qrImage) ?>" alt="Payment QR code"></div>
+        <p class="small only-phone">Paying on this phone? Take a screenshot of the QR code, then open it from the scan screen of your UPI app.</p>
+      <?php else: ?><div class="alert alert-err">The organiser has not set up payments yet. Please contact them.</div><?php endif; ?>
+      <?php if (!$p['fee_qr_id'] && $t['reg_upi']): ?><p class="small muted">UPI ID: <b><?= e($t['reg_upi']) ?></b></p><?php endif; ?>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="card">
+      <?= csrf_field() ?>
+      <?php if ($err): ?><div class="alert alert-err" role="alert"><?= e($err) ?></div><?php endif; ?>
+      <div class="field"><label for="ref">Payment ID after you pay *</label>
+        <input type="text" id="ref" name="payment_ref" value="<?= e($_POST['payment_ref'] ?? $p['payment_ref'] ?? '') ?>" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
+      <?php if (!$p['fee_qr_id']): ?><div class="field"><label for="proof">Payment screenshot *</label>
+        <input type="file" id="proof" name="proof" accept="image/*" required data-shrink="2200">
+        <div class="hint">It should show the amount, the date and the Payment ID.</div></div><?php endif; ?>
+      <button class="btn btn-lg" style="width:100%"><?= $p['fee_qr_id'] ? 'Check payment' : 'Send for approval' ?></button>
+      <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you have paid. It is your private link back here.</p>
+    </form>
+  <?php elseif ($p): $in_pool = $p['status'] !== 'pending'; ?>
+    <div class="card" style="text-align:center"><div style="font-size:48px"><?= $in_pool ? '✅' : '⏳' ?></div>
+      <h2><?= $in_pool ? "You're in!" : ($p['pay_status'] === 'submitted' ? 'Waiting for approval' : 'Details received') ?></h2>
+      <p class="muted"><?= $p['pay_status'] === 'verified' ? 'Your payment is confirmed and you are on the player list.' : ($in_pool ? 'You are on the player list.'
+        : ($p['pay_status'] === 'submitted' ? 'Your payment details were sent. The organiser will check your payment and then add you to the player list. This page updates by itself, and you can come back to it any time.' : 'The organiser will review your details and add you to the player list.')) ?></p>
+      <?php if ($p['payment_ref']): ?><p class="small">Payment ID: <b><?= e($p['payment_ref']) ?></b></p><?php endif; ?></div>
+    <?php if (!$in_pool): ?><script>
+      setInterval(async () => {
+        if (document.hidden) return;
+        try { const r = await fetch(location.pathname + location.search + '&state=1', { cache: 'no-store' }); if (r.ok && await r.text() !== <?= json_encode($state) ?>) location.reload(); } catch { /* offline: try again later */ }
+      }, 20000);
+    </script><?php endif; ?>
+  <?php else: if ($mine): ?>
+    <div class="alert alert-ok" style="margin-top:16px"><?= e($mine['name']) ?> is already registered from this phone. <a href="<?= e($self . '&p=' . $mine['reg_token']) ?>"><b>See your status</b></a></div>
+  <?php endif; if (!$t['reg_open']): ?>
     <div class="card" style="text-align:center"><h2>Registration is closed</h2><p class="muted">Please contact the organiser.</p></div>
   <?php else: ?>
     <form method="post" enctype="multipart/form-data" class="card">
@@ -67,17 +144,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $t['reg_open']) {
       <?php if ($err): ?><div class="alert alert-err"><?= e($err) ?></div><?php endif; ?>
       <div class="field"><label>Full name *</label><input type="text" name="name" value="<?= e($in['name'] ?? '') ?>" required maxlength="120"></div>
       <?php render_player_fields($sport, ['role' => $in['role'] ?? '', 'age' => $in['age'] ?? '', 'city' => $in['city'] ?? '', 'phone' => $in['phone'] ?? '',
-          'extra' => json_encode(array_combine(array_keys($sport['fields']), array_map(fn($k) => $in['x_' . $k] ?? '', array_keys($sport['fields']))) ?: [])]); ?>
-      <div class="field"><label>Your photo</label><input type="file" name="photo" accept="image/*"><div class="hint">A clear face photo. Max 3 MB.</div></div>
-      <?php if ($t['reg_fee'] > 0): ?>
-        <fieldset><legend>Registration fee: <?= money($t['reg_fee']) ?></legend>
-          <?php if ($t['reg_upi']): ?><p>Pay to UPI ID: <b><?= e($t['reg_upi']) ?></b></p><?php endif; ?>
-          <div class="field"><label>UPI transaction ID (UTR) *</label><input type="text" name="payment_ref" value="<?= e($in['payment_ref'] ?? '') ?>" maxlength="100"></div>
-        </fieldset>
-      <?php endif; ?>
-      <button class="btn btn-lg" style="width:100%">Submit registration</button>
+          'extra' => json_encode(array_combine(array_keys($sport['fields']), array_map(fn($k) => $in['x_' . $k] ?? '', array_keys($sport['fields']))) ?: [])], true); ?>
+      <div class="field"><label>Your photo *</label><input type="file" name="photo" accept="image/*" required data-shrink><div class="hint">A clear photo of your face.</div></div>
+      <button class="btn btn-lg" style="width:100%"><?= $fee > 0 ? 'Continue to payment: ' . money($fee) : 'Submit registration' ?></button>
     </form>
-  <?php endif; ?>
+  <?php endif; endif; ?>
 </main>
 </body>
 </html>

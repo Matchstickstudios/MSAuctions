@@ -132,3 +132,21 @@ document.addEventListener('submit', e => {
   const m = e.target.dataset.confirm;
   if (m && !confirm(m)) e.preventDefault();
 });
+
+// <input type="file" data-shrink> (or data-shrink="longest side"): phone photos are often over the upload limit, so make them smaller first.
+document.addEventListener('change', async e => {
+  const inp = e.target, file = inp.files?.[0];
+  if (!inp.matches?.('[data-shrink]') || !file || file.size < 700000) return;
+  const btn = inp.form?.querySelector('button:not([type=button])');
+  if (btn) btn.disabled = true;
+  try {
+    const img = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, (+inp.dataset.shrink || 1200) / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+    if (blob && inp.files[0] === file) { const d = new DataTransfer(); d.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' })); inp.files = d.files; }
+  } catch { /* the browser could not read it: send the original and let the server decide */ }
+  if (btn) btn.disabled = false;
+});

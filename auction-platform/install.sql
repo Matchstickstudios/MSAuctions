@@ -85,6 +85,14 @@ CREATE TABLE IF NOT EXISTS players (
   sold_at DATETIME NULL,
   source ENUM('admin','self') NOT NULL DEFAULT 'admin',
   payment_ref VARCHAR(100) NULL,
+  pay_status ENUM('none','unpaid','submitted','verified','rejected') NOT NULL DEFAULT 'none',
+  reg_token CHAR(32) NULL UNIQUE,   -- private link a player uses to come back and pay
+  fee_due INT UNSIGNED NOT NULL DEFAULT 0,
+  fee_qr_id VARCHAR(40) NULL,       -- Razorpay QR code shown to this player
+  pay_tries TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  pay_last_try DATETIME NULL,
+  pay_proof VARCHAR(255) NULL,      -- payment screenshot
+  pay_note VARCHAR(200) NULL,       -- why the organiser did not approve the payment
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY (tournament_id, status),
   KEY (team_id),
@@ -105,4 +113,28 @@ CREATE TABLE IF NOT EXISTS bids (
   CONSTRAINT fk_b_t FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
   CONSTRAINT fk_b_p FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE,
   CONSTRAINT fk_b_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fee_qrs (
+  id VARCHAR(40) PRIMARY KEY,       -- Razorpay QR code ID
+  tournament_id INT UNSIGNED NOT NULL,
+  amount INT UNSIGNED NOT NULL,     -- rupees
+  key_id VARCHAR(60) NOT NULL,      -- test and live keys need separate QR codes
+  image_url VARCHAR(500) NOT NULL,
+  upi_link VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (tournament_id),
+  CONSTRAINT fk_q_t FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS payments (
+  provider_id VARCHAR(60) PRIMARY KEY, -- one payment can register one player only
+  tournament_id INT UNSIGNED NOT NULL,
+  player_id INT UNSIGNED NULL,
+  utr VARCHAR(40) NULL,
+  amount INT UNSIGNED NOT NULL,     -- rupees
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (tournament_id),
+  CONSTRAINT fk_pay_t FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
+  CONSTRAINT fk_pay_p FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

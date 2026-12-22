@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/sports.php';
 require_once __DIR__ . '/engine.php';
+require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/layout.php';
 
 if (session_status() === PHP_SESSION_NONE) {

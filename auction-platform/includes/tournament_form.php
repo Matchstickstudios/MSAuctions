@@ -41,6 +41,8 @@ function tournament_from_post(array $old): array {
     if ($d['base_price'] <= 0) return [$d, 'Base price must be more than zero.'];
     if ($d['min_squad'] < 1 || $d['max_squad'] < $d['min_squad'] || $d['max_squad'] > 100) return [$d, 'Squad size: minimum must be at least 1 and maximum must be at least the minimum (max 100).'];
     if ($d['base_price'] * $d['min_squad'] > $d['purse']) return [$d, 'The purse is too small: ' . $d['min_squad'] . ' players at base price ' . money($d['base_price']) . ' cost more than ' . money($d['purse']) . '.'];
+    if ($d['reg_upi'] !== '' && !preg_match('/^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.]+$/', $d['reg_upi'])) return [$d, 'That UPI ID does not look right. It should be like name@bank.'];
+    if ($d['reg_open'] && $d['reg_fee'] > 0 && $d['reg_upi'] === '' && !gateway_ready()) return [$d, 'Enter the UPI ID that should receive the registration fee.'];
     if (!$slabs) return [$d, 'Add at least one bid increment step.'];
     try {
         $logo = upload_image('logo', 'logos');
@@ -103,7 +105,7 @@ function render_tournament_form(array $t, string $submitLabel): void {
     <div class="field"><label class="check"><input type="checkbox" name="reg_open" value="1" <?= !empty($t['reg_open']) ? 'checked' : '' ?>> Open player self-registration</label></div>
     <div class="fields">
       <div class="field"><label>Registration fee (0 = free)</label><input type="text" name="reg_fee" value="<?= e($t['reg_fee']) ?>"></div>
-      <div class="field"><label>UPI ID for the fee</label><input type="text" name="reg_upi" value="<?= e($t['reg_upi']) ?>" maxlength="100" placeholder="name@upi"><div class="hint">Shown to players on the registration form.</div></div>
+      <div class="field"><label>UPI ID for the fee</label><input type="text" name="reg_upi" value="<?= e($t['reg_upi']) ?>" maxlength="100" placeholder="name@upi"><div class="hint"><?= gateway_ready() ? 'Not needed: the fee is collected and checked through Razorpay.' : 'Players get a QR code for this UPI ID. You check each payment in your bank app and approve the player.' ?></div></div>
     </div>
   </fieldset>
   <button class="btn btn-lg"><?= e($submitLabel) ?></button>

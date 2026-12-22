@@ -209,7 +209,7 @@ function auction_state(PDO $pdo, array $t): array {
         foreach ($st->fetchAll() as $b) $bids[] = ['team_id' => (int)$b['team_id'], 'team' => $teams[(int)$b['team_id']]['name'] ?? '', 'amount' => (int)$b['amount'], 'source' => $b['source']];
     }
 
-    $st = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? GROUP BY status');
+    $st = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? AND NOT (status = "pending" AND pay_status IN ("unpaid", "rejected")) GROUP BY status');
     $st->execute([$t['id']]);
     $counts = ['available' => 0, 'sold' => 0, 'unsold' => 0, 'pending' => 0];
     foreach ($st->fetchAll() as $r) $counts[$r['status']] = (int)$r['n'];

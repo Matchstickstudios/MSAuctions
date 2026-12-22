@@ -10,11 +10,13 @@ function player_extra_from_post(array $sport): array {
     return $extra;
 }
 
-function render_player_fields(array $sport, array $p): void {
+function render_player_fields(array $sport, array $p, bool $required = false): void {
+    $star = $required ? ' *' : '';
+    $req = $required ? 'required' : '';
     $extra = json_decode($p['extra'] ?? '', true) ?: [];
     ?>
-    <div class="field"><label>Role</label>
-      <select name="role"><option value="">Select role</option>
+    <div class="field"><label>Role<?= $star ?></label>
+      <select name="role" <?= $req ?>><option value="">Select role</option>
         <?php foreach ($sport['roles'] as $r): ?><option <?= ($p['role'] ?? '') === $r ? 'selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?>
       </select></div>
     <?php foreach ($sport['fields'] as $key => $f): ?>
@@ -25,7 +27,7 @@ function render_player_fields(array $sport, array $p): void {
     <?php endforeach; ?>
     <div class="field"><label>Age</label><input type="number" name="age" min="5" max="99" value="<?= e($p['age'] ?? '') ?>"></div>
     <div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="<?= e($p['city'] ?? '') ?>"></div>
-    <div class="field"><label>Mobile</label><input type="tel" name="phone" maxlength="20" value="<?= e($p['phone'] ?? '') ?>"></div>
+    <div class="field"><label>Mobile<?= $star ?></label><input type="tel" name="phone" <?= $req ?> maxlength="20" value="<?= e($p['phone'] ?? '') ?>"></div>
 <?php }
 
 /** Role must be one of the sport's roles (or empty). */

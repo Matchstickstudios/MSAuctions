@@ -12,4 +12,9 @@ define('BASE_URL', '');
 
 define('UPLOAD_DIR', __DIR__ . '/uploads');
 define('MAX_UPLOAD_BYTES', 3 * 1024 * 1024);
+// Razorpay keys (Dashboard > Account & Settings > API Keys). With keys, registration payments are checked
+// automatically. Leave empty to approve payments yourself. Keep the secret private: never commit it to GitHub.
+define('RAZORPAY_KEY_ID', '');
+define('RAZORPAY_KEY_SECRET', '');
+
 date_default_timezone_set('Asia/Kolkata');

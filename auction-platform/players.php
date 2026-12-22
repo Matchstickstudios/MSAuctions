@@ -47,15 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($do === 'approve') {
             $ids = array_map('intval', (array)($_POST['ids'] ?? []));
-            if ($ids) {
-                $in = implode(',', array_fill(0, count($ids), '?'));
-                $n = $pdo->prepare("UPDATE players SET status = 'available' WHERE tournament_id = ? AND status = 'pending' AND id IN ($in)");
-                $n->execute(array_merge([$id], $ids));
-                flash('ok', $n->rowCount() . ' player(s) approved into the auction pool.');
-            }
+            if ($ids) flash('ok', approve_players($id, $ids) . ' player(s) approved into the auction pool.');
+        } elseif ($do === 'pay_reject' && ($p = load_player($pdo, $id, $_POST['id'] ?? 0))) {
+            if (!reject_payment($id, (int)$p['id'], (string)($_POST['note'] ?? ''))) throw new RuntimeException('This payment is no longer waiting for approval.');
+            flash('ok', 'Payment marked as not received. ' . $p['name'] . ' can see this on their page. Use the WhatsApp button below to tell them now.');
+            $back = "players.php?t=$id&status=unpaid";
         } elseif ($do === 'delete' && ($p = load_player($pdo, $id, $_POST['id'] ?? 0))) {
             if ($p['status'] === 'sold' || (int)$t['current_player_id'] === (int)$p['id']) throw new RuntimeException('Sold players or the player on stage cannot be deleted. Undo the sale in the Control Room first.');
             delete_upload($p['photo']);
+            delete_upload($p['pay_proof']);
+            // A UTR nobody checked can be entered again. A verified payment stays used.
+            if ($p['pay_status'] !== 'verified') $pdo->prepare("DELETE FROM payments WHERE player_id = ? AND provider_id LIKE 'upi:%'")->execute([$p['id']]);
             $pdo->prepare('DELETE FROM players WHERE id = ?')->execute([$p['id']]);
             flash('ok', 'Player deleted.');
         } elseif ($do === 'cat_save') {
@@ -81,29 +83,32 @@ $q = trim($_GET['q'] ?? '');
 $catFilter = (int)($_GET['cat'] ?? 0);
 $where = 'p.tournament_id = ?';
 $args = [$id];
-if (in_array($status, ['pending', 'available', 'sold', 'unsold'], true)) { $where .= ' AND p.status = ?'; $args[] = $status; }
+if ($status === 'unpaid') $where .= " AND p.status = 'pending' AND p.pay_status IN ('unpaid','rejected')";
+elseif ($status === 'pending') $where .= " AND p.status = 'pending' AND p.pay_status NOT IN ('unpaid','rejected')";
+elseif (in_array($status, ['available', 'sold', 'unsold'], true)) { $where .= ' AND p.status = ?'; $args[] = $status; }
 else $where .= " AND p.status <> 'pending'";
 if ($catFilter) { $where .= ' AND p.category_id = ?'; $args[] = $catFilter; }
 if ($q !== '') { $where .= ' AND (p.name LIKE ? OR p.city LIKE ? OR p.phone LIKE ?)'; $like = '%' . $q . '%'; array_push($args, $like, $like, $like); }
-$st = $pdo->prepare("SELECT p.*, tm.short_name AS team FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.order_no = 0), p.order_no, p.id");
+$st = $pdo->prepare("SELECT p.*, tm.short_name AS team FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.pay_status <> 'rejected'), (p.order_no = 0), p.order_no, p.id");
 $st->execute($args);
 $players = $st->fetchAll();
 
-$cnt = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? GROUP BY status');
+$cnt = $pdo->prepare('SELECT IF(status = "pending" AND pay_status IN ("unpaid", "rejected"), "unpaid", status) AS st, COUNT(*) n FROM players WHERE tournament_id = ? GROUP BY st');
 $cnt->execute([$id]);
-$counts = array_column($cnt->fetchAll(), 'n', 'status');
+$counts = array_column($cnt->fetchAll(), 'n', 'st');
 
+$canApprove = in_array($status, ['pending', 'unpaid'], true);
 $edit = isset($_GET['edit']) ? load_player($pdo, $id, $_GET['edit']) : null;
 
 page_header('Players', $t, 'players');
 ?>
-<div class="grid side">
+<div class="grid <?= $canApprove && !$edit ? '' : 'side' ?>">
 <div>
   <div class="card">
     <div class="row between">
-      <div class="tabs" style="margin:0">
-        <?php foreach (['' => 'All', 'available' => 'Available', 'sold' => 'Sold', 'unsold' => 'Unsold', 'pending' => 'Waiting approval'] as $k => $label):
-          $n = $k === '' ? array_sum($counts) - ($counts['pending'] ?? 0) : ($counts[$k] ?? 0); ?>
+      <div class="tabs" style="margin:0;flex-wrap:wrap">
+        <?php foreach (['' => 'All', 'available' => 'Available', 'sold' => 'Sold', 'unsold' => 'Unsold', 'pending' => 'Waiting approval', 'unpaid' => 'Not paid yet'] as $k => $label):
+          $n = $k === '' ? array_sum($counts) - ($counts['pending'] ?? 0) - ($counts['unpaid'] ?? 0) : ($counts[$k] ?? 0); ?>
           <a class="<?= $status === $k ? 'active' : '' ?>" href="?t=<?= $id ?>&status=<?= e($k) ?>"><?= e($label) ?> (<?= (int)$n ?>)</a>
         <?php endforeach; ?>
       </div>
@@ -117,33 +122,44 @@ page_header('Players', $t, 'players');
       <button class="btn btn-sm btn-ghost">Filter</button>
     </form>
 
+    <?php if ($status === 'unpaid'): ?><p class="muted small">These players filled in the form but have not paid, or you marked their payment as not received. If someone paid you in cash, you can approve them here.</p><?php endif; ?>
+    <?php if ($status === 'pending' && $t['reg_fee'] > 0 && !gateway_ready()): ?><p class="small"><a href="<?= e(url("payments_check.php?t=$id")) ?>">Check payments with your bank statement</a> to approve many players at once.</p><?php endif; ?>
     <?php if (!$players): ?><p class="muted">No players here yet.</p><?php else: ?>
     <form method="post" id="bulk"><?= csrf_field() ?><input type="hidden" name="do" value="approve"><input type="hidden" name="back_status" value="<?= e($status) ?>"></form>
-    <?php if ($status === 'pending'): ?><div class="row" style="margin-bottom:10px"><button form="bulk" class="btn btn-sm btn-ok">Approve selected</button><label class="check small"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"> Select all</label></div><?php endif; ?>
-    <div class="table-wrap"><table>
-      <tr><?php if ($status === 'pending'): ?><th></th><?php endif; ?><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
-      <?php foreach ($players as $p): $extra = array_diff(json_decode($p['extra'] ?? '', true) ?: [], ['None']); ?>
-        <tr>
-          <?php if ($status === 'pending'): ?><td><input class="pick" type="checkbox" name="ids[]" value="<?= (int)$p['id'] ?>" form="bulk"></td><?php endif; ?>
+    <?php if ($canApprove): ?><div class="row" style="margin-bottom:10px"><button form="bulk" class="btn btn-sm btn-ok">Approve selected</button><label class="check small"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"> Select all</label></div><?php endif; ?>
+    <div class="table-wrap"><table class="<?= $canApprove ? 'stack' : '' ?>">
+      <tr><?php if ($canApprove): ?><th></th><?php endif; ?><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
+      <?php foreach ($players as $p): $extra = array_diff(json_decode($p['extra'] ?? '', true) ?: [], ['None']); $waiting = $p['pay_status'] === 'submitted' && $p['status'] === 'pending'; $wa = $p['source'] === 'self' ? player_whatsapp($t, $p) : ''; ?>
+        <tr id="p<?= (int)$p['id'] ?>">
+          <?php if ($canApprove): ?><td><input class="pick" type="checkbox" name="ids[]" value="<?= (int)$p['id'] ?>" form="bulk"></td><?php endif; ?>
           <td class="muted"><?= $p['order_no'] ?: '' ?></td>
           <td><div class="row" style="flex-wrap:nowrap">
             <?php if ($p['photo']): ?><img class="avatar" src="<?= e(url($p['photo'])) ?>" alt=""><?php else: ?><span class="avatar"><?= e(initials($p['name'])) ?></span><?php endif; ?>
             <div><b><?= e($p['name']) ?></b><div class="muted small"><?= e(implode(' · ', array_filter([$p['role'], ...array_values($extra), $p['city'], $p['age'] ? $p['age'] . ' yrs' : null]))) ?></div>
-              <?php if ($p['payment_ref']): ?><div class="small">Payment ref: <b><?= e($p['payment_ref']) ?></b></div><?php endif; ?></div></div></td>
+              <?php if ($p['payment_ref']): ?><div class="small">Payment ID: <b><?= e($p['payment_ref']) ?></b><?php if ($p['pay_status'] === 'verified'): ?> <span class="badge badge-sold">Paid <?= money($p['fee_due']) ?></span><?php elseif ($waiting): ?> <span class="badge badge-pending">Check <?= money($p['fee_due']) ?> in your bank</span><?php endif; ?></div><?php endif; ?>
+              <?php if ($p['pay_status'] === 'rejected' && $p['status'] === 'pending'): ?><div class="small"><span class="badge badge-unsold">Payment not approved</span> <?= e($p['pay_note']) ?></div><?php endif; ?></div>
+            <?php if ($p['pay_proof']): $src = url("payment_proof.php?t=$id&id=" . (int)$p['id']); ?><a class="proof" href="<?= e($src) ?>" target="_blank"><img src="<?= e($src) ?>" alt="Payment screenshot of <?= e($p['name']) ?>" loading="lazy"></a><?php endif; ?></div></td>
           <td><?= e($cats[(int)$p['category_id']]['name'] ?? '-') ?></td>
           <td><?= money($p['base_price']) ?></td>
           <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
           <td><div class="actions">
+            <?php if ($waiting): ?><button form="bulk" name="ids[]" value="<?= (int)$p['id'] ?>" class="btn btn-sm btn-ok" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=false)">Approve</button>
+              <details class="reject"><summary class="btn btn-sm btn-ghost">Not received</summary>
+                <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="pay_reject"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>">
+                  <label class="small" for="n<?= (int)$p['id'] ?>">Reason the player will see</label><input type="text" id="n<?= (int)$p['id'] ?>" name="note" maxlength="200" list="reasons" value="We could not find this payment."><button class="btn btn-sm">Mark as not received</button></form></details><?php endif; ?>
+            <?php if ($wa): ?><a class="btn btn-sm <?= $p['pay_status'] === 'rejected' ? 'btn-wa' : 'btn-ghost' ?>" target="_blank" rel="noopener" href="<?= e($wa) ?>">Tell on WhatsApp</a><?php endif; ?>
             <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&status=<?= e($status) ?>&edit=<?= (int)$p['id'] ?>">Edit</a>
             <?php if ($p['status'] !== 'sold'): ?><form method="post" class="inline" data-confirm="Delete <?= e($p['name']) ?>?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete</button></form><?php endif; ?>
           </div></td>
         </tr>
       <?php endforeach; ?>
     </table></div>
+    <datalist id="reasons"><option>We could not find this payment.</option><option>The amount is not correct.</option><option>The Payment ID and screenshot do not match.</option><option>The screenshot is not clear.</option></datalist>
     <?php endif; ?>
   </div>
 </div>
 
+<?php if (!$canApprove || $edit): ?>
 <div>
   <form method="post" enctype="multipart/form-data" class="card">
     <?= csrf_field() ?><input type="hidden" name="do" value="save"><input type="hidden" name="back_status" value="<?= e($status) ?>">
@@ -174,5 +190,6 @@ page_header('Players', $t, 'players');
       <button class="btn btn-sm">Add</button></form>
   </div>
 </div>
+<?php endif; ?>
 </div>
 <?php page_footer();

@@ -21,11 +21,28 @@ Make sure the `uploads/` folder is writable (permission 755).
 ## How an auction runs
 1. **Create new auction** – name, purse per team, base price, min/max squad, bid increments.
 2. **Teams** – add teams; each gets a 6-digit PIN. Send the desk link + PIN on WhatsApp.
-3. **Players** – add one by one, import a CSV from Excel, or open self-registration and approve sign-ups.
+3. **Players** – add one by one, import a CSV from Excel, or share the registration link (see below).
 4. **Screens & Links** – open the projector on the venue screen; add the overlay to OBS.
 5. **Control Room** – pick the next player (in order or random), take bids by clicking a team
    (or let owners bid from their phones), then SOLD / UNSOLD. Keyboard: N, R, S, U, Z.
 6. **Results** – squads per team, download to Excel.
+
+### Player registration and fees
+In **Settings**, set a registration fee. In **Screens & Links**, open registration and share the link on WhatsApp.
+Players enter their details and photo, pay by QR code, and type the Payment ID (12-digit UTR).
+
+- **Automatic checking:** put your Razorpay API keys in `config.php` (needs the PHP `curl` extension, and QR Codes enabled
+  on your Razorpay account). The site asks Razorpay whether that payment reached this auction's QR code, for the exact fee,
+  is not refunded and was not used before. Then the player joins the list. All fees on the site go to that one Razorpay account.
+- **Without Razorpay:** the QR code pays the organiser's UPI ID. UPI has no public way to check such payments, so players also
+  upload a payment screenshot and wait in Players → Waiting approval. There is no commission. Click **Approve**, or **Not received**
+  with a reason: the player sees it on their page and can send the details again, and **Tell on WhatsApp** opens a ready message.
+  A screenshot can be faked, so always look for the money in your bank. **Check payments with your bank statement** (Excel or CSV,
+  with 12-digit UPI numbers) does that for everyone at once. Reading `.xlsx` needs the PHP `zip` and `dom` extensions.
+
+### Updating an existing site
+Upload the new files but keep your own `config.php` (add the two `RAZORPAY_` lines). Upload and open `install.php` once
+to update the database, then delete it again.
 
 ### Purse rule
 A team may bid at most: `remaining purse − (min squad − players bought − 1) × default base price`,
@@ -39,5 +56,7 @@ so no database change is needed.
 ## Files
 - `assets/style.css` – the design, shared by every page (same look as the standalone app); `assets/logo.svg` – the logo
 - `includes/engine.php` – all auction rules and live actions (locked transactions, safe for simultaneous bids)
+- `includes/statement.php`, `payments_check.php` – bank statement check; `payment_proof.php` – shows screenshots to the organiser only
+- `includes/payments.php` – registration fees and Razorpay checks; `assets/qr.js` – draws the UPI QR code
 - `api/state.php` – live state polled by every screen; `api/action.php` – control room; `api/bid.php` – phone bids
 - `projector.php`, `overlay.php`, `bid/` – public screens (opened with the tournament's private key)

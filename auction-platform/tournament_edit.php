@@ -13,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('err', 'Type the tournament name exactly to delete it.');
             redirect("tournament_edit.php?t=$id");
         }
-        $files = db()->prepare('SELECT photo AS f FROM players WHERE tournament_id = ? UNION ALL SELECT logo FROM teams WHERE tournament_id = ?');
-        $files->execute([$id, $id]);
+        $files = db()->prepare('SELECT photo AS f FROM players WHERE tournament_id = ? UNION ALL SELECT pay_proof FROM players WHERE tournament_id = ? UNION ALL SELECT logo FROM teams WHERE tournament_id = ?');
+        $files->execute([$id, $id, $id]);
         foreach ($files->fetchAll(PDO::FETCH_COLUMN) as $f) delete_upload($f);
         delete_upload($t['logo']);
         db()->prepare('DELETE FROM tournaments WHERE id = ?')->execute([$id]);

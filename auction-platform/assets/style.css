@@ -189,6 +189,9 @@ body.ovl { background:transparent; } /* for the OBS / vMix browser source */
 .feature { padding:22px; } .feature .ic { font-size:28px; margin-bottom:8px; } .feature h3 { margin-bottom:.3em; } .feature p { margin:0; }
 .auth-box { max-width:420px; margin:40px auto; }
 .reg-logo { height:46px; margin-bottom:14px; }
+.paybox { text-align:center; } .qr { width:min(300px,100%); margin:0 auto 16px; background:#fff; padding:8px; border-radius:4px; } .qr svg,.qr img { display:block; width:100%; height:auto; } @media (hover:hover) and (pointer:fine) { .only-phone { display:none; } }
+.proof { flex:none; margin-left:auto; } .proof img { display:block; width:52px; height:76px; object-fit:cover; object-position:top; border:1px solid rgba(243,241,255,.25); border-radius:3px; } .reject summary { list-style:none; } .reject summary::-webkit-details-marker { display:none; } .reject form { margin-top:8px; width:230px; max-width:100%; } .reject input[type=text] { margin:4px 0 8px; }
+@media (max-width:760px) { .stack,.stack tbody,.stack tr,.stack td { display:block; } .stack tr:first-child { display:none; } .stack tr { padding:14px 0; border-bottom:1px solid rgba(243,241,255,.14); } .stack td { border:0; padding:4px 0; } .stack td:nth-child(2),.stack td:nth-child(4),.stack td:nth-child(5),.stack td:nth-child(6) { display:none; } }
 .copy-row { display:flex; gap:8px; margin-bottom:12px; } .copy-row input[type=text] { font-size:.85rem; color:var(--hi2); }
 .pin { font-family:var(--ff-label)!important; font-size:1.1rem; letter-spacing:.12em; font-weight:700; color:var(--hi); font-variant-numeric:tabular-nums; }
 .inline { display:inline; }
