@@ -242,6 +242,53 @@ body.ovl { overflow:hidden; }
 .wkt.go .s1,.wkt.go .s2,.wkt.go .s3 { animation:stump .6s .55s cubic-bezier(.2,.8,.3,1) backwards; } .wkt.go .b1,.wkt.go .b2 { animation:bail 1s .55s cubic-bezier(.2,.7,.4,1) backwards; } .wkt.go .ball { animation:bowl .95s linear backwards; }
 @keyframes stump { from { transform:none; } } @keyframes bail { from { transform:none; } 45% { transform:translateY(-58px) rotate(260deg); } } @keyframes bowl { from { transform:translate(-78px,-60px); } 30% { transform:translate(-50px,6px); } 58% { transform:translate(-6px,-12px); } }
 
+/* ---- popups: one look for questions and for bidding ---- */
+dialog.pop { width:min(470px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); margin:auto; padding:26px; overflow:auto; background:var(--panel); color:var(--text); border:1px solid var(--line2); border-bottom:8px solid var(--grass); border-radius:16px; box-shadow:0 24px 70px rgba(18,12,9,.5); }
+dialog.pop[open] { animation:popIn .3s var(--ease); } @keyframes popIn { from { opacity:0; transform:translateY(26px) scale(.97); } }
+dialog.pop::backdrop { background:rgba(18,12,9,.7); } dialog.pop p { margin:0 0 20px; overflow-wrap:anywhere; } dialog.pop:focus { outline:none; }
+.pop-b { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; } .pop-b .btn { white-space:normal; }
+@media (max-width:480px){ .pop-b { flex-direction:column-reverse; } }
+dialog.bidbox { width:min(1240px,calc(100vw - 32px)); padding:0; overflow:hidden; } dialog.bidbox[open] { display:flex; flex-direction:column; }
+.bid-h { display:flex; align-items:center; gap:12px; padding:12px 14px 12px 22px; background:#1F1713; color:#FFF; } .bid-h .small { color:#EBDDD4; margin-right:auto; }
+.x { flex:none; width:44px; height:44px; border:1px solid #A88F80; border-radius:var(--r); background:none; color:#FFF; font:700 1.1rem/1 var(--ff-body); cursor:pointer; } .x:hover { background:#4A2C1A; } .x:focus-visible { outline-color:#FFF; }
+.bid-b { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.25fr); } .bidbox .stage { padding:22px; border:0; overflow:auto; } .bidbox .stage-player { gap:18px; } .bidbox .stage-photo { width:132px; height:150px; } .bidbox .stage-name { font-size:2.2rem; } .bidbox .stage-bid { font-size:4.4rem; margin:14px 0 4px; }
+.bid-r { display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--line2); background:var(--bg); } .bid-t { flex:1; min-height:0; overflow:auto; padding:18px 20px; } .bid-r .big-actions { margin:0; padding:14px 20px 16px; border-top:1px solid var(--line2); background:var(--panel); }
+.bid-r .team-bids { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:9px; margin-top:12px; } .bid-r .team-btn { position:relative; display:flex; flex-direction:column; align-items:stretch; padding:8px 11px 9px; line-height:1.4; } .bid-r .team-btn b { font-size:1.2rem; } .bid-r .team-btn .hp { height:5px; margin-top:auto; } .team-btn .go { font-weight:700; margin-bottom:auto; } .team-btn kbd { position:absolute; right:9px; top:9px; min-width:22px; padding:1px 5px; border:1px solid var(--field); border-radius:5px; font:600 .78rem/1.4 var(--ff-body); text-align:center; }
+@media (hover:none) { .team-btn kbd { display:none; } }
+dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-template-columns:minmax(0,1fr); } .done .bid-r { display:none; } .bid-done { display:grid; gap:10px; margin-top:22px; } .bid-done .row { justify-content:center; }
+.bid-result { font-family:var(--ff-display); font-weight:800; font-size:1.7rem; line-height:1.2; }
+@media (max-width:820px){ dialog.bidbox:not(.done) { width:100vw; height:100dvh; max-height:none; border:0; border-radius:0; } .bidbox:not(.done) .bid-b { display:block; overflow:auto; } .bidbox:not(.done) .stage { overflow:visible; padding:14px 16px; } .bidbox:not(.done) .stage-player { flex-direction:row; text-align:left; gap:14px; } .bidbox:not(.done) .stage-photo { width:84px; height:96px; } .bidbox:not(.done) .stage-name { font-size:1.7rem; } .bidbox:not(.done) .stage-bid { font-size:3.2rem; margin:8px 0 2px; }
+  .bid-r { display:block; border-left:0; } .bid-t { padding:14px 16px; overflow:visible; } .bid-r .team-bids { grid-template-columns:repeat(2,minmax(0,1fr)); } .bid-r .big-actions { position:sticky; bottom:0; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 12px; } .bid-r .big-actions .btn { padding:13px 6px; font-size:1rem; } }
+/* choosing a player: the whole tile is the button */
+.pick { display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:10px; max-height:64vh; padding:3px; } .pick > p { grid-column:1/-1; }
+.pick-p { display:flex; gap:11px; align-items:center; text-align:left; min-height:64px; padding:10px 12px; background:var(--bg2); color:var(--text); border:1px solid var(--field); border-radius:var(--r); font:inherit; cursor:pointer; transition:transform .2s var(--ease), border-color .2s; } .pick-p:hover:not(:disabled) { border-color:var(--accent); transform:translateY(-2px); } .pick-p:disabled { cursor:default; opacity:.7; } .pick-p .grow { flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.35; } .pick-p small { display:block; color:var(--muted); font-size:.88rem; }
+.pick-f { margin:16px 0 12px; } .pick-f input { flex:1 1 190px; width:auto; } .pick-f select { flex:0 1 200px; width:auto; }
+/* errors under a field, and the +91 in front of a mobile number */
+.ferr { margin-top:6px; color:var(--bad); font-weight:600; font-size:.92rem; } input[aria-invalid=true],select[aria-invalid=true] { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
+.tel { display:flex; } .tel span { display:grid; place-items:center; padding:0 12px; border:1px solid var(--field); border-right:0; border-radius:8px 0 0 8px; background:var(--panel2); font-weight:600; } .tel input { border-radius:0 8px 8px 0!important; }
+.toast { inset:auto auto 22px 50%; margin:0; } body:has(dialog.bidbox[open]) .toast { inset:12px auto auto 50%; } /* over the bidding popup it sits at the top, away from the buttons */
+.by { display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 0 26px; font-size:.95rem; color:var(--muted); } .by .wm.wm { position:static; opacity:1; padding:0; font-size:15px; }
+/* open lists in the site's own look, on computers whose browser can do it. Phones keep their own picker, which is easier to use there. */
+@supports (appearance:base-select) { @media (hover:hover) and (pointer:fine) {
+  select:not([multiple]),::picker(select) { appearance:base-select; } select:not([multiple]) { align-items:center; } select::picker-icon { color:var(--muted); }
+  ::picker(select) { margin-top:5px; padding:6px; background:var(--panel); color:var(--text); border:1px solid var(--field); border-radius:12px; box-shadow:0 14px 40px rgba(18,12,9,.35); }
+  option { padding:9px 12px; border-radius:7px; } option:hover,option:focus { background:var(--panel2); } option:checked { font-weight:700; } option:disabled { color:var(--muted); }
+} }
+.whys { margin:8px 0; } .whys .chip { border:1px solid var(--field); color:var(--text); font:inherit; font-size:.88rem; text-align:left; cursor:pointer; } .whys .chip:hover { border-color:var(--accent); }
+@media (hover:hover) { .team-btn:has(kbd) b { padding-right:22px; } }
+@media (max-width:820px){ .bidbox:not(.done) .stats,.bidbox:not(.done) .bid-log { display:none; } .bidbox:not(.done) .chip { font-size:.82rem; padding:1px 7px; } .bidbox:not(.done) .stage-photo { width:72px; height:82px; } .bid-r h2 { font-size:1.3rem; } }
+/* the Next bid bar */
+.nextbid { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:6px 12px; margin:0; } .nextbid label { margin:0; font:800 1.35rem/1.1 var(--ff-display); color:var(--text); } .nextbid .hint,.nextbid .ferr { grid-column:1/-1; margin:0; }
+.nb { display:flex; } .nb button { width:46px; border:1px solid var(--field); background:var(--panel); color:var(--text); font:700 1.4rem/1 var(--ff-body); cursor:pointer; } .nb button:first-child { border-radius:var(--r) 0 0 var(--r); } .nb button:last-child { border-radius:0 var(--r) var(--r) 0; } .nb button:hover:not(:disabled) { background:var(--panel2); } .nb button:disabled { opacity:.45; cursor:default; }
+.nb input { width:150px; min-height:48px; margin:0 -1px; border-radius:0; text-align:center; font:800 1.45rem/1 var(--ff-display); } .set .nb input { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.nb-add { display:flex; flex-wrap:wrap; gap:6px; } .nb-add .chip { margin:0; min-height:40px; padding:5px 12px; border:1px solid var(--field); color:var(--text); font:600 .95rem/1.2 var(--ff-body); cursor:pointer; } .nb-add .chip:hover:not(:disabled) { border-color:var(--accent); } .nb-add .chip:disabled { opacity:.45; cursor:default; } .nb-add [hidden] { display:none; }
+@media (max-width:820px){ .nextbid { grid-template-columns:auto 1fr; } .nb input { flex:1; width:0; min-width:90px; } .nb-add { grid-column:1/-1; } .bidbox:not(.done) .nb-add .chip { flex:1; min-height:44px; font-size:.95rem; } }
+/* the Save bar on the settings page */
+.savebar { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; } .savebar [role=status] { font-weight:700; } .savebar:not(.on) [data-undo-edit] { display:none; }
+.savebar.on { position:sticky; bottom:0; z-index:20; margin:0 -22px -22px; padding:14px 22px; background:var(--panel); border-top:3px solid var(--grass); border-radius:0 0 13px 13px; box-shadow:0 -10px 26px rgba(18,12,9,.16); animation:barIn .3s var(--ease); } .savebar.on [role=status] { margin-right:auto; }
+@keyframes barIn { from { opacity:0; transform:translateY(20px); } } form:has(.savebar.on) :is(input,select) { scroll-margin-bottom:120px; } body:has(.savebar.on) .toast { bottom:100px; }
+@media (max-width:520px){ .savebar.on [role=status] { flex-basis:100%; } .savebar.on .btn { flex:1; padding:13px 10px; font-size:1rem; } }
+
 /* ---- parts only the standalone app has ---- */
 .cloud { white-space:nowrap; } .cloud.offline,.cloud.error,.cloud.clash,.cloud.full { color:#FFE9A8!important; } #clash { border-left:8px solid var(--accent); }
 @media (max-width:760px){ .cloud.saved span,.cloud.saving span { display:none; } .topbar nav a.cloud { display:inline-block!important; }
@@ -361,8 +408,9 @@ document.addEventListener('error', e => {
   const el = document.createElement(i.dataset.tag || 'span'); el.className = i.className; el.textContent = i.dataset.n; i.replaceWith(el);
 }, true);
 function toast(msg, err = false) {
-  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('popover', 'manual'); document.body.appendChild(t); }
   t.textContent = msg; t.classList.toggle('err', err); t.style.display = 'block'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  try { t.hidePopover(); t.showPopover(); } catch { /* older browser: it still shows on the page */ } // brings it above an open popup
   clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 3200);
 }
 /* ---------------- little animations ---------------- */
@@ -377,8 +425,126 @@ function burst(host, n = 28, spread = 220) {
     s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#F37021', '#FFE9A8', '#FFFFFF', '#349A56'][i % 4]}`;
     layer.appendChild(s);
   }
-  document.body.appendChild(layer); setTimeout(() => layer.remove(), 1500);
+  topBox().appendChild(layer); setTimeout(() => layer.remove(), 1500);
 }
+/* ---------------- popups in the site's own look ---------------- */
+// Little animations go inside the open popup, because a popup covers everything else on the page.
+const topBox = () => $$('dialog[open]').pop() || document.body;
+/** Ask before doing something. Gives true or false. With "word", that text must be typed first. */
+function sure(text, ok = 'Yes', { title = 'Are you sure?', no: cancel = 'Cancel', bad = false, word = '' } = {}) {
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.className = 'pop ask'; d.setAttribute('aria-labelledby', 'askT'); d.setAttribute('aria-describedby', 'askP');
+    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off"></div>` : ''}
+      <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>${esc(cancel)}</button><button class="btn ${bad ? 'btn-bad' : ''}" value="yes">${esc(ok)}</button></div></form>`;
+    document.body.appendChild(d);
+    const yes = d.querySelector('[value=yes]'), no = d.querySelector('[data-no]'), w = d.querySelector('#askW');
+    if (w) { yes.disabled = true; w.oninput = () => { yes.disabled = w.value.trim() !== word.trim(); }; }
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); };
+    no.onclick = () => end(false); d.onclick = e => { if (e.target === d) end(false); }; // a click beside the popup is a No
+    d.onclose = d.oncancel = () => end(false); d.querySelector('form').onsubmit = e => { e.preventDefault(); if (!yes.disabled) end(true); };
+    d.showModal(); (w || (bad ? no : yes)).focus();
+  });
+}
+window.addEventListener('hashchange', () => $$('dialog.ask').forEach(d => d.close()));
+
+/* ---------------- form fields: numbers only, and errors under the field ----------------
+   data-amt is an amount such as 500000, 5L or 1Cr. data-num="10" takes only digits, at most 10. data-kind="mobile" or "utr" needs the full length. data-min / data-max limit the number, data-dec allows a decimal point. */
+/** A mobile number without +91 or 0 in front. */
+const tenDigits = v => String(v ?? '').replace(/\D/g, '').replace(/^(?:0091|91|0)(?=\d{10}$)/, '');
+const strict = el => !!el.dataset && (!!el.dataset.num || el.dataset.amt != null);
+function numWhy(el) {
+  const v = el.value.trim(), n = v.length, d = el.dataset; if (!v) return '';
+  if (d.amt != null) return /^₹?\s*(\d[\d,]*\.?\d*|\.\d+)\s*(k|l|lakhs?|lac|cr|crore)?$/i.test(v) ? '' : 'Type an amount, like 500000, 5L or 1Cr.';
+  if (d.kind === 'mobile') return n < 10 ? `A mobile number has 10 digits. You entered ${n}.` : /^[6-9]/.test(v) ? '' : 'An Indian mobile number starts with 6, 7, 8 or 9.';
+  if (d.kind === 'utr') return n < 12 ? `The Payment ID has 12 digits. You entered ${n}.` : '';
+  if (d.min && +v < +d.min || d.max && +v > +d.max) return d.min && d.max ? `Enter a number from ${d.min} to ${d.max}.` : d.min ? `Enter ${d.min} or more.` : `Enter ${d.max} or less.`;
+  return '';
+}
+function fieldWhy(el) {
+  if (strict(el)) { const m = numWhy(el); if (m) return m; }
+  const v = el.validity; if (v.valid) return '';
+  if (v.valueMissing) return el.type === 'file' ? 'Please choose a picture.' : el.tagName === 'SELECT' ? 'Please choose one.' : 'Please fill this in.';
+  if (v.typeMismatch) return el.type === 'email' ? 'Enter a full email address, like name@example.com.' : 'Enter a full web address, starting with https://';
+  return v.patternMismatch && el.title ? el.title : v.tooShort ? `Enter at least ${el.minLength} characters.` : el.validationMessage;
+}
+let errNo = 0;
+function showWhy(el, text) {
+  const f = el.closest('.field') || el.parentElement; let m = f.querySelector('.ferr');
+  if (!text) { if (m) m.remove(); el.removeAttribute('aria-invalid'); if (m && el.getAttribute('aria-describedby') === m.id) el.removeAttribute('aria-describedby'); return; }
+  if (!m) { m = document.createElement('div'); m.className = 'ferr'; m.id = 'ferr' + ++errNo; m.setAttribute('role', 'alert'); f.appendChild(m); }
+  if (m.textContent !== text) m.textContent = text; el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', m.id);
+}
+document.addEventListener('input', e => {
+  const el = e.target, max = +el.dataset?.num, amt = el.dataset?.amt != null; if (!max && !amt) { if (el.getAttribute?.('aria-invalid')) showWhy(el, fieldWhy(el)); return; }
+  const was = el.value; let v = amt ? was.replace(/[^\d.,\sachkloresCHKLORESA₹]/g, '') : el.dataset.dec != null ? was.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d\d).+/, '$1') : was.replace(/\D/g, ''), note = v === was || !amt && v === was.replace(/\s/g, '') ? '' : amt ? 'Type an amount, like 500000, 5L or 1Cr.' : 'Only numbers can go here.';
+  if (el.dataset.kind === 'mobile' && v.length > 10) { const t = tenDigits(v); if (t.length === 10) { v = t; note = ''; } } // pasted or filled in with +91
+  if (max && v.length > max) { v = v.slice(0, max); note = el.dataset.kind === 'mobile' ? 'Only 10 digits, without +91 or 0.' : `At most ${max} digits.`; }
+  if (v !== was) { const at = Math.max(0, el.selectionStart - (was.length - v.length)); el.value = v; try { el.setSelectionRange(at, at); } catch { /* not a text field */ } }
+  const why = numWhy(el); el.setCustomValidity(why);
+  if (note) showWhy(el, note); else if (!why) showWhy(el, ''); else if (el.getAttribute('aria-invalid')) showWhy(el, why); // while typing, an unfinished number is not an error yet
+}, true);
+document.addEventListener('focusout', e => { const el = e.target; if (el.matches?.('input,select,textarea') && el.value && !el.closest('dialog.ask')) showWhy(el, fieldWhy(el)); });
+document.addEventListener('change', e => { const el = e.target; if (el.getAttribute?.('aria-invalid')) showWhy(el, fieldWhy(el)); });
+// The browser's own error bubbles are replaced by a line under the field. The first wrong field gets the cursor.
+let firstBad = null;
+function point(el) { showWhy(el, fieldWhy(el)); if (firstBad) return; firstBad = el; setTimeout(() => { firstBad = null; }); el.closest('details:not([open])')?.setAttribute('open', ''); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }
+document.addEventListener('invalid', e => { e.preventDefault(); point(e.target); }, true);
+document.addEventListener('submit', e => { const bad = [...e.target.elements].filter(el => strict(el) && numWhy(el)); if (!bad.length) return; e.preventDefault(); e.stopImmediatePropagation(); bad.forEach(point); }, true);
+
+/* ---------------- the "Next bid" bar in the bidding popup ---------------- */
+/** Shows the amount that the next click on a team will bid. It can be typed, or raised with the buttons.
+    stepAt(amount) gives the bid step, purse sizes the quick buttons, paint() redraws the team buttons. */
+function bidBar(stepAt, purse, paint) {
+  const c = $('#customAmt'), box = $('#nextBar'), say = n => parseAmount(money(n)) === n ? money(n) : '₹ ' + n.toLocaleString('en-IN');
+  const raw = Math.max(1, purse / 100), ten = 10 ** Math.floor(Math.log10(raw)), unit = Math.max(1, (raw >= 5 * ten ? 5 : raw >= 2 * ten ? 2 : 1) * ten);
+  let want = null, st = { next: 0, bid: 0, led: false, top: 0 }; // want: an amount the organiser chose; null means the normal next bid
+  const typing = () => document.activeElement === c, amount = () => want ?? st.next;
+  const low = () => want === null || want >= st.bid + (st.led ? 1 : 0) ? '' : st.led ? `The bid is already ${say(st.bid)}. Type more than that.` : `The base price is ${say(st.bid)}. Type that or more.`;
+  const why = () => (typing() || c.getAttribute('aria-invalid') ? numWhy(c) : '') || low();
+  function buttons() {
+    const now = Math.max(amount(), st.next), step = stepAt(now), adds = [1, 2, 5, 10].map(n => n * unit).filter(n => n > step).slice(0, 3);
+    box.classList.toggle('set', want !== null);
+    $('[data-less]', box).disabled = amount() <= st.next; $('[data-more]', box).disabled = now + step > st.top;
+    $$('[data-add]', box).forEach((b, i) => { b.hidden = !adds[i]; b.dataset.add = adds[i] || 0; b.textContent = '+' + say(adds[i] || 0); b.disabled = now + adds[i] > st.top; });
+  }
+  function set(n) { want = n === null || n === st.next ? null : n; c.value = say(amount()); c.setCustomValidity(''); showWhy(c, ''); buttons(); }
+  c.addEventListener('input', () => { const v = c.value.trim(); want = v ? parseAmount(v) : null; if (want === st.next) want = null; c.setCustomValidity(numWhy(c) || low()); buttons(); paint(); });
+  c.addEventListener('focus', () => c.select());
+  c.addEventListener('blur', () => { if (!why() && c.validity.valid) c.value = say(amount()); }); // the team buttons are not redrawn here, so a click on one is never lost
+  c.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') set(null); else if (why()) return showWhy(c, why());
+    $('#bidBox').focus({ preventScroll: true }); paint(); // now the number keys choose the team
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const now = Math.max(amount(), st.next);
+    set(b.dataset.less != null ? Math.max(st.next, now - stepAt(now - 1)) : now + (b.dataset.more != null ? stepAt(now) : +b.dataset.add)); paint();
+  });
+  return { amount, why, set,
+    /** New state: a new bid or player brings back the normal next bid, unless an amount is being typed. */
+    update(next, bid, led, top, fresh) { const moved = fresh || st.next !== next || st.bid !== bid || st.led !== led; st = { next, bid, led, top }; if (moved && (fresh || !typing())) set(null); else buttons(); } };
+}
+
+/* ---------------- settings: the Save bar ---------------- */
+// As soon as something is edited, the Save button stays in view at the bottom of the screen until it is saved or undone.
+let editing = null;
+const unsaved = () => editing?.on() ? editing : null;
+const leaveOk = () => sure('You changed the settings, but did not save them.', 'Leave without saving', { title: 'Leave without saving?', no: 'Stay here', bad: true });
+/** failed: the server sent the form back with an error, so what it shows is not saved yet. */
+function saveBar(form, failed = false) {
+  const bar = $('.savebar', form), snap = () => JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v])), was = snap();
+  const me = editing = { at: location.hash, done: false, on: () => !me.done && form.isConnected && (failed || snap() !== was) };
+  const look = () => { const on = me.on(); if (bar.classList.contains('on') === on) return; bar.classList.toggle('on', on); $('[role=status]', bar).textContent = on ? 'Changes not saved' : ''; };
+  form.addEventListener('input', look); form.addEventListener('change', look); look();
+  $('[data-undo-edit]', bar).onclick = () => {
+    if (failed) { me.done = true; return location.assign(location.href); }
+    form.reset(); [...form.elements].forEach(el => { el.setCustomValidity(''); if (el.getAttribute('aria-invalid')) showWhy(el, ''); }); look(); toast('Your changes were undone.');
+  };
+}
+addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); }); // closing the tab: the browser asks in its own words
+
 /* ---- dark theme switch ---- */
 const isNight = () => document.documentElement.classList.contains('night');
 const themeSwitch = () => `<button type="button" class="sw" role="switch" aria-checked="${isNight()}" data-theme title="Dark theme"><i><img src="${BALL}" alt=""></i><span>Dark theme</span></button>`;
@@ -389,8 +555,8 @@ window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.
 function hit(host, label = '', size = 1) {
   if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = BALL; b.alt = ''; b.className = 'fly';
   b.style.cssText = `--s:${46 * size}px;--tx:${(innerWidth - r.left) * .7}px;--ty:${-r.top - 60}px;left:${r.left + 20}px;top:${r.top}px`;
-  document.body.appendChild(b); setTimeout(() => b.remove(), 900);
-  if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; document.body.appendChild(l); setTimeout(() => l.remove(), 1250); }
+  topBox().appendChild(b); setTimeout(() => b.remove(), 900);
+  if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; topBox().appendChild(l); setTimeout(() => l.remove(), 1250); }
 }
 /** Camera flashes from the crowd (projector, on SOLD). */
 function flashes() {
@@ -659,14 +825,15 @@ async function practice(what, q) {
       if (!/^\d{10}$/.test(phone)) throw new Error('Please enter a valid 10-digit mobile number.');
       if (s) return true; if (taken('phone', phone)) throw new Error('This mobile number is already registered for this auction.');
       const photo = await shrink(q.photo);
-      P.signups.push({ id: q.token, auction: t.cloud, name: q.p.name.trim(), role: q.p.role, extra: q.p.extra, stats: q.p.stats, consent: q.p.consent, age: +q.p.age || null, city: q.p.city, phone, fee: P.fee, utr: null, proof: null, status: 'started', note: '', photo }); return done(true);
+      P.signups.push({ id: q.token, auction: t.cloud, name: q.p.name.trim(), role: q.p.role, extra: q.p.extra, stats: q.p.stats || {}, consent: q.p.consent, age: +q.p.age || null, city: q.p.city, phone, fee: P.fee, utr: null, proof: null, status: 'started', note: '', photo }); return done(true);
     }
     case 'status': return s && { auction: t.cloud, name: s.name, status: s.status, note: s.note, fee: s.fee, utr: s.utr, upi: P.upi };
     case 'submit': {
       if (!s) throw new Error('This registration was not found. Please contact the organiser.');
       if (!['started', 'rejected'].includes(s.status)) return true;
-      const was = s.utr; if (s.fee) s.utr = String(q.utr).replace(/\s/g, '');
-      try { free(); if (s.fee) { s.shot = await shrink(q.proof); s.proof = s.id + '-' + (s.n = (s.n || 0) + 1); } } catch (e) { s.utr = was; throw e; }
+      const was = s.utr; if (s.fee) s.utr = String(q.utr || '').replace(/\s/g, '') || null;
+      if (s.utr && !/^\d{12}$/.test(s.utr)) { s.utr = was; throw new Error('A Payment ID has 12 digits. Correct it, or leave it empty.'); }
+      try { free(); if (s.fee && q.proof) { s.shot = await shrink(q.proof); s.proof = s.id + '-' + (s.n = (s.n || 0) + 1); } } catch (e) { s.utr = was; throw e; }
       Object.assign(s, { status: 'submitted', note: '' }); return done(true);
     }
     case 'decide':
@@ -825,7 +992,8 @@ const Net = {
   refresh() {
     const h = location.hash; if (/^#\/(join|login|new)/.test(h)) return;
     if (/^#\/screen\//.test(h)) return onExternalChange();
-    if (document.activeElement?.closest?.('form') || $('dialog[open]')) return toast('This page has newer data from another device. Finish typing, then open it again.');
+    if ($('#bidBox[open]') && !$('dialog.ask')) return onExternalChange();
+    if (document.activeElement?.closest?.('form') || $('dialog[open]') || unsaved()) return toast('This page has newer data from another device. Finish typing, then open it again.');
     const y = scrollY; route(); scrollTo(0, y);
   },
   /** Both this browser and another device changed the auction: the organiser chooses. */
@@ -846,7 +1014,7 @@ addEventListener('storage', e => { if (e.key !== SESSION) return; try { session 
 document.addEventListener('visibilitychange', () => { if (session) Net.soon(document.hidden ? 0 : 200); });
 addEventListener('beforeunload', e => { if (session && ['saving', 'offline', 'error'].includes(Net.state) && !/^#\/(join|screen)/.test(location.hash)) e.preventDefault(); });
 // Look for changes from other devices: often on the big screen, now and then elsewhere.
-document.addEventListener('click', e => { const b = e.target.closest?.('#useOnline,#useMine'); if (!b) return; const t = T(location.hash.split('/')[2]); if (!t || (b.id === 'useMine' && !confirm('Keep the version on this screen? It replaces the online version on every device.'))) return; b.disabled = true; Net.settle(t, b.id === 'useOnline').catch(x => { b.disabled = false; toast(x.message, true); }); });
+document.addEventListener('click', async e => { const b = e.target.closest?.('#useOnline,#useMine'); if (!b) return; const t = T(location.hash.split('/')[2]); if (!t || (b.id === 'useMine' && !await sure('It replaces the online version on every device.', 'Keep this version', { title: 'Keep the version on this screen?' }))) return; b.disabled = true; Net.settle(t, b.id === 'useOnline').catch(x => { b.disabled = false; toast(x.message, true); }); });
 let netTick = 0; setInterval(() => { netTick++; if (session && !document.hidden && !Net.busy && !/^#\/join/.test(location.hash) && netTick % (/^#\/screen/.test(location.hash) ? 1 : 4) === 0) Net.run(); }, 5000);
 
 function loginForm(done) {
@@ -865,7 +1033,7 @@ function pageLogin() {
   render(shell(`<div class="card" style="max-width:560px"><h2>Online saving is on</h2><p id="netWhy">${esc(Net.explain())}</p>
     <p class="muted small">Log out on a computer that other people use. Auctions already on it stay there until you delete them.</p>
     <div class="row"><button class="btn" id="netNow">Save now</button><button class="btn btn-ghost" id="netOut">Log out</button></div></div>`));
-  $('#netNow').onclick = () => Net.soon(0); $('#netOut').onclick = () => { if (['saving', 'offline', 'error'].includes(Net.state) && !confirm('Your latest changes are not saved online yet. Log out anyway? They stay in this browser.')) return; logOut(); clearTimeout(Net.timer); Net.state = ''; go('#/'); };
+  $('#netNow').onclick = () => Net.soon(0); $('#netOut').onclick = async () => { if (['saving', 'offline', 'error'].includes(Net.state) && !await sure('Your latest changes are not saved online yet. They stay in this browser.', 'Log out', { title: 'Log out now?' })) return; logOut(); clearTimeout(Net.timer); Net.state = ''; go('#/'); };
 }
 
 /** Any picture → a smaller JPEG file that fits the upload limit. */
@@ -895,7 +1063,7 @@ function sixer(line) {
 }
 /** The ball rolls down the pitch as the form is filled in: 4 runs for a needed answer, 1 for an extra one. */
 function formOver(form) {
-  const need = [...form.querySelectorAll('.field [required]')], all = [...form.querySelectorAll('.field input,.field select')], over = form.querySelector('.over'), good = el => (el.type === 'checkbox' ? el.checked : !!el.value.trim()) && el.checkValidity();
+  const need = [...form.querySelectorAll('.field [required]')], all = [...form.querySelectorAll('.field input,.field select')], over = form.querySelector('.over'), good = el => (el.type === 'checkbox' ? el.checked : !!el.value.trim()) && el.validity.valid && !(strict(el) && numWhy(el));
   const pop = (el, text, four) => { if (calm()) return; const s = document.createElement('span'); s.className = 'run' + (four ? ' four' : ''); s.setAttribute('aria-hidden', 'true'); s.textContent = text; s.style.top = el.offsetTop - 16 + 'px'; el.closest('.field').appendChild(s); setTimeout(() => s.remove(), 1250); };
   const scored = new Set(), draw = () => {
     const n = need.filter(good).length, runs = all.filter(good).reduce((a, el) => a + (el.required ? 4 : 1), 0);
@@ -912,7 +1080,7 @@ const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><d
 /* ---- the page players open from WhatsApp ---- */
 async function pageJoin(id, token) {
   const here = location.hash, still = () => location.hash === here, saved = 'msa_join_' + id, trial = inPractice({ auction: id });
-  const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}${themeSwitch()}</div>${trial ? '<div class="alert alert-info"><b>Practice form.</b> Use made-up details. Nothing is sent, and no money is taken.</div>' : ''}${body}</main>`);
+  const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}${themeSwitch()}</div>${trial ? '<div class="alert alert-info"><b>Practice form.</b> Use made-up details. Nothing is sent, and no money is taken.</div>' : ''}${body}</main><footer class="by" aria-label="Powered by Matchstick Studios"><span>Powered by</span>${WM}</footer>`, true);
   const say = (a, h, p, extra = '') => frame(a, `<div class="card" style="text-align:center"><h2>${h}</h2><p class="muted">${p}</p>${extra}</div>`);
   if (!cloudOn() && !inPractice({ auction: id })) return say(null, 'Sign-up is not ready', 'The organiser has not connected it yet.');
   render('<main class="wrap join"><p class="muted" style="text-align:center">Loading…</p></main>');
@@ -939,11 +1107,10 @@ async function pageJoin(id, token) {
       <div class="field"><label for="jn">Full name *</label><input type="text" id="jn" name="name" required maxlength="120" autocomplete="name"></div>
       <div class="field"><label for="jr">Role *</label><select id="jr" name="role" required><option value="">Select role</option>${sp.roles.map(r => `<option>${r}</option>`).join('')}</select></div>
       ${Object.entries(sp.fields).map(([k, f]) => `<div class="field"><label for="x_${k}">${f.label}</label><select id="x_${k}" name="x_${k}"><option value="">-</option>${f.options.map(o => `<option>${o}</option>`).join('')}</select></div>`).join('')}
-      <div class="fields"><div class="field"><label for="ja">Age</label><input type="number" id="ja" name="age" min="5" max="99"></div><div class="field"><label for="jc">City / Village</label><input type="text" id="jc" name="city" maxlength="100"></div></div>
-      <div class="field"><label for="jp">Mobile number *</label><input type="tel" id="jp" name="phone" required maxlength="20" autocomplete="tel"></div>
-      ${sp.stats ? `<fieldset><legend>Playing stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label for="s_${k}">${d.label}</label><input type="number" id="s_${k}" name="s_${k}" min="0" max="999999" step="${d.dec ? '0.01' : '1'}"></div>`).join('')}</div></fieldset>` : ''}
+      <div class="fields"><div class="field"><label for="ja">Age</label><input type="text" id="ja" name="age" inputmode="numeric" data-num="2" data-min="5" data-max="99" autocomplete="off"></div><div class="field"><label for="jc">City / Village</label><input type="text" id="jc" name="city" maxlength="100"></div></div>
+      <div class="field"><label for="jp">Mobile number *</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" id="jp" name="phone" required inputmode="numeric" data-num="10" data-kind="mobile" autocomplete="tel-national"></div><div class="hint">10 digits, without +91 or 0.</div></div>
       <div class="field"><label for="jph">Your photo *</label><input type="file" id="jph" name="photo" accept="image/*" required><div class="hint">A clear photo of your face.</div><div class="me" id="jme" hidden><img alt="Your photo"><b></b></div></div>
-      <div class="field"><label for="jco">Can we show your photo, age, city and stats on the auction screen and live stream? *</label><select id="jco" name="consent" required><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
+      <div class="field"><label for="jco">Can we show your photo, age and city on the auction screen and live stream? *</label><select id="jco" name="consent" required><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
         <div class="hint">If you are under 18, ask a parent or guardian to answer.</div></div>
       <button class="btn btn-lg" style="width:100%">${a.fee ? 'Continue to payment: ' + money(a.fee) : 'Submit registration'}</button></form>`);
     formOver($('#jf'));
@@ -953,7 +1120,7 @@ async function pageJoin(id, token) {
     return onSend($('#jf'), 'Saving…', async fd => {
       const pick = (pre, keys, get) => Object.fromEntries(keys.map(k => [k, get(k, fd.get(pre + k))]).filter(([, v]) => v !== '' && v != null));
       await ask('start', { auction: id, token: made, photo: await picText(fd.get('photo'), 900), p: { name: fd.get('name'), role: fd.get('role'), age: fd.get('age'), city: fd.get('city'), phone: fd.get('phone'), consent: fd.get('consent') === 'yes',
-        extra: pick('x_', Object.keys(sp.fields), (k, v) => v), stats: pick('s_', Object.keys(sp.stats || {}), (k, v) => parseStat(v, sp.stats[k].dec)) } });
+        extra: pick('x_', Object.keys(sp.fields), (k, v) => v) } });
       try { localStorage.setItem(saved, made); } catch { /* private window */ }
       if (!a.fee) await ask('submit', { auction: id, token: made });
       if (still()) go(`#/join/${id}/${made}`);
@@ -965,7 +1132,7 @@ async function pageJoin(id, token) {
   if (s.status === 'submitted' || s.status === 'approved') {
     const ok = s.status === 'approved';
     frame(a, `<div class="card" style="text-align:center">${ok ? UMPIRE : `<div class="bounce" aria-hidden="true"><img src="${BALL}" alt=""></div>`}<h2>${ok ? "You're in!" : 'Waiting for approval'}</h2>
-      <p class="muted">${esc(s.name)}, ${ok ? (s.utr ? 'your payment is confirmed and you are on the player list.' : 'you are on the player list.') : (s.fee ? 'your payment details were sent. The organiser will check your payment and then add you to the player list.' : 'your details were sent. The organiser will check them and add you to the player list.') + ' This page updates by itself, and you can come back to it any time.'}</p>
+      <p class="muted">${esc(s.name)}, ${ok ? (s.utr ? 'your payment is confirmed and you are on the player list.' : 'you are on the player list.') : (s.fee ? 'your registration was sent. The organiser will check your payment and then add you to the player list.' : 'your details were sent. The organiser will check them and add you to the player list.') + ' This page updates by itself, and you can come back to it any time.'}</p>
       ${s.utr ? `<p class="small">Payment ID: <b>${esc(s.utr)}</b></p>` : ''}</div>`);
     if (ok && news) sixer(s.utr ? 'Payment approved' : 'You are in');
     if (!ok) { const look = async () => {
@@ -977,19 +1144,19 @@ async function pageJoin(id, token) {
 
   // step 2: payment
   const no = s.status === 'rejected', upi = s.fee && s.upi ? 'upi://pay?' + Object.entries({ pa: s.upi, pn: a.name.slice(0, 40), am: s.fee + '.00', cu: 'INR', tn: 'Reg ' + s.name.slice(0, 30) }).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') : '';
-  frame(a, `${no ? `<div class="alert alert-err" role="alert"><div style="float:right;margin:0 0 4px 10px">${wicket(news, 118)}</div><b>${s.fee ? 'Your payment was not approved.' : 'Your registration was not approved.'}</b><br>${esc(s.note)}<br>${s.fee ? 'If you already paid, check the Payment ID and send it again below. Do not pay twice. ' : ''}Contact the organiser if you need help.</div>` : ''}
+  frame(a, `${no ? `<div class="alert alert-err" role="alert"><div style="float:right;margin:0 0 4px 10px">${wicket(news, 118)}</div><b>${s.fee ? 'Your payment was not approved.' : 'Your registration was not approved.'}</b><br>${esc(s.note)}<br>${s.fee ? 'If you already paid, add the Payment ID or a screenshot below and send it again. Do not pay twice. ' : ''}Contact the organiser if you need help.</div>` : ''}
     ${s.fee ? `<div class="card" style="text-align:center"><h2>Pay ${money(s.fee)} ${no ? 'if you have not paid' : 'to finish'}</h2>${no ? '' : `<p class="muted">Thanks, ${esc(s.name)}. Your details are saved. You join the player list after the organiser confirms your payment.</p>`}
-      ${trial ? `<div class="qr">${qrSvg('Practice only. Nothing to pay.')}</div><p class="small"><b>Do not pay.</b> This QR code is only an example. Type any 12 digits below, such as 123456789012, and add any picture.</p>` : upi ? `<div class="qr">${qrSvg(upi)}</div><a class="btn btn-lg only-phone" href="${esc(upi)}">Pay with a UPI app</a><p class="small muted">UPI ID: <b>${esc(s.upi)}</b></p>` : '<div class="alert alert-err">The organiser has not set up payments yet. Please contact them.</div>'}</div>` : ''}
+      ${trial ? `<div class="qr">${qrSvg('Practice only. Nothing to pay.')}</div><p class="small"><b>Do not pay.</b> This QR code is only an example. The two answers below are optional: try 123456789012 and any picture.</p>` : upi ? `<div class="qr">${qrSvg(upi)}</div><a class="btn btn-lg only-phone" href="${esc(upi)}">Pay with a UPI app</a><p class="small muted">UPI ID: <b>${esc(s.upi)}</b></p>` : '<div class="alert alert-err">The organiser has not set up payments yet. Please contact them.</div>'}</div>` : ''}
     <form class="card" id="jpay"><div id="jerr"></div>
-      ${s.fee ? `<div class="field"><label for="jutr">Payment ID after you pay *</label><input type="text" id="jutr" name="utr" value="${esc(s.utr)}" required maxlength="20" inputmode="numeric" autocomplete="off"><div class="balls" id="jballs" aria-hidden="true">${'<i></i>'.repeat(6)}<span></span>${'<i></i>'.repeat(6)}</div><div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
-      <div class="field"><label for="jproof">Payment screenshot *</label><input type="file" id="jproof" name="proof" accept="image/*" required><div class="hint">It should show the amount, the date and the Payment ID.</div></div>` : ''}
+      ${s.fee ? `<div class="field"><p style="margin-top:0"><b>After you pay, press Send for approval.</b> The two answers below are optional, but they help the organiser find your payment faster.</p><label for="jutr">Payment ID (optional)</label><input type="text" id="jutr" name="utr" value="${esc(s.utr)}" inputmode="numeric" data-num="12" data-kind="utr" autocomplete="off"><div class="balls" id="jballs" aria-hidden="true">${'<i></i>'.repeat(6)}<span></span>${'<i></i>'.repeat(6)}</div><div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
+      <div class="field"><label for="jproof">Payment screenshot (optional)</label><input type="file" id="jproof" name="proof" accept="image/*"><div class="hint">It should show the amount, the date and the Payment ID.</div></div>` : ''}
       <button class="btn btn-lg" style="width:100%">Send for approval</button>
       <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you finish. It is your private link back here.</p></form>`);
   const utr = $('#jutr'), dots = () => { const n = utr.value.replace(/\D/g, '').length; $$('#jballs i').forEach((b, i) => b.classList.toggle('on', i < n)); $('#jballs').classList.toggle('ok', /^\d{12}$/.test(utr.value.replace(/\s/g, ''))); }; // 12 digits, shown as two overs
   if (utr) { utr.oninput = dots; dots(); }
   onSend($('#jpay'), 'Sending…', async fd => {
-    if (s.fee && !/^\d{12}$/.test(fd.get('utr').replace(/\s/g, ''))) throw new Error('That does not look like a Payment ID. Enter the 12-digit UPI transaction ID (UTR) shown in your payment app.');
-    await ask('submit', { auction: id, token, ...(s.fee ? { utr: fd.get('utr'), proof: await picText(fd.get('proof'), 2000) } : {}) });
+    const shot = fd.get('proof');
+    await ask('submit', { auction: id, token, ...(s.fee ? { utr: fd.get('utr').trim(), proof: shot?.size ? await picText(shot, 2000) : '' } : {}) });
     if (still()) pageJoin(id, token);
   });
 }
@@ -1031,7 +1198,7 @@ function matchStatement(rows, list) {
   }
   return Object.fromEntries(list.map(s => {
     const h = found[s.utr];
-    return [s.id, !h ? ['', 'Not in this statement'] : h.some(x => x.got !== true) ? ['bad', 'Found, but it may be money sent or returned. Check it yourself.'] : h.every(x => x.sums.includes(s.fee)) ? ['ok', money(s.fee) + ' received'] : ['bad', 'Found, but the amount is not ' + money(s.fee)]];
+    return [s.id, !s.utr ? ['', 'No Payment ID: check your bank for the name'] : !h ? ['', 'Not in this statement'] : h.some(x => x.got !== true) ? ['bad', 'Found, but it may be money sent or returned. Check it yourself.'] : h.every(x => x.sums.includes(s.fee)) ? ['ok', money(s.fee) + ' received'] : ['bad', 'Found, but the amount is not ' + money(s.fee)]];
   }));
 }
 async function readStatement(file) {
@@ -1078,7 +1245,7 @@ async function pageSignups(t) {
   box(`<div class="card"><div class="row between"><h2 style="margin:0">Player registration link</h2><div class="row">${a ? `<span class="badge badge-${a.open ? 'live' : 'finished'}">${a.open ? 'Open' : 'Closed'}</span>` : ''}${t.practice ? '' : '<button class="btn btn-sm btn-ghost" id="out">Log out</button>'}</div></div>
     ${t.practice ? '<div class="alert alert-info" style="margin-top:14px">Practice: these sign-ups are made up. Press Open to fill in the form as a player, then approve it here. <button class="btn btn-sm btn-ghost" id="stm" style="margin-top:8px">Download a practice bank statement</button></div>' : ''}
     ${edit ? `<p class="muted">${a ? 'A new fee applies to players who sign up from now on.' : 'Players open one link, add their details and photo, and pay by QR code. You approve each payment here.'}</p><div id="cerr"></div>
-      <form id="sf"><div class="fields"><div class="field"><label for="sfee">Registration fee (₹)</label><input type="number" id="sfee" name="fee" min="0" max="100000" step="1" value="${a ? a.fee : 200}" required><div class="hint">0 = free.</div></div>
+      <form id="sf"><div class="fields"><div class="field"><label for="sfee">Registration fee (₹)</label><input type="text" id="sfee" name="fee" inputmode="numeric" data-num="6" data-min="0" data-max="100000" value="${a ? a.fee : 200}" required><div class="hint">0 = free.</div></div>
         <div class="field"><label for="supi">Your UPI ID</label><input type="text" id="supi" name="upi" value="${esc(a?.upi)}" placeholder="name@bank" maxlength="100" autocapitalize="off" autocomplete="off"><div class="hint">Players pay this ID. Check it carefully.</div></div></div>
         <div class="row"><button class="btn">${a ? 'Save' : 'Create link'}</button>${a ? '<button type="button" class="btn btn-ghost" id="sc">Cancel</button>' : ''}</div></form>
       ${!a && others.length ? `<p class="small muted" style="margin-bottom:6px">Or continue with a link you made before:</p><div class="row">${others.map(o => `<button class="btn btn-sm btn-ghost" data-link="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>` : ''}`
@@ -1092,13 +1259,12 @@ async function pageSignups(t) {
     ${tab === 'unpaid' && shown.length ? '<p class="muted small">These players have not finished, or you did not approve their payment. If someone paid you in cash, approve them here.</p>' : ''}
     ${shown.length ? shown.map(s => `<div class="su-row"><span class="avatar" data-pic="${esc(s.id)}-p">${esc(initials(s.name))}</span>
       <div class="grow"><b>${esc(s.name)}</b><div class="muted small">${esc([s.role, ...Object.values(s.extra || {}).filter(v => v && v !== 'None'), s.city, s.age ? s.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div><div class="small">Mobile: ${esc(s.phone)}</div>
-        ${s.utr ? `<div class="small">Payment ID: <b>${esc(s.utr)}</b> <span class="badge badge-${s.status === 'approved' ? 'sold' : s.status === 'rejected' ? 'unsold' : 'setup'}">${s.status === 'approved' ? 'Paid ' + money(s.fee) : s.status === 'rejected' ? 'Not approved' : 'Check ' + money(s.fee) + ' in your bank'}</span></div>` : ''}
+        ${s.utr ? `<div class="small">Payment ID: <b>${esc(s.utr)}</b> <span class="badge badge-${s.status === 'approved' ? 'sold' : s.status === 'rejected' ? 'unsold' : 'setup'}">${s.status === 'approved' ? 'Paid ' + money(s.fee) : s.status === 'rejected' ? 'Not approved' : 'Check ' + money(s.fee) + ' in your bank'}</span></div>` : s.fee && s.status === 'submitted' ? `<div class="small"><span class="badge badge-setup">No Payment ID${s.proof ? '' : ' or screenshot'}: check your bank for ${money(s.fee)} from this player</span></div>` : ''}
         ${s.status === 'rejected' ? `<div class="small c-no">${esc(s.note)}</div>` : ''}${s.status === 'submitted' && ui.bank?.[s.id] ? `<div class="small"><span class="badge badge-${ui.bank[s.id][0] === 'ok' ? 'sold' : ui.bank[s.id][0] ? 'unsold' : 'finished'}">${esc(ui.bank[s.id][1])}</span></div>` : ''}</div>
       ${s.proof ? `<button class="proof" data-proof="${esc(s.proof)}" data-pic="${esc(s.proof)}" aria-label="Open the payment screenshot of ${esc(s.name)}">Screenshot</button>` : ''}
       <div class="actions">${s.status !== 'approved' ? `<button class="btn btn-sm ${s.status === 'submitted' ? 'btn-ok' : 'btn-ghost'}" data-ok="${s.id}">Approve</button>` : ''}
-        ${s.status === 'submitted' ? `<details class="reject"><summary class="btn btn-sm btn-ghost">${s.fee ? 'Not received' : 'Not approved'}</summary><form data-no="${s.id}"><label class="small" for="n${s.id}">Reason the player will see</label><input type="text" id="n${s.id}" name="note" maxlength="200" list="reasons" required value="${s.fee ? 'We could not find this payment.' : 'Some details are not correct.'}"><button class="btn btn-sm">${s.fee ? 'Mark as not received' : 'Do not approve'}</button></form></details>` : ''}
-        ${wa(s) ? `<a class="btn btn-sm ${s.status === 'rejected' ? 'btn-wa' : 'btn-ghost'}" href="${esc(wa(s))}" target="_blank" rel="noopener">Tell on WhatsApp</a>` : ''}<button class="btn btn-sm btn-ghost" data-rm="${s.id}">Delete</button></div></div>`).join('') : '<p class="muted">Nobody here yet.</p>'}
-    <datalist id="reasons"><option>We could not find this payment.</option><option>The amount is not correct.</option><option>The Payment ID and screenshot do not match.</option><option>The screenshot is not clear.</option></datalist></div>` : ''}`);
+        ${s.status === 'submitted' ? `<details class="reject"><summary class="btn btn-sm btn-ghost">${s.fee ? 'Not received' : 'Not approved'}</summary><form data-no="${s.id}"><label class="small" for="n${s.id}">Reason the player will see</label><input type="text" id="n${s.id}" name="note" maxlength="200" required value="${s.fee ? 'We could not find this payment.' : 'Some details are not correct.'}">${s.fee ? `<div class="whys">${['We could not find this payment.', 'The amount is not correct.', 'The Payment ID and screenshot do not match.', 'The screenshot is not clear.'].map(x => `<button type="button" class="chip" data-why>${x}</button>`).join('')}</div>` : ''}<button class="btn btn-sm">${s.fee ? 'Mark as not received' : 'Do not approve'}</button></form></details>` : ''}
+        ${wa(s) ? `<a class="btn btn-sm ${s.status === 'rejected' ? 'btn-wa' : 'btn-ghost'}" href="${esc(wa(s))}" target="_blank" rel="noopener">Tell on WhatsApp</a>` : ''}<button class="btn btn-sm btn-ghost" data-rm="${s.id}">Delete</button></div></div>`).join('') : '<p class="muted">Nobody here yet.</p>'}</div>` : ''}`);
 
   const act = (b, fn) => b && (b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } again(); });
   // The status we saw goes along, so two windows cannot overwrite each other's decision.
@@ -1106,7 +1272,7 @@ async function pageSignups(t) {
   const approve = async s => bringIn(t, await decide(s, 'approved'));
   const get = id => list.find(s => s.id === id);
   if ($('#out')) $('#out').onclick = () => { logOut(); again(); };
-  if ($('#stm')) $('#stm').onclick = () => download('practice-bank-statement.csv', [['Date', 'Description', 'Debit', 'Credit'], ...by(['submitted']).map((s, i) => ['24/12/2026', 'UPI/' + s.utr + '/' + s.name, '', i === 1 ? 50 : s.fee])].map(csvRow).join('\n'));
+  if ($('#stm')) $('#stm').onclick = () => download('practice-bank-statement.csv', [['Date', 'Description', 'Debit', 'Credit'], ...by(['submitted']).filter(s => s.utr).map((s, i) => ['24/12/2026', 'UPI/' + s.utr + '/' + s.name, '', i === 1 ? 50 : s.fee])].map(csvRow).join('\n'));
   if ($('#sf')) $('#sf').onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(e.target), v = { fee: Math.round(+fd.get('fee')) || 0, upi: fd.get('upi').trim(), name: t.name, sport: t.sport, venue: t.venue || '', date: t.date || '' }, b = e.target.querySelector('button');
     const bad = m => { $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(m)}</div>`; };
@@ -1127,14 +1293,16 @@ async function pageSignups(t) {
   $('#rf').onclick = again;
   $$('[data-su]').forEach(x => { x.onclick = () => { ui.su = x.dataset.su; again(); }; x.onkeydown = e => { if (e.key === 'Enter') x.onclick(); }; });
   act($('#bring'), async () => { for (const s of missing) await bringIn(t, s); toast('Players added.'); });
-  $$('[data-ok]').forEach(b => act(b, async () => { const s = get(b.dataset.ok); if (s.status !== 'submitted' && !confirm(`Approve ${s.name} without a checked payment?`)) return; await approve(s); toast(s.name + ' is on the player list.'); burst($('.toast'), 30, 260); }));
-  $$('[data-no]').forEach(f => f.onsubmit = async e => {
-    e.preventDefault(); const s = get(f.dataset.no); f.querySelector('button').disabled = true;
+  $$('[data-ok]').forEach(b => act(b, async () => { const s = get(b.dataset.ok); const bare = s.fee && !s.utr && !s.proof;
+    if ((s.status !== 'submitted' || bare) && !await sure(s.status === 'submitted' ? `${s.name} sent no Payment ID and no screenshot. Approve only if ${money(s.fee)} is in your bank.` : `${s.name} has not finished${s.fee ? ' the payment step. Approve only if you have the money' : ' the sign-up'}.`, 'Approve', { title: `Approve ${s.name}?` })) return; await approve(s); toast(s.name + ' is on the player list.'); burst($('.toast'), 30, 260); }));
+  $$('[data-why]').forEach(b => b.onclick = () => { b.closest('form').note.value = b.textContent; });
+  $$('form[data-no]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const s = get(f.dataset.no); f.querySelector('button:not([type=button])').disabled = true;
     try { await decide(s, 'rejected', new FormData(f).get('note')); ui.su = 'unpaid'; toast(`${s.name} can see this on their page. Use “Tell on WhatsApp” to tell them now.`); } catch (ex) { toast(ex.message, true); }
     again();
   });
   $$('[data-rm]').forEach(b => act(b, async () => {
-    const s = get(b.dataset.rm); if (!confirm(`Delete the sign-up of ${s.name}, with their photo and screenshot? This cannot be undone. A player already added to the auction stays there.`)) return;
+    const s = get(b.dataset.rm); if (!await sure('Their photo and payment details are deleted too. This cannot be undone. A player already added to the auction stays there.', 'Delete sign-up', { title: `Delete the sign-up of ${s.name}?`, bad: true })) return;
     await me('remove', { token: s.id });
   }));
   $$('[data-proof]').forEach(b => b.onclick = async () => {
@@ -1260,7 +1428,11 @@ function qrSvg(text) {
 /* ---------------- router & layout ---------------- */
 const go = h => { location.hash = h; };
 let ui = {}; // per-page UI state (editing ids, filters)
-window.addEventListener('hashchange', () => { ui = {}; route(); scrollTo(0, 0); });
+window.addEventListener('hashchange', async () => {
+  const me = unsaved(), to = location.hash;
+  if (me && to !== me.at) { history.replaceState(null, '', me.at); if (await leaveOk()) { me.done = true; go(to); } return; }
+  ui = {}; route(); scrollTo(0, 0);
+});
 function route() {
   document.title = PAGE_TITLE;
   onExternalChange = () => {};
@@ -1296,7 +1468,7 @@ function shell(body, t = null, tab = '') {
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
   <main class="wrap">${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
     <div class="row"><button class="btn" id="useOnline">Use the online version</button><button class="btn btn-ghost" id="useMine">Keep the version on this screen</button></div><p class="muted small" style="margin-bottom:0">If you use the online version, the one here is kept as a separate copy in My Auctions.</p></div>` : ''}${body}</main>
-  <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'}</footer>`;
+  <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'} · Powered by Matchstick Studios</footer>`;
 }
 
 /* ---------------- dashboard ---------------- */
@@ -1320,7 +1492,7 @@ function pageDashboard() {
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.tournaments)) throw 0;
-      if (!confirm('Replace all current data in this browser with this backup?')) return; DB = d; Net.keep(m => { m.docs = {}; }); save(); toast('Backup restored.'); route(); }
+      if (!await sure('All auctions now in this browser are replaced by the ones in the file.', 'Replace', { title: 'Restore this backup?', bad: true })) { e.target.value = ''; return; } DB = d; Net.keep(m => { m.docs = {}; }); save(); toast('Backup restored.'); route(); }
     catch { toast('That file is not a valid backup.', true); }
   };
 }
@@ -1328,7 +1500,7 @@ function pageDashboard() {
 /* ---------------- create / settings ---------------- */
 function pageForm(t) {
   const isNew = !t;
-  const d = t || { name: '', sport: 'cricket', venue: '', date: '', logo: null, purse: 1000000, base: 10000, minSquad: 11, maxSquad: 15, slabs: [{ from: 0, step: 5000 }, { from: 50000, step: 10000 }, { from: 200000, step: 25000 }] };
+  const d = t || { name: '', sport: 'cricket', venue: '', date: '', logo: null, purse: 100000, base: 1000, minSquad: 11, maxSquad: 15, slabs: [{ from: 0, step: 500 }, { from: 5000, step: 1000 }, { from: 20000, step: 2500 }] };
   const sl = [...d.slabs]; while (sl.length < 5) sl.push({ from: '', step: '' });
   const body = `${isNew ? '<h1>Create new auction</h1><p class="muted">Only the name is needed. The rest is filled in with common values, and you can change it later in Settings.</p>' : ''}
   ${!isNew && t.status !== 'setup' ? '<div class="alert alert-info">The auction has started. Changing the purse or squad rules now affects every team\'s remaining budget immediately.</div>' : ''}
@@ -1340,22 +1512,23 @@ function pageForm(t) {
       <div class="field"><label>Venue</label><input type="text" name="venue" value="${esc(d.venue)}" maxlength="150"></div>
     </div></fieldset>
     <fieldset><legend>Money and squad size</legend><div class="fields">
-      <div class="field"><label>Money each team can spend *</label><input type="text" name="purse" value="${d.purse}" required><div class="hint">You can type 1000000, 10L or 1Cr.</div></div>
-      <div class="field"><label>Starting price of a player *</label><input type="text" name="base" value="${d.base}" required><div class="hint">You can change it for one category or one player.</div></div>
-      <div class="field"><label>Fewest players in a team *</label><input type="number" name="minSquad" value="${d.minSquad}" min="1" max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
-      <div class="field"><label>Most players in a team *</label><input type="number" name="maxSquad" value="${d.maxSquad}" min="1" max="100" required></div>
+      <div class="field"><label>Money each team can spend *</label><input type="text" name="purse" data-amt value="${d.purse}" required><div class="hint">You can type 1000000, 10L or 1Cr.</div></div>
+      <div class="field"><label>Starting price of a player *</label><input type="text" name="base" data-amt value="${d.base}" required><div class="hint">You can change it for one category or one player.</div></div>
+      <div class="field"><label>Fewest players in a team *</label><input type="text" inputmode="numeric" name="minSquad" value="${d.minSquad}" data-num="3" data-min="1" data-max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
+      <div class="field"><label>Most players in a team *</label><input type="text" inputmode="numeric" name="maxSquad" value="${d.maxSquad}" data-num="3" data-min="1" data-max="100" required></div>
     </div></fieldset>
     <details class="more" id="fmore"><summary>More options: bid steps, logo, sport</summary><div>
     <fieldset><legend>Bid steps</legend><p class="muted small" style="margin-top:0">How much each new bid adds. Example: from ₹0 add ₹5,000; once the bid reaches ₹50,000 add ₹10,000.</p>
-      ${sl.map(s => `<div class="row" style="margin-bottom:8px"><span class="muted small" style="width:110px">When bid reaches</span><input type="text" name="from" value="${s.from}" style="max-width:160px" placeholder="0"><span class="muted small">add</span><input type="text" name="step" value="${s.step}" style="max-width:160px" placeholder="5000"></div>`).join('')}
+      ${sl.map(s => `<div class="row" style="margin-bottom:8px"><span class="muted small" style="width:110px">When bid reaches</span><input type="text" name="from" data-amt value="${s.from}" style="max-width:160px" placeholder="0"><span class="muted small">add</span><input type="text" name="step" data-amt value="${s.step}" style="max-width:160px" placeholder="5000"></div>`).join('')}
       <div class="hint">Leave a row empty to skip it.</div></fieldset>
     <div class="fields"><div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*">${d.logo ? `<div class="hint"><img src="${esc(d.logo)}" style="height:32px;vertical-align:middle"> Current logo</div>` : ''}</div>
       <div class="field"><label>Sport</label><select name="sport">${Object.entries(SPORTS).map(([k, s]) => `<option value="${k}" ${d.sport === k ? 'selected' : ''} ${s.enabled ? '' : 'disabled'}>${s.icon} ${s.name}${s.enabled ? '' : ' (coming soon)'}</option>`).join('')}</select></div></div></div></details>
-    <button class="btn btn-lg">${isNew ? 'Create auction →' : 'Save settings'}</button>
+    ${isNew ? '<button class="btn btn-lg">Create auction →</button>' : `<div class="savebar"><span role="status"></span><button type="button" class="btn btn-lg btn-ghost" data-undo-edit>Undo changes</button><button class="btn btn-lg">Save changes</button></div>`}
   </form>
   ${isNew ? '' : `<div class="card" style="border-color:var(--bad)"><h2>Delete tournament</h2><p class="muted">Permanently deletes this tournament with all its teams, players and bids from this browser.</p>
     <button class="btn btn-bad" id="del">Delete forever</button></div>`}`;
   render(shell(body, t, 'settings'));
+  if (!isNew) saveBar($('#tform'));
   $('#tform').onsubmit = async e => {
     e.preventDefault(); const f = e.target, fd = new FormData(f);
     const froms = fd.getAll('from'), steps = fd.getAll('step');
@@ -1370,11 +1543,11 @@ function pageForm(t) {
     if (isNew) {
       const nt = { id: newId(), status: 'setup', logo: null, teams: [], cats: [], players: [], bids: [], cur: { pid: null, bid: 0, team: null, status: 'idle' }, v: 1, created: Date.now(), ...v };
       DB.tournaments.push(nt); save(); toast('Auction created! Next, add your teams.'); go(`#/t/${nt.id}/teams`);
-    } else { Object.assign(t, v); t.v++; save(); toast('Settings saved.'); route(); }
+    } else { editing.done = true; Object.assign(t, v); t.v++; save(); toast('Settings saved.'); route(); }
   };
-  if (!isNew) $('#del').onclick = () => {
-    if (prompt('Type the tournament name to delete it forever:') !== t.name) return toast('Name did not match. Nothing deleted.', true);
-    Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== t); save(); toast('Tournament deleted.'); go('#/');
+  if (!isNew) $('#del').onclick = async () => {
+    if (!await sure('All its teams, players and bids are deleted. This cannot be undone.', 'Delete forever', { title: 'Delete this tournament?', bad: true, word: t.name })) return;
+    editing.done = true; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== t); save(); toast('Tournament deleted.'); go('#/');
   };
 }
 
@@ -1392,7 +1565,7 @@ function pageOverview(t) {
   ${t.sample ? `<div class="card" id="guide"><h2>Try everything in this sample</h2><p class="muted">The teams, players and payments are made up. Nothing here leaves this browser or touches your other auctions.</p><ol class="try">
     <li>In ${link('control', 'Live auction')}, press Next player, click teams to bid, then press SOLD. Also try Undo bid and UNSOLD.</li>
     <li>There, press Open big screen and put that window beside this one. It follows every bid.</li>
-    <li>Type 50L in Custom amount and click a team. The bid is refused, because no team has that much.</li>
+    <li>Type 50L in Next bid. The team buttons turn grey, because no team has that much.</li>
     <li>Press Bring back unsold to auction the unsold players again.</li>
     <li>In ${link('signups', 'Sign-ups')}, approve one waiting payment and mark another as not received. Then press Open to fill in the form as a player.</li>
     <li>In ${link('players', 'Players')}, add, edit or import players. Meera Joshi said No to showing personal details, so the big screen hides them.</li>
@@ -1412,13 +1585,13 @@ function pageOverview(t) {
     <tr><td class="muted">Bid steps</td><td>${slabs(t).map(s => `<span class="chip">from ${money(s.from)}: +${money(s.step)}</span>`).join('')}</td></tr></table>
     <p style="margin-bottom:0"><a href="#/t/${t.id}/settings">Change in Settings</a></p></div></details>`, t, 'overview'));
   if (t.league) {
-    if ($('#lPlay')) $('#lPlay').onclick = () => { if (!confirm('Auction every player who is left with made-up bids? Players already sold stay with their teams.')) return; try { playRest(t); toast('Done. Every squad is in Results.'); } catch (e) { reload(); toast(e.message, true); } route(); };
-    $('#lReset').onclick = () => { if (!confirm('Start this auction again? All bids are cleared. Your teams and players stay.')) return; try { makeLeague(); toast('All players are back in the pool.'); route(); } catch (e) { toast(e.message, true); } };
-    $('#lDel').onclick = () => { if (!confirm('Delete this practice auction? Your other auctions stay.')) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== T(t.id)); save(); toast('Practice auction deleted.'); go('#/'); };
+    if ($('#lPlay')) $('#lPlay').onclick = async () => { if (!await sure('Every player who is left is sold with made-up bids. Players already sold stay with their teams.', 'Auction the rest', { title: 'Auction everyone who is left?' })) return; try { playRest(t); toast('Done. Every squad is in Results.'); } catch (e) { reload(); toast(e.message, true); } route(); };
+    $('#lReset').onclick = async () => { if (!await sure('All bids are cleared. Your teams and players stay.', 'Start again', { title: 'Start this auction again?', bad: true })) return; try { makeLeague(); toast('All players are back in the pool.'); route(); } catch (e) { toast(e.message, true); } };
+    $('#lDel').onclick = async () => { if (!await sure('Your other auctions stay.', 'Delete', { title: 'Delete this practice auction?', bad: true })) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => x !== T(t.id)); save(); toast('Practice auction deleted.'); go('#/'); };
   }
   if (t.sample) {
-    $('#sReset').onclick = () => { if (!confirm('Start the sample again? Everything you did in the sample is cleared.')) return; try { makeSample(); toast('The sample is back to the start.'); route(); } catch (e) { toast(e.message, true); } };
-    $('#sDel').onclick = () => { if (!confirm('Delete the sample auction? Your other auctions stay.')) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => !x.sample); save(); toast('Sample deleted.'); go('#/'); };
+    $('#sReset').onclick = async () => { if (!await sure('Everything you did in the sample is cleared.', 'Start again', { title: 'Start the sample again?', bad: true })) return; try { makeSample(); toast('The sample is back to the start.'); route(); } catch (e) { toast(e.message, true); } };
+    $('#sDel').onclick = async () => { if (!await sure('Your other auctions stay.', 'Delete', { title: 'Delete the sample auction?', bad: true })) return; Net.forget(t); DB.tournaments = DB.tournaments.filter(x => !x.sample); save(); toast('Sample deleted.'); go('#/'); };
   }
 }
 
@@ -1437,14 +1610,14 @@ function pageTeams(t) {
     <div class="fields"><div class="field"><label>Short name</label><input type="text" name="short" value="${esc(ed?.short)}" maxlength="10" placeholder="Auto"></div>
       <div class="field"><label>Colour</label><input type="color" name="color" value="${esc(ed?.color || rnd)}"></div></div>
     <div class="field"><label>Owner name</label><input type="text" name="owner" value="${esc(ed?.owner)}" maxlength="100"></div>
-    <div class="field"><label>Owner phone</label><input type="tel" name="phone" value="${esc(ed?.phone)}" maxlength="20"></div>
+    <div class="field"><label>Owner phone</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Owner phone" inputmode="numeric" value="${tenDigits(ed?.phone)}" data-num="10" data-kind="mobile"></div></div>
     <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*"></div>
     <div class="row"><button class="btn">${ed ? 'Save team' : 'Add team'}</button>${ed ? '<button type="button" class="btn btn-ghost" id="cancel">Cancel</button>' : ''}</div></form></div>`, t, 'teams'));
   $$('[data-edit]').forEach(b => b.onclick = () => { ui.edit = +b.dataset.edit; pageTeams(t); });
-  $$('[data-del]').forEach(b => b.onclick = () => {
+  $$('[data-del]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.del;
     if (t.players.some(p => p.team === id) || t.cur.team === id) return toast('This team has bought players or holds a live bid, so it cannot be deleted.', true);
-    if (!confirm('Delete this team?')) return; t.teams = t.teams.filter(x => x.id !== id); t.v++; save(); pageTeams(t);
+    if (!await sure('The team is removed from this auction.', 'Delete team', { title: `Delete ${t.teams.find(x => x.id === id)?.name}?`, bad: true })) return; t.teams = t.teams.filter(x => x.id !== id); t.v++; save(); pageTeams(t);
   });
   if (ed) $('#cancel').onclick = () => { ui.edit = null; pageTeams(t); };
   $('#teamf').onsubmit = async e => {
@@ -1462,9 +1635,9 @@ function playerFieldsHTML(sp, p = {}) {
   const ex = p.extra || {};
   return `<div class="field"><label>Role</label><select name="role"><option value="">Select role</option>${sp.roles.map(r => `<option ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
     ${Object.entries(sp.fields).map(([k, f]) => `<div class="field"><label>${f.label}</label><select name="x_${k}"><option value="">-</option>${f.options.map(o => `<option ${ex[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`).join('')}
-    <div class="fields"><div class="field"><label>Age</label><input type="number" name="age" min="5" max="99" value="${esc(p.age)}"></div><div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="${esc(p.city)}"></div></div>
-    <div class="field"><label>Mobile</label><input type="tel" name="phone" maxlength="20" value="${esc(p.phone)}"></div>
-    ${sp.stats ? `<fieldset><legend>Stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label>${d.label}</label><input type="number" name="s_${k}" min="0" max="999999" step="${d.dec ? '0.01' : '1'}" value="${esc(p.stats?.[k])}"></div>`).join('')}</div></fieldset>` : ''}
+    <div class="fields"><div class="field"><label>Age</label><input type="text" inputmode="numeric" name="age" data-num="2" data-min="5" data-max="99" value="${esc(p.age)}"></div><div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="${esc(p.city)}"></div></div>
+    <div class="field"><label>Mobile</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Mobile" inputmode="numeric" data-num="10" data-kind="mobile" value="${tenDigits(p.phone)}"></div></div>
+    ${sp.stats ? `<fieldset><legend>Stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label>${d.label}</label><input type="text" inputmode="${d.dec ? 'decimal' : 'numeric'}" name="s_${k}" data-num="${d.dec ? 9 : 6}" data-max="999999" ${d.dec ? 'data-dec' : ''} value="${esc(p.stats?.[k])}"></div>`).join('')}</div></fieldset>` : ''}
     <div class="field"><label>Consent to show details</label><select name="consent"><option value="">Not recorded</option><option value="yes" ${p.consent === true ? 'selected' : ''}>Yes, player agreed</option><option value="no" ${p.consent === false ? 'selected' : ''}>No</option></select>
       <div class="hint">With No, the photo, age, city and stats stay off the projector and stream overlay.</div></div>`;
 }
@@ -1493,23 +1666,23 @@ function pagePlayers(t) {
     <div class="field"><label>Name *</label><input type="text" name="name" value="${esc(ed?.name)}" required maxlength="120"></div>
     <div class="field"><label>Category</label><select name="cat"><option value="">None</option>${t.cats.map(c => `<option value="${c.id}" ${ed?.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     ${playerFieldsHTML(sp, ed || {})}
-    <div class="fields"><div class="field"><label>Base price</label><input type="text" name="base" value="${ed ? ed.base : ''}" placeholder="Default"></div><div class="field"><label>Auction order</label><input type="number" name="order" min="0" value="${ed?.order || ''}" placeholder="Any"></div></div>
+    <div class="fields"><div class="field"><label>Base price</label><input type="text" name="base" data-amt value="${ed ? ed.base : ''}" placeholder="Default"></div><div class="field"><label>Auction order</label><input type="text" inputmode="numeric" name="order" data-num="6" value="${ed?.order || ''}" placeholder="Any"></div></div>
     <div class="field"><label>Photo</label><input type="file" name="photo" accept="image/*"><div class="hint">A transparent PNG cut-out looks best on the big screen.</div></div>
     <div class="row"><button class="btn">${ed ? 'Save player' : 'Add player'}</button>${ed ? '<button type="button" class="btn btn-ghost" id="cancel">Cancel</button>' : ''}</div></form>
   <div class="card"><h2>Categories</h2><p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
     ${t.cats.map(c => `<div class="pool-item"><span class="grow"><b>${esc(c.name)}</b> <span class="muted small">${c.base ? money(c.base) : 'default base'}</span></span><button class="btn btn-sm btn-ghost" data-delcat="${c.id}">✕</button></div>`).join('')}
-    <form class="row" id="cf" style="margin-top:10px"><input type="text" name="name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required><input type="text" name="base" placeholder="Base price" style="flex:1"><button class="btn btn-sm">Add</button></form></div></div></div>`, t, 'players'));
+    <form class="row" id="cf" style="margin-top:10px"><input type="text" name="name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required><input type="text" name="base" data-amt placeholder="Base price" style="flex:1"><button class="btn btn-sm">Add</button></form></div></div></div>`, t, 'players'));
 
   const rerender = () => pagePlayers(t);
   $$('[data-st]').forEach(a => a.onclick = () => { f.status = a.dataset.st; rerender(); });
   $('#q').oninput = e => { f.q = e.target.value; const pos = e.target.selectionStart; rerender(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); };
   $('#catf').onchange = e => { f.cat = +e.target.value; rerender(); };
   $$('[data-edit]').forEach(b => b.onclick = () => { ui.edit = +b.dataset.edit; rerender(); scrollTo(0, 0); });
-  $$('[data-del]').forEach(b => b.onclick = () => {
+  $$('[data-del]').forEach(b => b.onclick = async () => {
     const p = t.players.find(x => x.id === +b.dataset.del); if (t.cur.pid === p.id) return toast('This player is on stage. Clear the stage first.', true);
-    if (!confirm('Delete ' + p.name + '?')) return; t.players = t.players.filter(x => x !== p); t.bids = t.bids.filter(x => x.pid !== p.id); t.v++; save(); rerender();
+    if (!await sure('The player is removed from this auction.', 'Delete player', { title: `Delete ${p.name}?`, bad: true })) return; t.players = t.players.filter(x => x.id !== p.id); t.bids = t.bids.filter(x => x.pid !== p.id); t.v++; save(); rerender();
   });
-  $$('[data-delcat]').forEach(b => b.onclick = () => { const id = +b.dataset.delcat; if (!confirm('Remove this category?')) return; t.cats = t.cats.filter(c => c.id !== id); t.players.forEach(p => { if (p.cat === id) p.cat = null; }); t.v++; save(); rerender(); });
+  $$('[data-delcat]').forEach(b => b.onclick = async () => { const id = +b.dataset.delcat; if (!await sure('Its players stay in the auction, without a category.', 'Remove', { title: 'Remove this category?', bad: true })) return; t.cats = t.cats.filter(c => c.id !== id); t.players.forEach(p => { if (p.cat === id) p.cat = null; }); t.v++; save(); rerender(); });
   if (ed) $('#cancel').onclick = () => { ui.edit = null; rerender(); };
   $('#cf').onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target); t.cats.push({ id: newId(), name: fd.get('name').trim(), base: parseAmount(fd.get('base')) || null }); t.v++; save(); rerender(); };
   $('#pf').onsubmit = async e => {
@@ -1640,93 +1813,134 @@ function importPlayers(t, sp, rows) {
 /* ---------------- control room ---------------- */
 function pageControl(t) {
   render(shell(`
-  <div class="row between" style="margin-bottom:12px"><span class="muted">1. Next player &nbsp; 2. Click teams to bid &nbsp; 3. SOLD</span><button class="btn btn-sm btn-ghost" id="openProj">📽️ Open big screen</button></div>
+  <div class="row between" style="margin-bottom:12px"><span class="muted">Choose a player. The bidding opens in a popup.</span><button class="btn btn-sm btn-ghost" id="openProj">📽️ Open big screen</button></div>
   <div class="cr"><div>
-    <div class="card stage" id="stage"></div>
-    <div class="card"><div class="row between"><h2 style="margin:0">Bid for a team</h2>
-      <div class="row"><label class="small muted" for="customAmt" style="margin:0">Custom amount</label><input type="text" id="customAmt" placeholder="e.g. 2.5L" style="width:150px"></div></div>
-      <p class="muted small">Click a team to bid for them. Teams that cannot afford the next bid are greyed out.</p>
-      <div class="team-bids" id="teamBids"></div>
-      <div class="big-actions"><button class="btn btn-lg btn-ok" data-act="sold">🔨 SOLD</button><button class="btn btn-lg btn-bad" data-act="unsold">UNSOLD</button><button class="btn btn-lg btn-ghost" data-act="undo_bid">↶ Undo bid</button></div></div>
-    <details class="card more"><summary>Sound, live stream and shortcuts</summary><div><div class="row"><label class="check"><input type="checkbox" id="snd"> Play sounds here</label>
-      <button class="btn btn-sm btn-ghost" id="openOvl">🎥 Open stream overlay</button><button class="btn btn-ghost btn-sm" data-act="clear">Take player off the stage</button></div>
-      <p class="muted small">Stream overlay: in OBS, add it with Window Capture and a green Chroma Key filter.</p>
-      <p class="muted small" style="margin-bottom:0">Keyboard: <b>N</b> next · <b>R</b> random · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid</p></div></details>
+    <div class="card"><div class="row between"><h2 style="margin:0">Choose a player <span class="muted small" id="poolCount"></span></h2><button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn">Bring back unsold</button></div>
+      <div id="ready"></div>
+      <div class="row pick-f"><input type="search" id="poolSearch" placeholder="Search player" aria-label="Search player"><select id="catFilter" aria-label="Category"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="pool pick" id="pool"></div></div>
   </div><div>
-    <div class="card"><div class="row between"><h2 style="margin:0">Players left <span class="muted small" id="poolCount"></span></h2><button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn">Bring back unsold</button></div>
-      <div class="field" style="margin:10px 0"><select id="catFilter" aria-label="Category"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
-      <input type="search" id="poolSearch" placeholder="Search player" aria-label="Search player" style="margin:0 0 10px"><div class="pool" id="pool"></div></div>
     <div class="card"><h2>Recently sold</h2><div id="recent"></div></div>
     <div class="card"><h2>Finish</h2><p class="muted small">When every player is done, finish the auction. You can reopen it later.</p><div id="finishBox"></div></div>
-  </div></div>`, t, 'control'));
+    <details class="card more"><summary>Sound, live stream and shortcuts</summary><div><div class="row"><label class="check"><input type="checkbox" id="snd"> Play sounds here</label>
+      <button class="btn btn-sm btn-ghost" id="openOvl">🎥 Open stream overlay</button><button class="btn btn-ghost btn-sm" data-act="clear">Clear the big screen</button></div>
+      <p class="muted small">Stream overlay: in OBS, add it with Window Capture and a green Chroma Key filter.</p>
+      <p class="muted small" style="margin-bottom:0">Keyboard: <b>N</b> next · <b>R</b> random. In the popup: <b>1</b> to <b>9</b> and <b>0</b> bid for a team · <b>A</b> type an amount · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid · <b>Esc</b> close</p></div></details>
+  </div></div>
+  <dialog class="pop bidbox" id="bidBox" aria-labelledby="bidT" closedby="none" tabindex="-1">
+    <div class="bid-h"><span class="badge" id="bidT"></span><span class="small" id="bidLeft"></span><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="bid-b"><div class="stage" id="stage"></div>
+      <div class="bid-r"><div class="bid-t"><div class="field nextbid" id="nextBar"><label for="customAmt">Next bid</label>
+          <div class="nb"><button type="button" data-less aria-label="Lower the next bid">−</button><input type="text" id="customAmt" data-amt autocomplete="off" enterkeyhint="done" aria-describedby="nbHint"><button type="button" data-more aria-label="Raise the next bid">+</button></div>
+          <div class="nb-add"><button type="button" class="chip" data-add></button><button type="button" class="chip" data-add></button><button type="button" class="chip" data-add></button></div>
+          <div class="hint" id="nbHint">Type any amount, like 7500 or 7.5k. Then click the team.</div></div>
+        <div class="team-bids" id="teamBids"></div></div>
+        <div class="big-actions"><button class="btn btn-lg btn-ok" data-act="sold">🔨 SOLD</button><button class="btn btn-lg btn-bad" data-act="unsold">UNSOLD</button><button class="btn btn-lg btn-ghost" data-act="undo_bid">↶ Undo bid</button></div></div></div>
+  </dialog>`, t, 'control'));
 
-  let last = null;
+  const box = $('#bidBox'), DONE = ['sold', 'unsold'], live = () => t.cur.status === 'bidding'; let last = null;
+  const bar = bidBar(n => stepFor(t, n), t.purse, () => drawTeams());
   const doAct = (action, p = {}) => {
-    try { toast(act(t, action, p)); } catch (e) { return toast(e.message, true); }
+    let m; try { m = act(t, action, p); } catch (e) { return toast(e.message, true); }
+    if (!['start', 'bid', 'undo_bid', 'sold', 'unsold'].includes(action)) toast(m); // the popup itself shows the others
     draw();
   };
+  /** The one thing to do next, whenever nobody is being bid on. */
+  const nextBtns = s => { const left = s.counts.available, back = s.counts.unsold;
+    return t.status === 'finished' ? '' : `<div class="big-next">${left ? '<button class="btn btn-lg" data-act="start" data-mode="next">▶ Next player</button><button class="btn btn-lg btn-ghost" data-act="start" data-mode="random">🎲 Random</button>'
+      : `${back ? `<button class="btn btn-lg" data-act="requeue_unsold">Bring back ${back} unsold</button>` : ''}<button class="btn btn-lg ${back ? 'btn-ghost' : ''}" data-act="finish" data-confirm="No more bids can be placed. You can reopen it later.">Finish auction</button>`}</div>`; };
   function draw() {
-    const s = stateOf(t), p = s.player, bidding = s.bidStatus === 'bidding', prev = last;
+    const s = stateOf(t), p = s.player, bidding = s.bidStatus === 'bidding', prev = last, done = DONE.includes(s.bidStatus), show = bidding || (box.open && done);
     if (last && $('#snd').checked) {
       if (s.bidStatus !== last.bidStatus) ({ sold: () => Sfx.sold(), unsold: () => Sfx.unsold(), bidding: () => Sfx.next() }[s.bidStatus] || (() => {}))();
       else if (s.bids.length > last.bids.length || s.bid !== last.bid) Sfx.bid();
     }
     last = s;
     $('#hdrBadge').className = 'badge badge-' + t.status; $('#hdrBadge').textContent = t.status;
-    // Whenever nobody is being bid on, the one thing to do next is right here.
-    const left = s.counts.available, nextBtns = bidding || t.status === 'finished' ? '' : `<div class="big-next">${left ? '<button class="btn btn-lg" data-act="start" data-mode="next">▶ Next player</button><button class="btn btn-lg btn-ghost" data-act="start" data-mode="random">🎲 Random</button>'
-      : `${s.counts.unsold ? `<button class="btn btn-lg" data-act="requeue_unsold">Bring back ${s.counts.unsold} unsold</button>` : ''}<button class="btn btn-lg ${s.counts.unsold ? 'btn-ghost' : ''}" data-act="finish" data-confirm="Finish the auction?">Finish auction</button>`}</div>`;
-    $('#reUn').hidden = !s.counts.unsold;
-    $('#stage').innerHTML = (!p ? `<div style="padding:30px 0"><div style="font-size:48px">${sport(t.sport).icon}</div><h2>${t.status === 'finished' ? 'Auction finished' : left ? 'Ready for the next player' : 'Every player has had a turn'}</h2>
-        <p class="muted small">${s.counts.available} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p></div>` :
-      `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
-        ${s.bidStatus === 'sold' ? '<span class="badge badge-sold">SOLD</span>' : s.bidStatus === 'unsold' ? '<span class="badge badge-unsold">UNSOLD</span>' : '<span class="badge badge-live">BIDDING</span>'}
+    // the page behind the popup
+    const left = s.counts.available;
+    $('#reUn').hidden = !s.counts.unsold || !left; $$('#app [data-act="clear"]').forEach(b => b.disabled = !p || bidding);
+    $('#ready').innerHTML = (left && t.status !== 'finished' ? '' : `<h3 style="margin:16px 0 4px">${t.status === 'finished' ? 'Auction finished' : t.players.length ? 'Every player has had a turn' : 'Add players first'}</h3>`)
+      + `<p class="muted small" style="margin:6px 0 0">${s.counts.available} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p>` + (show ? '' : nextBtns(s));
+    $('#recent').innerHTML = s.recent.length ? s.recent.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.short)} · ${money(r.price)}</div></div><button class="btn btn-sm btn-ghost" data-undo="${r.id}">Undo</button></div>`).join('') : '<p class="muted small">No players sold yet.</p>';
+    $('#finishBox').innerHTML = t.status === 'finished' ? '<button class="btn btn-ghost" data-act="reopen">Reopen auction</button>' : '<button class="btn btn-ghost" data-act="finish" data-confirm="No more bids can be placed. You can reopen it later.">Finish auction</button>';
+    drawPool();
+    // the popup
+    if (!show) { if (box.open) box.close(); $('#stage').innerHTML = ''; return; }
+    const had = document.activeElement?.dataset?.team, fresh = !prev?.player || prev.player.id !== p.id || prev.bidStatus !== s.bidStatus;
+    box.classList.toggle('done', done);
+    $('#bidT').className = 'badge badge-' + (bidding ? 'live' : s.bidStatus); $('#bidT').textContent = bidding ? 'Bidding' : s.bidStatus.toUpperCase(); $('#bidLeft').textContent = `${left - (bidding ? 1 : 0)} more to come`;
+    $('#stage').innerHTML = `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
         ${p.statList.length ? `<div class="stats">${p.statList.map(x => `<div><b>${x.value}</b><span>${x.short}</span></div>`).join('')}</div>` : ''}
         <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age, city and stats are hidden on the big screen</span>' : ''}</div></div></div>
-       <div class="stage-bid">${money(s.bid)}</div>
-       <div>${s.leader ? `Highest bid: <b class="tmc" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>
-       ${bidding ? `<div class="muted small">Next bid: ${money(s.next)}</div>` : ''}<div style="margin-top:10px">${s.bids.map(b => `<span class="chip">${esc(b.name)} ${money(b.amount)}</span>`).join('')}</div>`) + nextBtns;
-    if (p && prev) {
+      ${s.bidStatus === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.bid)}</div>
+      <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
+      ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${esc(b.name)} ${money(b.amount)}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo="${p.id}">Undo ${s.bidStatus}</button></div></div>`}`;
+    bar.update(s.next, s.bid, !!s.leader, Math.max(0, ...s.teams.filter(x => x.id !== s.leader?.id).map(x => x.maxBid)), fresh); drawTeams();
+    $$('[data-act="sold"]').forEach(b => b.disabled = !(bidding && s.leader)); $$('[data-act="unsold"]').forEach(b => b.disabled = !(bidding && !s.leader)); $$('[data-act="undo_bid"]').forEach(b => b.disabled = !(bidding && s.leader));
+    if (!box.open) box.showModal();
+    if (!$('dialog.ask') && document.activeElement?.id !== 'customAmt') ((done && $('#stage .big-next .btn')) || (had && $(`[data-team="${+had}"]:not(:disabled)`)) || box).focus({ preventScroll: true }); // the keyboard keeps working after every bid
+    if (fresh) $$('.bid-b,.bid-t,.stage', box).forEach(x => { x.scrollTop = 0; });
+    if (prev) {
       if (!prev.player || prev.player.id !== p.id) $('.stage-player')?.classList.add('pop-in');
       else if (s.bid !== prev.bid) $('.stage-bid')?.classList.add('bump');
-      if (s.bidStatus === 'sold' && prev.bidStatus !== 'sold') burst($('.stage-bid'), 34, 240);
+      if (s.bidStatus === 'sold' && prev.bidStatus === 'bidding') burst($('.stage-bid'), 34, 240);
       else if (bidding && prev.bidStatus === 'bidding' && prev.player?.id === p.id && s.bid > prev.bid) hit($('.stage-bid'), '+' + money(s.bid - prev.bid));
     }
-    $('#teamBids').innerHTML = s.teams.length ? s.teams.map(tm => { const lead = s.leader && s.leader.id === tm.id, can = bidding && !lead && tm.maxBid >= s.next;
-      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}><b>${esc(tm.name)}</b><small>${tm.count} players · ${money(tm.remaining)} left</small><br><small>Max bid ${money(tm.maxBid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (t.purse || 1) * 100))}%"><i></i></span></button>`; }).join('')
+  }
+  /** The team buttons, with the amount from the Next bid bar. */
+  function drawTeams() {
+    const s = last, bidding = live(), amt = bar.amount(), low = !!bar.why();
+    $('#teamBids').innerHTML = s.teams.length ? s.teams.map((tm, i) => { const lead = s.leader && s.leader.id === tm.id, can = bidding && !lead && !low && tm.maxBid >= amt;
+      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slotsLeft <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slotsLeft}</small><small>Max bid ${money(tm.maxBid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (t.purse || 1) * 100))}%"><i></i></span></button>`; }).join('')
       : `<p class="muted">Add teams first on the <a href="#/t/${t.id}/teams">Teams</a> page.</p>`;
-    $$('[data-act="sold"]').forEach(b => b.disabled = !(bidding && s.leader)); $$('[data-act="unsold"]').forEach(b => b.disabled = !(bidding && !s.leader)); $$('[data-act="undo_bid"]').forEach(b => b.disabled = !(bidding && s.leader));
-    $('#recent').innerHTML = s.recent.length ? s.recent.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.short)} · ${money(r.price)}</div></div><button class="btn btn-sm btn-ghost" data-undo="${r.id}">Undo</button></div>`).join('') : '<p class="muted small">No players sold yet.</p>';
-    $('#finishBox').innerHTML = t.status === 'finished' ? '<button class="btn btn-ghost" data-act="reopen">Reopen auction</button>' : '<button class="btn btn-ghost" data-act="finish" data-confirm="Finish the auction?">Finish auction</button>';
-    drawPool();
   }
   function drawPool() {
     const q = $('#poolSearch').value.trim().toLowerCase(), cat = +$('#catFilter').value, cats = Object.fromEntries(t.cats.map(c => [c.id, c.name]));
-    const onStage = t.cur.status === 'bidding' ? t.cur.pid : 0;
     const pool = t.players.filter(p => ['available', 'unsold'].includes(p.status)).sort((a, b) => (a.order || 1e9) - (b.order || 1e9) || a.id - b.id);
     const list = pool.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!cat || p.cat === cat));
     $('#poolCount').textContent = `(${pool.filter(p => p.status === 'available').length} available)`;
-    $('#pool').innerHTML = list.length ? list.map(p => `<div class="pool-item">${avatar(p.photo, p.name)}<div class="grow"><b>${esc(p.name)}</b> ${p.status === 'unsold' ? '<span class="badge badge-unsold">unsold</span>' : ''}
-      <div class="muted small">${esc([cats[p.cat], p.role].filter(Boolean).join(' · '))} · ${money(p.base)}</div></div>
-      ${p.status === 'available' ? `<button class="btn btn-sm ${p.id === onStage ? 'btn-ghost' : ''}" data-start="${p.id}" ${p.id === onStage ? 'disabled' : ''}>${p.id === onStage ? 'On stage' : 'Start'}</button>` : ''}</div>`).join('') : '<p class="muted small">No players match.</p>';
+    $('#pool').innerHTML = list.length ? list.map(p => `<button type="button" class="pick-p" data-start="${p.id}" ${p.status === 'available' && t.status !== 'finished' ? '' : 'disabled'}>${avatar(p.photo, p.name)}<span class="grow"><b>${esc(p.name)}</b>${p.status === 'unsold' ? ' <span class="badge badge-unsold">unsold</span>' : ''}
+      <small>${esc([cats[p.cat], p.role].filter(Boolean).join(' · '))}</small><small>Base ${money(p.base)}</small></span></button>`).join('') : `<p class="muted small">${pool.length ? 'No players match.' : 'No players left.'}</p>`;
   }
-  $('#app').onclick = e => {
+  /** Leave the popup. A player who is still being bid on goes back to the list. */
+  async function leave() {
+    if (live()) {
+      const s = stateOf(t), pid = t.cur.pid;
+      if (s.leader && (!await sure(`${s.leader.name} has bid ${money(s.bid)}. If you stop now, all bids for this player are removed and the player goes back to the list.`, 'Stop bidding', { title: `Stop bidding for ${s.player.name}?`, no: 'Keep bidding', bad: true }) || !live() || t.cur.pid !== pid)) return;
+      try { while (t.cur.team) act(t, 'undo_bid'); act(t, 'clear'); toast(s.player.name + ' is back in the list.'); } catch (e) { return toast(e.message, true); }
+      return draw();
+    }
+    box.close(); draw();
+  }
+  const bid = id => { const c = $('#customAmt'), why = bar.why(); if (why) { showWhy(c, why); return c.focus(); } c.blur(); doAct('bid', { team: id, amount: bar.amount() }); };
+  $('#app').onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled || !$('#stage')) return;
-    if (b.dataset.team) { const amount = parseAmount($('#customAmt').value); $('#customAmt').value = ''; doAct('bid', { team: +b.dataset.team, amount }); }
+    if (b.dataset.close != null) leave();
+    else if (b.dataset.team) bid(+b.dataset.team);
     else if (b.dataset.start) doAct('start', { pid: +b.dataset.start });
-    else if (b.dataset.undo) { if (confirm('Return this player to the pool? The sale will be cancelled.')) doAct('undo_sale', { pid: +b.dataset.undo }); }
-    else if (b.dataset.act) { if (b.dataset.confirm && !confirm(b.dataset.confirm)) return; doAct(b.dataset.act, { mode: b.dataset.mode, cat: +$('#catFilter').value }); }
+    else if (b.dataset.undo) { const p = t.players.find(x => x.id === +b.dataset.undo), sold = p.status === 'sold'; if (await sure(sold ? 'The sale is cancelled, the team gets its money back, and the player returns to the list.' : 'The player returns to the list.', sold ? 'Cancel the sale' : 'Return to the list', { title: `Undo ${p.name}?`, no: 'Keep it' })) doAct('undo_sale', { pid: p.id }); }
+    else if (b.dataset.act) { const x = { mode: b.dataset.mode, cat: +$('#catFilter').value }; if (b.dataset.confirm && !await sure(b.dataset.confirm, 'Finish auction', { title: 'Finish the auction?' })) return; doAct(b.dataset.act, x); }
   };
+  box.oncancel = e => { if (e.target === box) e.preventDefault(); };
+  box.onclose = e => { if (e.target !== box) return; if (live() && box.isConnected) setTimeout(() => box.isConnected && draw()); else if (session && Net.clash.has(t.cid)) route(); }; // some browsers close a popup on a second Escape
   const openScreen = kind => window.open(location.href.split('#')[0] + `#/screen/${t.id}/${kind}`, 'msa_' + kind + t.id, 'width=1280,height=720');
   $('#openProj').onclick = () => openScreen('projector'); $('#openOvl').onclick = () => openScreen('overlay');
   $('#snd').onchange = e => { if (e.target.checked) { Sfx.on(); Sfx.bid(); } };
   $('#poolSearch').oninput = drawPool; $('#catFilter').onchange = drawPool;
   document.onkeydown = e => {
-    if (!$('#stage') || (e.target.matches && e.target.matches('input,select,textarea')) || e.ctrlKey || e.metaKey || e.altKey) return;
-    const cat = +$('#catFilter').value, m = { n: ['start', { mode: 'next', cat }], r: ['start', { mode: 'random', cat }], s: ['sold'], u: ['unsold'], z: ['undo_bid'] }[e.key.toLowerCase()];
-    if (m) { e.preventDefault(); doAct(m[0], m[1] || {}); }
+    if (!$('#stage') || $('dialog.ask') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.key === 'Escape' && box.open) { e.preventDefault(); return leave(); }
+    if (e.target.matches?.('input,select,textarea')) return;
+    const cat = +$('#catFilter').value, k = e.key.toLowerCase(), m = { n: ['start', { mode: 'next', cat }], r: ['start', { mode: 'random', cat }], s: ['sold'], u: ['unsold'], z: ['undo_bid'] }[k];
+    if (live() && k === 'a') { e.preventDefault(); return $('#customAmt').focus(); }
+    if (live() && /^\d$/.test(k)) { const b = $$('#teamBids [data-team]')[(+k + 9) % 10]; if (b && !b.disabled) { e.preventDefault(); bid(+b.dataset.team); } return; }
+    if (!m || (m[0] === 'start') === live()) return; // N and R choose a player; the others belong to the open popup
+    e.preventDefault(); doAct(m[0], m[1] || {});
   };
+  // Another window or device changed something: keep the popup open and up to date.
+  onExternalChange = () => { if (!$('#stage')) return; if (!T(t.id)) return route(); draw(); if (session && Net.clash.has(t.cid)) toast('This auction was also changed on another device. Close this popup to choose a version.', true); };
   draw();
 }
 
