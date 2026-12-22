@@ -127,6 +127,9 @@ tr { transition:background .2s; } tr:hover td { background:rgba(109,59,255,.13);
 @keyframes slide { from { opacity:0; transform:translateX(-36px); } }
 @keyframes photoIn { from { opacity:0; transform:translateX(-30px) scale(1.08); filter:brightness(3); } }
 @keyframes pulse { 50% { opacity:.4; } }
+.join { max-width:620px; } .join > * + * { margin-top:18px; } .join .alert { margin-bottom:0; } .join .btn-lg { white-space:normal; } .qr { width:min(300px,100%); margin:0 auto 16px; background:#fff; padding:8px; border-radius:4px; } .qr svg { display:block; width:100%; height:auto; } @media (hover:hover) and (pointer:fine) { .only-phone { display:none; } }
+.su-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 0; border-bottom:1px solid var(--line2); } .su-row .grow { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; } .su-row .actions { flex:0 1 auto; } .avatar[data-pic] { overflow:hidden; } .avatar[data-pic] img { width:100%; height:100%; object-fit:cover; }
+.proof { flex:none; width:56px; height:80px; padding:0; border:1px solid var(--line2); border-radius:3px; overflow:hidden; background:var(--panel2); color:var(--muted); font-size:.6rem; cursor:pointer; } .proof img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; } .reject summary { list-style:none; } .reject summary::-webkit-details-marker { display:none; } .reject form { margin-top:8px; width:230px; max-width:100%; } .reject input { margin:4px 0 8px; }
 .enter main.wrap > *, .enter .grid > * { animation:rise .45s var(--ease) both; }
 .enter main.wrap > :nth-child(2), .enter .grid > :nth-child(2) { animation-delay:.05s; }
 .enter main.wrap > :nth-child(3), .enter .grid > :nth-child(3) { animation-delay:.1s; }
@@ -215,6 +218,10 @@ body.ovl { background:#00b140; } /* green screen: remove it in OBS with a Chroma
    ===================================================================== */
 const APP_NAME = 'Matchstick Auctions';
 const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZmlsbD0iI0M2RkYzRCIgZD0iTTEyIDFoMzV2MzRMMzUgNDdIMVYxMnoiLz48cGF0aCBmaWxsPSIjMEIwOTE2IiBkPSJNMTAgMjUgMjQgMTFsMTQgMTR2OUwyNCAyMCAxMCAzNHpNMTcgMzlsNy03IDcgN3oiLz48L3N2Zz4=';
+// Online player sign-up (Appwrite): the web address of the function in appwrite-function/, for example https://abc123.fra.appwrite.run
+// It is meant to be public. Never put an API key or a password in this file. Setup steps: README.md.
+const CLOUD = { url: 'https://matchstick-signups.sgp.appwrite.run' };
+const PAGE_TITLE = document.title;
 const STORE = 'bidarena_v1'; // storage key kept so data from the earlier version carries over
 
 const SPORTS = {
@@ -454,27 +461,439 @@ const Sfx = { ctx: null,
   unsold() { this.tone(300, .3, 'sawtooth', 0, .15); this.tone(200, .4, 'sawtooth', .3, .15); },
 };
 
+/* ---------------- player sign-up online (Appwrite) ---------------- */
+const cloudOn = () => !!CLOUD.url;
+const SESSION = 'msa_cloud_session';
+let session = null; try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* not signed in */ }
+function setSession(s) { session = s; try { s ? localStorage.setItem(SESSION, JSON.stringify(s)) : localStorage.removeItem(SESSION); } catch { /* stays signed in until this page closes */ } }
+const offline = () => { throw new Error('No connection. Check your internet and try again.'); };
+
+/** Ask our Appwrite function to do one thing. Sent as plain text, so the browser needs no extra permission request first. */
+async function ask(what, args = {}) {
+  const r = await fetch(CLOUD.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', cache: 'no-store', body: JSON.stringify({ ...args, do: what }) }).catch(offline);
+  let d = null; try { d = await r.json(); } catch { /* not our answer */ }
+  if (d?.ok) return d.data;
+  const e = new Error(d?.error || 'The sign-up service did not answer. Please try again in a minute.'); e.code = d?.code || ''; throw e;
+}
+/** Appwrite's own login service. The function says where it is. */
+async function account(at, method, path, body) {
+  const h = { 'Content-Type': 'application/json', 'X-Appwrite-Project': at.project }; if (at.cookies) h['X-Fallback-Cookies'] = at.cookies;
+  const r = await fetch(at.endpoint + '/account' + path, { method, headers: h, credentials: 'include', body: body && JSON.stringify(body) })
+    .catch(() => { throw new Error('Could not reach the login. Check your internet, and that this website is added as a Web platform in Appwrite.'); });
+  const text = await r.text(); let d = null; try { d = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  if (!r.ok) { const e = new Error(d?.message || 'Could not log in. Please try again.'); e.status = r.status; e.code = d?.type || ''; throw e; }
+  return { d, cookies: r.headers.get('X-Fallback-Cookies') || at.cookies || '' };
+}
+async function logIn(email, password) {
+  const at = await ask('where'), start = () => account(at, 'POST', '/sessions/email', { email, password });
+  const { cookies } = await start().catch(async e => { // still logged in from before: end that login first
+    if (e.code !== 'user_session_already_exists') throw e;
+    await account(at, 'DELETE', '/sessions/current'); return start();
+  });
+  setSession({ ...at, cookies });
+}
+function logOut() { if (session) account(session, 'DELETE', '/sessions/current').catch(() => {}); setSession(null); picCache.clear(); }
+let passing = null; // several requests may need a new pass together: get it once
+/** A short pass that proves who is logged in. Appwrite's last 15 minutes. */
+function pass(fresh) {
+  if (!fresh && session.jwt && Date.now() - session.at < 600000) return session.jwt;
+  return passing ||= account(session, 'POST', '/jwts').then(({ d }) => { if (session) setSession({ ...session, jwt: d.jwt, at: Date.now() }); return d.jwt; })
+    .catch(e => { if (e.status === 401) { setSession(null); e.code = 'login'; } throw e; }).finally(() => { passing = null; });
+}
+/** Ask as the organiser. */
+async function me(what, args = {}) {
+  if (!session) { const e = new Error('Please log in again.'); e.code = 'login'; throw e; }
+  try { return await ask(what, { ...args, jwt: await pass() }); }
+  catch (e) { if (e.code !== 'login' || !session) throw e; }
+  try { return await ask(what, { ...args, jwt: await pass(true) }); } catch (e) { if (e.code === 'login') setSession(null); throw e; }
+}
+const appUrl = h => location.href.split('#')[0] + h;
+const joinUrl = (id, token) => appUrl('#/join/' + id + (token ? '/' + token : ''));
+
+/** Any picture → a smaller JPEG file that fits the upload limit. */
+async function toJpeg(file, max) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Please choose an image file (JPG or PNG).');
+  const img = new Image(), url = URL.createObjectURL(file);
+  try { img.src = url; await img.decode(); } catch { throw new Error('That image could not be read. Please try another one.'); } finally { URL.revokeObjectURL(url); }
+  for (let q = .85, m = max; ; q -= .1, m *= .85) {
+    const s = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (!b) throw new Error('That image could not be read. Please try another one.');
+    if (b.size < 900000 || q < .4) return b;
+  }
+}
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no(new Error('That image could not be read. Please try another one.')); r.readAsDataURL(blob); });
+const picText = async (file, max) => b64(await toJpeg(file, max));
+
+/* ---- the page players open from WhatsApp ---- */
+async function pageJoin(id, token) {
+  const here = location.hash, still = () => location.hash === here, saved = 'msa_join_' + id;
+  const frame = (a, body) => render(`<main class="wrap join"><div class="card" style="text-align:center"><img src="${LOGO}" alt="" style="height:44px">
+    <h1 style="margin:12px 0 4px">${esc(a?.name || APP_NAME)}</h1>${a ? `<p class="muted" style="margin:0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}</div>${body}</main>`);
+  const say = (a, h, p, extra = '') => frame(a, `<div class="card" style="text-align:center"><h2>${h}</h2><p class="muted">${p}</p>${extra}</div>`);
+  if (!cloudOn()) return say(null, 'Sign-up is not ready', 'The organiser has not connected it yet.');
+  render('<main class="wrap join"><p class="muted" style="text-align:center">Loading…</p></main>');
+  let a, s = null;
+  try { [a, s] = await Promise.all([ask('info', { auction: id || '' }), token ? ask('status', { token }) : null]); }
+  catch (e) { if (still()) { say(null, 'Could not load this page', esc(e.message), '<button class="btn" id="again">Try again</button>'); $('#again').onclick = () => pageJoin(id, token); } return; }
+  if (!still()) return;
+  if (!a || (token && (!s || s.auction !== id))) return say(a, 'Link not found', 'Please check the link with the organiser.');
+  document.title = 'Register · ' + a.name;
+  const sp = sport(a.sport), fail = m => { const el = $('#jerr'); el.innerHTML = `<div class="alert alert-err" role="alert">${esc(m)}</div>`; el.scrollIntoView({ block: 'center' }); };
+  /** Run a form's work once, with the button locked. */
+  const onSend = (form, busy, fn) => { form.onsubmit = async e => {
+    e.preventDefault(); const b = form.querySelector('button'), label = b.textContent; if (b.disabled) return;
+    b.disabled = true; b.textContent = busy; $('#jerr').innerHTML = '';
+    try { await fn(new FormData(form)); } catch (ex) { if (still()) fail(ex.message); }
+    b.disabled = false; b.textContent = label;
+  }; };
+
+  if (!s) { // step 1: details
+    let mine = null; try { mine = localStorage.getItem(saved); } catch { /* private window */ }
+    const back = mine ? `<div class="alert alert-ok">Someone already registered from this phone. <a href="#/join/${esc(id)}/${esc(mine)}"><b>See the status</b></a></div>` : '';
+    if (!a.open) return frame(a, back + '<div class="card" style="text-align:center"><h2>Registration is closed</h2><p class="muted">Please contact the organiser.</p></div>');
+    frame(a, `${back}<form class="card" id="jf"><div id="jerr"></div>
+      <div class="field"><label for="jn">Full name *</label><input type="text" id="jn" name="name" required maxlength="120" autocomplete="name"></div>
+      <div class="field"><label for="jr">Role *</label><select id="jr" name="role" required><option value="">Select role</option>${sp.roles.map(r => `<option>${r}</option>`).join('')}</select></div>
+      ${Object.entries(sp.fields).map(([k, f]) => `<div class="field"><label for="x_${k}">${f.label}</label><select id="x_${k}" name="x_${k}"><option value="">-</option>${f.options.map(o => `<option>${o}</option>`).join('')}</select></div>`).join('')}
+      <div class="fields"><div class="field"><label for="ja">Age</label><input type="number" id="ja" name="age" min="5" max="99"></div><div class="field"><label for="jc">City / Village</label><input type="text" id="jc" name="city" maxlength="100"></div></div>
+      <div class="field"><label for="jp">Mobile number *</label><input type="tel" id="jp" name="phone" required maxlength="20" autocomplete="tel"></div>
+      ${sp.stats ? `<fieldset><legend>Playing stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label for="s_${k}">${d.label}</label><input type="number" id="s_${k}" name="s_${k}" min="0" max="999999" step="${d.dec ? '0.01' : '1'}"></div>`).join('')}</div></fieldset>` : ''}
+      <div class="field"><label for="jph">Your photo *</label><input type="file" id="jph" name="photo" accept="image/*" required><div class="hint">A clear photo of your face.</div></div>
+      <div class="field"><label for="jco">Can we show your photo, age, city and stats on the auction screen and live stream? *</label><select id="jco" name="consent" required><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
+        <div class="hint">If you are under 18, ask a parent or guardian to answer.</div></div>
+      <button class="btn btn-lg" style="width:100%">${a.fee ? 'Continue to payment: ' + money(a.fee) : 'Submit registration'}</button></form>`);
+    const made = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); // the private link; sending again after a bad connection saves only once
+    return onSend($('#jf'), 'Saving…', async fd => {
+      const pick = (pre, keys, get) => Object.fromEntries(keys.map(k => [k, get(k, fd.get(pre + k))]).filter(([, v]) => v !== '' && v != null));
+      await ask('start', { auction: id, token: made, photo: await picText(fd.get('photo'), 900), p: { name: fd.get('name'), role: fd.get('role'), age: fd.get('age'), city: fd.get('city'), phone: fd.get('phone'), consent: fd.get('consent') === 'yes',
+        extra: pick('x_', Object.keys(sp.fields), (k, v) => v), stats: pick('s_', Object.keys(sp.stats || {}), (k, v) => parseStat(v, sp.stats[k].dec)) } });
+      try { localStorage.setItem(saved, made); } catch { /* private window */ }
+      if (!a.fee) await ask('submit', { token: made });
+      if (still()) go(`#/join/${id}/${made}`);
+    });
+  }
+
+  if (s.status === 'submitted' || s.status === 'approved') {
+    const ok = s.status === 'approved';
+    frame(a, `<div class="card" style="text-align:center"><div style="font-size:48px">${ok ? '✅' : '⏳'}</div><h2>${ok ? "You're in!" : 'Waiting for approval'}</h2>
+      <p class="muted">${esc(s.name)}, ${ok ? (s.utr ? 'your payment is confirmed and you are on the player list.' : 'you are on the player list.') : (s.fee ? 'your payment details were sent. The organiser will check your payment and then add you to the player list.' : 'your details were sent. The organiser will check them and add you to the player list.') + ' This page updates by itself, and you can come back to it any time.'}</p>
+      ${s.utr ? `<p class="small">Payment ID: <b>${esc(s.utr)}</b></p>` : ''}</div>`);
+    if (!ok) { const h = setInterval(async () => {
+      if (!still()) return clearInterval(h); if (document.hidden) return;
+      try { const n = await ask('status', { token }); if (still() && n?.status !== s.status) { clearInterval(h); pageJoin(id, token); } } catch { /* offline: try again later */ }
+    }, 30000); }
+    return;
+  }
+
+  // step 2: payment
+  const no = s.status === 'rejected', upi = s.fee && s.upi ? 'upi://pay?' + Object.entries({ pa: s.upi, pn: a.name.slice(0, 40), am: s.fee + '.00', cu: 'INR', tn: 'Reg ' + s.name.slice(0, 30) }).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') : '';
+  frame(a, `${no ? `<div class="alert alert-err" role="alert"><b>${s.fee ? 'Your payment was not approved.' : 'Your registration was not approved.'}</b><br>${esc(s.note)}<br>${s.fee ? 'If you already paid, check the Payment ID and send it again below. Do not pay twice. ' : ''}Contact the organiser if you need help.</div>` : ''}
+    ${s.fee ? `<div class="card" style="text-align:center"><h2>Pay ${money(s.fee)} ${no ? 'if you have not paid' : 'to finish'}</h2>${no ? '' : `<p class="muted">Thanks, ${esc(s.name)}. Your details are saved. You join the player list after the organiser confirms your payment.</p>`}
+      ${upi ? `<div class="qr">${qrSvg(upi)}</div><a class="btn btn-lg only-phone" href="${esc(upi)}">Pay with a UPI app</a><p class="small muted">UPI ID: <b>${esc(s.upi)}</b></p>` : '<div class="alert alert-err">The organiser has not set up payments yet. Please contact them.</div>'}</div>` : ''}
+    <form class="card" id="jpay"><div id="jerr"></div>
+      ${s.fee ? `<div class="field"><label for="jutr">Payment ID after you pay *</label><input type="text" id="jutr" name="utr" value="${esc(s.utr)}" required maxlength="20" inputmode="numeric" autocomplete="off"><div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
+      <div class="field"><label for="jproof">Payment screenshot *</label><input type="file" id="jproof" name="proof" accept="image/*" required><div class="hint">It should show the amount, the date and the Payment ID.</div></div>` : ''}
+      <button class="btn btn-lg" style="width:100%">Send for approval</button>
+      <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you finish. It is your private link back here.</p></form>`);
+  onSend($('#jpay'), 'Sending…', async fd => {
+    if (s.fee && !/^\d{12}$/.test(fd.get('utr').replace(/\s/g, ''))) throw new Error('That does not look like a Payment ID. Enter the 12-digit UPI transaction ID (UTR) shown in your payment app.');
+    await ask('submit', { token, ...(s.fee ? { utr: fd.get('utr'), proof: await picText(fd.get('proof'), 2000) } : {}) });
+    if (still()) pageJoin(id, token);
+  });
+}
+
+/* ---- the organiser's Sign-ups tab ---- */
+const picCache = new Map(); // private pictures already opened, name → address in this browser
+async function privatePic(name) {
+  if (!picCache.has(name)) picCache.set(name, me('pic', { id: name }).then(t => { const blob = new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type: 'image/jpeg' }); return { blob, url: URL.createObjectURL(blob) }; }));
+  try { return await picCache.get(name); } catch (e) { picCache.delete(name); throw e; }
+}
+/** Put an approved sign-up in this browser's player list. */
+async function bringIn(t, s) {
+  const sp = sport(t.sport), digits = v => String(v ?? '').replace(/\D/g, '').slice(-10);
+  let p = t.players.find(x => x.signup === s.id) || t.players.find(x => norm(x.name) === norm(s.name) && digits(x.phone) === digits(s.phone));
+  if (p?.signup === s.id) return;
+  let photo = null; try { photo = await readImage((await privatePic(s.id + '-p')).blob); } catch { /* the player is added without a photo */ }
+  const extra = {}; Object.entries(sp.fields).forEach(([k, f]) => { if (f.options.includes(s.extra?.[k])) extra[k] = s.extra[k]; });
+  const stats = {}; Object.entries(sp.stats || {}).forEach(([k, d]) => { const n = parseStat(s.stats?.[k], d.dec); if (n != null) stats[k] = n; });
+  if (p) { p.signup = s.id; p.photo ||= photo; if (p.consent == null) p.consent = s.consent; }
+  else t.players.push({ id: newId(), photo, status: 'available', team: null, price: null, name: s.name, cat: null, role: sp.roles.includes(s.role) ? s.role : null, extra, stats, consent: s.consent, age: s.age, city: s.city, phone: s.phone, base: t.base, order: 0, signup: s.id });
+  t.v++; save();
+}
+/** Bank statement rows → which waiting players paid. Only money received, for the exact fee, counts. */
+function matchStatement(rows, list) {
+  const amt = c => { c = String(c ?? '').trim().replace(/^(₹|INR|Rs\.?)\s*/i, '').replace(/\s*\(?cr\.?\)?$/i, ''); return /^\+?\d[\d,]*(\.\d+)?$/.test(c) ? +c.replace(/[,+]/g, '') : null; };
+  let credit = -1; const found = {};
+  for (const row of rows) {
+    const heads = row.map((c, i) => [i, String(c)]).filter(([, c]) => /\b(credit|deposits?|debit|withdrawals?|narration|description|particulars|amount|balance|dr|cr)\b/i.test(c) && !/\d/.test(c) && c.length < 45);
+    if (heads.length >= 2) { credit = -1; heads.forEach(([i, c]) => { if (/\b(credit|deposits?|cr)\b/i.test(c) && !/\b(debit|withdrawals?|dr)\b/i.test(c)) credit = i; }); continue; }
+    const ids = row.join(' ').match(/(?<!\d)\d{12}(?!\d)/g); if (!ids) continue;
+    let got = null, sums;
+    if (credit >= 0) { sums = [amt(row[credit])]; got = sums[0] > 0; }
+    else {
+      sums = row.filter(c => !/^\d{12}$/.test(c)).map(amt).filter(n => n != null);
+      if (row.some(c => /^(cr|credit)\.?$/i.test(c.trim()))) got = true;
+      if (row.some(c => /^(dr|debit)\.?$/i.test(c.trim()) || /^[\d,.]+\s*\(?dr\.?\)?$/i.test(c.trim()) || /^-\s*[\d,.]+$/.test(c.trim()))) got = false;
+    }
+    new Set(ids).forEach(u => (found[u] ||= []).push({ got, sums }));
+  }
+  return Object.fromEntries(list.map(s => {
+    const h = found[s.utr];
+    return [s.id, !h ? ['', 'Not in this statement'] : h.some(x => x.got !== true) ? ['bad', 'Found, but it may be money sent or returned. Check it yourself.'] : h.every(x => x.sums.includes(s.fee)) ? ['ok', money(s.fee) + ' received'] : ['bad', 'Found, but the amount is not ' + money(s.fee)]];
+  }));
+}
+async function readStatement(file) {
+  const raw = new Uint8Array(await file.arrayBuffer()), head = String.fromCharCode(...raw.slice(0, 4));
+  if (head === '%PDF') throw new Error('This is a PDF. Please download the statement as CSV instead.');
+  if (head.startsWith('PK') || (raw[0] === 0xD0 && raw[1] === 0xCF)) throw new Error('This is an Excel file. Open it in Excel or Google Sheets, save or download it as CSV, and add that file.');
+  let text = new TextDecoder(raw[0] === 0xFF && raw[1] === 0xFE ? 'utf-16le' : 'utf-8').decode(raw), rows;
+  if (/<tr/i.test(text)) rows = [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('tr')].map(r => [...r.cells].map(c => c.textContent.trim()));
+  else { const n = c => text.split(c).length; if (n('\t') > n(',')) text = text.split('\n').map(l => csvRow(l.replace(/\r$/, '').split('\t').map(c => c.replace(/^"|"$/g, '')))).join('\n'); rows = parseCSV(text).map(r => r.map(c => c.trim())); }
+  if (!rows.some(r => /(?<!\d)\d{12}(?!\d)/.test(r.join(' ')))) throw new Error('No 12-digit UPI numbers were found in this file. Try another statement format from your bank.');
+  return rows;
+}
+
+async function pageSignups(t) {
+  const here = location.hash, still = () => location.hash === here && $('#su');
+  render(shell('<div id="su"><p class="muted">Loading…</p></div>', t, 'signups'));
+  const box = h => { if (still()) $('#su').innerHTML = h; }, again = () => location.hash === here && pageSignups(t);
+  if (!session) {
+    box(`<form class="card" id="cl" style="max-width:460px"><h2>Organiser login</h2><p class="muted">Log in with the user you made in Appwrite.</p><div id="cerr"></div>
+      <div class="field"><label for="ce">Email</label><input type="email" id="ce" name="email" required autocomplete="username"></div><div class="field"><label for="cp">Password</label><input type="password" id="cp" name="password" required autocomplete="current-password"></div>
+      <button class="btn">Log in</button></form>`);
+    return $('#cl').onsubmit = async e => {
+      e.preventDefault(); const fd = new FormData(e.target), b = e.target.querySelector('button'); b.disabled = true;
+      try { await logIn(fd.get('email').trim(), fd.get('password')); again(); }
+      catch (ex) { b.disabled = false; if (still()) $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(ex.code === 'user_invalid_credentials' ? 'Wrong email or password.' : ex.message)}</div>`; }
+    };
+  }
+  let a = null, list = [], others = [];
+  try {
+    const { auctions, signups } = await me('load', { auction: t.cloud || '' });
+    a = auctions.find(x => x.id === t.cloud) || null; others = auctions.filter(x => !DB.tournaments.some(y => y.cloud === x.id)); list = signups;
+  } catch (e) {
+    if (!session) return again();
+    box(`<div class="card"><h2>Could not load sign-ups</h2><p class="muted">${esc(e.message)}</p><div class="row"><button class="btn" id="again">Try again</button><button class="btn btn-ghost" id="out">Log out</button></div></div>`);
+    if (still()) { $('#again').onclick = again; $('#out').onclick = () => { logOut(); again(); }; } return;
+  }
+  if (!still()) return;
+  const by = k => list.filter(s => k.includes(s.status)), tab = ui.su || 'submitted';
+  const tabs = [['submitted', 'Waiting approval', ['submitted']], ['approved', 'Approved', ['approved']], ['unpaid', a?.fee ? 'Not paid yet' : 'Not finished', ['started', 'rejected']]];
+  const shown = by(tabs.find(x => x[0] === tab)[2]).sort((x, y) => (y.status === 'rejected') - (x.status === 'rejected'));
+  const missing = by(['approved']).filter(s => !t.players.some(p => p.signup === s.id));
+  const wa = s => { // ready message for one player
+    const n = s.status === 'rejected' ? `Hi ${s.name}, your ${s.fee ? money(s.fee) + ' payment' : 'registration'} for ${t.name} is not approved.\nReason: ${s.note}\n\nPlease check it and send your details again here:\n${joinUrl(a.id, s.id)}`
+      : s.status === 'approved' ? `Hi ${s.name}, ${s.utr ? 'your ' + money(s.fee) + ' payment is approved. You' : 'you'} are on the player list for ${t.name}!` : '';
+    return n && `https://wa.me/91${s.phone}?text=${encodeURIComponent(n)}`;
+  };
+  const invite = a && `${sport(t.sport).icon} *${t.name}* player registration is open!\n\nFill in your details, add your photo${a.fee ? ' and pay the ' + money(a.fee) + ' fee' : ''} here:\n${joinUrl(a.id)}`;
+  const edit = !a || ui.suEdit;
+  box(`<div class="card"><div class="row between"><h2 style="margin:0">Player registration link</h2><div class="row">${a ? `<span class="badge badge-${a.open ? 'live' : 'finished'}">${a.open ? 'Open' : 'Closed'}</span>` : ''}<button class="btn btn-sm btn-ghost" id="out">Log out</button></div></div>
+    ${edit ? `<p class="muted">${a ? 'A new fee applies to players who sign up from now on.' : 'Players open one link, add their details and photo, and pay by QR code. You approve each payment here.'}</p><div id="cerr"></div>
+      <form id="sf"><div class="fields"><div class="field"><label for="sfee">Registration fee (₹)</label><input type="number" id="sfee" name="fee" min="0" max="100000" step="1" value="${a ? a.fee : 200}" required><div class="hint">0 = free.</div></div>
+        <div class="field"><label for="supi">Your UPI ID</label><input type="text" id="supi" name="upi" value="${esc(a?.upi)}" placeholder="name@bank" maxlength="100" autocapitalize="off" autocomplete="off"><div class="hint">Players pay this ID. Check it carefully.</div></div></div>
+        <div class="row"><button class="btn">${a ? 'Save' : 'Create link'}</button>${a ? '<button type="button" class="btn btn-ghost" id="sc">Cancel</button>' : ''}</div></form>
+      ${!a && others.length ? `<p class="small muted" style="margin-bottom:6px">Or continue with a link you made before:</p><div class="row">${others.map(o => `<button class="btn btn-sm btn-ghost" data-link="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>` : ''}`
+    : `<p class="muted">Share this in your WhatsApp group.${a.fee ? ` Players pay ${money(a.fee)} to ${esc(a.upi)}.` : ' No fee is set.'}</p><div class="linkbox">${esc(joinUrl(a.id))}</div>
+      <div class="row" style="margin-top:12px">${a.open ? `<a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(invite)}" target="_blank" rel="noopener">Share on WhatsApp</a>` : ''}<button class="btn btn-ghost" id="cp1">Copy link</button><a class="btn btn-ghost" href="${esc(joinUrl(a.id))}" target="_blank" rel="noopener">Open</a>
+        <button class="btn ${a.open ? 'btn-ghost' : ''}" id="tog">${a.open ? 'Close registration' : 'Open registration'}</button><button class="btn btn-ghost" id="se">Change fee or UPI ID</button></div>
+      ${/^https:/.test(location.href) ? '' : '<div class="alert alert-info" style="margin:14px 0 0">You opened the app from this computer, so this link will not work on phones. Open the app from its web address and share the link from there.</div>'}`}</div>
+  ${a ? `<div class="card"><div class="row between"><div class="tabs" style="margin:0">${tabs.map(([k, l, st]) => `<a class="${tab === k ? 'active' : ''}" data-su="${k}" role="button" tabindex="0">${l} (${by(st).length})</a>`).join('')}</div><button class="btn btn-sm btn-ghost" id="rf">Refresh</button></div>
+    ${missing.length ? `<div class="alert alert-info" style="margin-top:14px"><div class="row between"><span>${missing.length} approved player(s) are not in this browser's player list.</span><button class="btn btn-sm" id="bring">Add them</button></div></div>` : ''}
+    ${tab === 'submitted' && a.fee && shown.length ? `<div class="row small" style="margin-top:14px"><span>Check many at once with your bank statement (CSV):</span><input type="file" id="bank" accept=".csv,.txt,.xls,.tsv" style="max-width:260px" aria-label="Bank statement"></div>${ui.bank ? `<div class="row" style="margin-top:10px"><button class="btn btn-ok btn-sm" id="bankok" ${shown.some(s => ui.bank[s.id]?.[0] === 'ok') ? '' : 'disabled'}>Approve the ${shown.filter(s => ui.bank[s.id]?.[0] === 'ok').length} found</button><span class="small muted">The file stays on this computer.</span></div>` : ''}` : ''}
+    ${tab === 'unpaid' && shown.length ? '<p class="muted small">These players have not finished, or you did not approve their payment. If someone paid you in cash, approve them here.</p>' : ''}
+    ${shown.length ? shown.map(s => `<div class="su-row"><span class="avatar" data-pic="${esc(s.id)}-p">${esc(initials(s.name))}</span>
+      <div class="grow"><b>${esc(s.name)}</b><div class="muted small">${esc([s.role, ...Object.values(s.extra || {}).filter(v => v && v !== 'None'), s.city, s.age ? s.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div><div class="small">Mobile: ${esc(s.phone)}</div>
+        ${s.utr ? `<div class="small">Payment ID: <b>${esc(s.utr)}</b> <span class="badge badge-${s.status === 'approved' ? 'sold' : s.status === 'rejected' ? 'unsold' : 'setup'}">${s.status === 'approved' ? 'Paid ' + money(s.fee) : s.status === 'rejected' ? 'Not approved' : 'Check ' + money(s.fee) + ' in your bank'}</span></div>` : ''}
+        ${s.status === 'rejected' ? `<div class="small c-no">${esc(s.note)}</div>` : ''}${s.status === 'submitted' && ui.bank?.[s.id] ? `<div class="small"><span class="badge badge-${ui.bank[s.id][0] === 'ok' ? 'sold' : ui.bank[s.id][0] ? 'unsold' : 'finished'}">${esc(ui.bank[s.id][1])}</span></div>` : ''}</div>
+      ${s.proof ? `<button class="proof" data-proof="${esc(s.proof)}" data-pic="${esc(s.proof)}" aria-label="Open the payment screenshot of ${esc(s.name)}">Screenshot</button>` : ''}
+      <div class="actions">${s.status !== 'approved' ? `<button class="btn btn-sm ${s.status === 'submitted' ? 'btn-ok' : 'btn-ghost'}" data-ok="${s.id}">Approve</button>` : ''}
+        ${s.status === 'submitted' ? `<details class="reject"><summary class="btn btn-sm btn-ghost">${s.fee ? 'Not received' : 'Not approved'}</summary><form data-no="${s.id}"><label class="small" for="n${s.id}">Reason the player will see</label><input type="text" id="n${s.id}" name="note" maxlength="200" list="reasons" required value="${s.fee ? 'We could not find this payment.' : 'Some details are not correct.'}"><button class="btn btn-sm">${s.fee ? 'Mark as not received' : 'Do not approve'}</button></form></details>` : ''}
+        ${wa(s) ? `<a class="btn btn-sm ${s.status === 'rejected' ? 'btn-wa' : 'btn-ghost'}" href="${esc(wa(s))}" target="_blank" rel="noopener">Tell on WhatsApp</a>` : ''}<button class="btn btn-sm btn-ghost" data-rm="${s.id}">Delete</button></div></div>`).join('') : '<p class="muted">Nobody here yet.</p>'}
+    <datalist id="reasons"><option>We could not find this payment.</option><option>The amount is not correct.</option><option>The Payment ID and screenshot do not match.</option><option>The screenshot is not clear.</option></datalist></div>` : ''}`);
+
+  const act = (b, fn) => b && (b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } again(); });
+  // The status we saw goes along, so two windows cannot overwrite each other's decision.
+  const decide = (s, status, note = '') => me('decide', { token: s.id, from: s.status, status, note });
+  const approve = async s => bringIn(t, await decide(s, 'approved'));
+  const get = id => list.find(s => s.id === id);
+  $('#out').onclick = () => { logOut(); again(); };
+  if ($('#sf')) $('#sf').onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.target), v = { fee: Math.round(+fd.get('fee')) || 0, upi: fd.get('upi').trim(), name: t.name, sport: t.sport, venue: t.venue || '', date: t.date || '' }, b = e.target.querySelector('button');
+    const bad = m => { $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(m)}</div>`; };
+    if (v.fee && !/^[a-zA-Z0-9._-]{2,}@[a-zA-Z][a-zA-Z0-9.-]+$/.test(v.upi)) return bad(v.upi ? 'This UPI ID does not look right. It should look like name@bank.' : 'Enter the UPI ID that should receive the fee.');
+    b.disabled = true;
+    try {
+      if (a) await me('save', { auction: a.id, v });
+      else { t.cloud = await me('save', { v }); save(); toast('Link created. Share it with your players.'); }
+      ui.suEdit = false; again();
+    } catch (ex) { b.disabled = false; bad(ex.message); }
+  };
+  $$('[data-link]').forEach(b => b.onclick = () => { t.cloud = b.dataset.link; save(); again(); });
+  if (!a) return;
+  if ($('#sc')) $('#sc').onclick = () => { ui.suEdit = false; again(); };
+  if ($('#se')) $('#se').onclick = () => { ui.suEdit = true; again(); };
+  if ($('#cp1')) $('#cp1').onclick = () => copyText(joinUrl(a.id)).then(() => toast('Link copied.'));
+  act($('#tog'), () => me('save', { auction: a.id, v: { open: !a.open, name: t.name, venue: t.venue || '', date: t.date || '' } }));
+  $('#rf').onclick = again;
+  $$('[data-su]').forEach(x => { x.onclick = () => { ui.su = x.dataset.su; again(); }; x.onkeydown = e => { if (e.key === 'Enter') x.onclick(); }; });
+  act($('#bring'), async () => { for (const s of missing) await bringIn(t, s); toast('Players added.'); });
+  $$('[data-ok]').forEach(b => act(b, async () => { const s = get(b.dataset.ok); if (s.status !== 'submitted' && !confirm(`Approve ${s.name} without a checked payment?`)) return; await approve(s); toast(s.name + ' is on the player list.'); }));
+  $$('[data-no]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const s = get(f.dataset.no); f.querySelector('button').disabled = true;
+    try { await decide(s, 'rejected', new FormData(f).get('note')); ui.su = 'unpaid'; toast(`${s.name} can see this on their page. Use “Tell on WhatsApp” to tell them now.`); } catch (ex) { toast(ex.message, true); }
+    again();
+  });
+  $$('[data-rm]').forEach(b => act(b, async () => {
+    const s = get(b.dataset.rm); if (!confirm(`Delete the sign-up of ${s.name}, with their photo and screenshot? This cannot be undone. A player already added to the auction stays there.`)) return;
+    await me('remove', { token: s.id });
+  }));
+  $$('[data-proof]').forEach(b => b.onclick = async () => {
+    const w = window.open('', '_blank'); // opened now, or the browser blocks it as a pop-up
+    try { const p = await privatePic(b.dataset.proof); if (w) w.location = p.url; } catch (e) { w?.close(); toast(e.message, true); }
+  });
+  if ($('#bank')) $('#bank').onchange = async e => { try { ui.bank = matchStatement(await readStatement(e.target.files[0]), by(['submitted'])); } catch (ex) { ui.bank = null; toast(ex.message, true); } again(); };
+  act($('#bankok'), async () => { let n = 0; for (const s of shown.filter(x => ui.bank[x.id]?.[0] === 'ok')) { await approve(s); n++; } toast(n + ' player(s) approved.'); });
+  $$('#su [data-pic]').forEach(async el => { try { const p = await privatePic(el.dataset.pic); el.innerHTML = `<img src="${p.url}" alt="">`; } catch { /* keep the initials */ } });
+  // New sign-ups appear by themselves, unless the organiser is in the middle of something.
+  const h = setTimeout(async function look() {
+    if (location.hash !== here || !$('#su') || $('#rf') !== rf) return;
+    if (!document.hidden && !$('#su details[open]') && !$('#sf') && !$('#su').contains(document.activeElement)) return again();
+    setTimeout(look, 60000);
+  }, 60000), rf = $('#rf');
+}
+
+/* ---------------- QR code ---------------- */
+/* Small QR code generator (text up to about 330 characters, medium error correction).
+   qrSvg(text) returns an <svg> string. Used for the UPI payment code. */
+function qrMatrix(text) {
+  const data = [...new TextEncoder().encode(text)];
+  // per version: [error-correction bytes per block, then pairs of block count and data bytes]
+  const V = [, [10,1,16], [16,1,28], [26,1,44], [18,2,32], [24,2,43], [16,4,27], [18,4,31], [22,2,38,2,39], [22,3,36,2,37], [26,4,43,1,44], [30,1,50,4,51], [22,6,36,2,37], [22,8,37,1,38]];
+  const cap = v => v[1] * v[2] + (v[3] || 0) * (v[4] || 0);
+  let ver = 1;
+  while (ver < V.length && cap(V[ver]) < data.length + (ver < 10 ? 2 : 3)) ver++;
+  if (ver === V.length) throw new Error('Text is too long for a QR code');
+  const spec = V[ver], total = cap(spec), size = 17 + ver * 4;
+
+  // data bits: byte mode, length, data, padding
+  const bits = [], put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  put(4, 4); put(data.length, ver < 10 ? 8 : 16); data.forEach(b => put(b, 8));
+  for (let i = 0; i < 4 && bits.length < total * 8; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const bytes = [];
+  for (let i = 0; i < bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (let pad = 0xEC; bytes.length < total; pad ^= 0xFD) bytes.push(pad);
+
+  // Reed-Solomon error correction
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a <<= 1; if (a & 256) a ^= 0x11D; } return r; };
+  let gen = [1];
+  for (let i = 0, root = 1; i < spec[0]; i++, root = mul(root, 2)) {
+    const next = [...gen, 0];
+    gen.forEach((g, j) => { next[j + 1] ^= mul(g, root); });
+    gen = next;
+  }
+  const blocks = [];
+  let at = 0;
+  for (let g = 1; g < spec.length; g += 2) for (let b = 0; b < spec[g]; b++) {
+    const d = bytes.slice(at, at += spec[g + 1]), rem = [...d, ...Array(spec[0]).fill(0)];
+    for (let i = 0; i < d.length; i++) { const f = rem[i]; if (f) gen.forEach((x, j) => { rem[i + j] ^= mul(x, f); }); }
+    blocks.push([d, rem.slice(d.length)]);
+  }
+  const out = [];
+  for (const part of [0, 1]) for (let i = 0; i < 60; i++) blocks.forEach(b => { if (i < b[part].length) out.push(b[part][i]); });
+
+  // fixed patterns
+  const m = Array.from({ length: size }, () => Array(size).fill(0)), fixed = m.map(r => r.slice());
+  const set = (r, c, v) => { if (r >= 0 && c >= 0 && r < size && c < size) { m[r][c] = v ? 1 : 0; fixed[r][c] = 1; } };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [r0, c0] of [[3, 3], [3, size - 4], [size - 4, 3]])
+    for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) { const d = Math.max(Math.abs(r), Math.abs(c)); set(r0 + r, c0 + c, d !== 2 && d !== 4); }
+  const al = ver === 1 ? [] : ver < 7 ? [6, 10 + ver * 4] : [6, 8 + ver * 2, 10 + ver * 4], end = al.length - 1;
+  al.forEach((r0, i) => al.forEach((c0, j) => {
+    if ((i === 0 && (j === 0 || j === end)) || (i === end && j === 0)) return;
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(r0 + r, c0 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  }));
+  if (ver >= 7) {
+    let x = ver; for (let i = 0; i < 12; i++) x = (x << 1) ^ ((x >> 11) * 0x1F25);
+    const info = ver << 12 | x;
+    for (let i = 0; i < 18; i++) { const b = info >> i & 1, r = Math.floor(i / 3), c = size - 11 + i % 3; set(r, c, b); set(c, r, b); }
+  }
+  const format = mask => {
+    let x = mask; for (let i = 0; i < 10; i++) x = (x << 1) ^ ((x >> 9) * 0x537); // level M is 00
+    const f = (mask << 10 | x) ^ 0x5412, b = i => f >> i & 1;
+    for (let i = 0; i < 6; i++) set(i, 8, b(i));
+    set(7, 8, b(6)); set(8, 8, b(7)); set(8, 7, b(8));
+    for (let i = 9; i < 15; i++) set(8, 14 - i, b(i));
+    for (let i = 0; i < 8; i++) set(8, size - 1 - i, b(i));
+    for (let i = 8; i < 15; i++) set(size - 15 + i, 8, b(i));
+    set(size - 8, 8, 1);
+  };
+  format(0);
+
+  // data, zig-zag from the bottom right
+  let n = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+      const c = right - j, r = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+      if (!fixed[r][c] && n < out.length * 8) { m[r][c] = out[n >> 3] >> (7 - (n & 7)) & 1; n++; }
+    }
+  }
+
+  // pick the mask that is easiest to scan
+  const masks = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2,
+    (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+  const flip = k => m.forEach((row, r) => row.forEach((_, c) => { if (!fixed[r][c] && masks[k](r, c) === 0) row[c] ^= 1; }));
+  const score = () => {
+    let s = 0, dark = 0;
+    for (const g of [m, m[0].map((_, c) => m.map(row => row[c]))]) for (const row of g) {
+      const str = row.join('');
+      for (const run of str.match(/0+|1+/g)) if (run.length >= 5) s += run.length - 2;
+      s += 40 * (str.match(/(?=00001011101|10111010000)/g) || []).length;
+    }
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) { dark += m[r][c]; if (r && c && m[r][c] === m[r - 1][c] && m[r][c] === m[r][c - 1] && m[r][c] === m[r - 1][c - 1]) s += 3; }
+    return s + 10 * Math.floor(Math.abs(dark * 20 / (size * size) - 10));
+  };
+  let best = 0, low = Infinity;
+  for (let k = 0; k < 8; k++) { flip(k); format(k); const s = score(); if (s < low) { low = s; best = k; } flip(k); }
+  flip(best); format(best);
+  return m;
+}
+
+function qrSvg(text) {
+  const m = qrMatrix(text), n = m.length + 8;
+  let d = '';
+  m.forEach((row, r) => row.forEach((v, c) => { if (v) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Payment QR code"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path d="${d}"/></svg>`;
+}
+
 /* ---------------- router & layout ---------------- */
 const go = h => { location.hash = h; };
 let ui = {}; // per-page UI state (editing ids, filters)
 window.addEventListener('hashchange', () => { ui = {}; route(); scrollTo(0, 0); });
 function route() {
+  document.title = PAGE_TITLE;
   onExternalChange = () => {};
   document.body.className = '';
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [a, id, tab] = parts;
   const app = $('#app'); app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); clearTimeout(app._h); app._h = setTimeout(() => app.classList.remove('enter'), 900);
   if (a === 'screen') { const t = T(id); if (!t) return render('<main class="wrap"><p>Auction not found.</p></main>'); return tab === 'overlay' ? pageOverlay(t) : pageProjector(t); }
+  if (a === 'join') return pageJoin(id, tab);
   if (a === 'new') return pageForm(null);
   if (a === 't') {
     const t = T(id); if (!t) return go('#/');
-    return ({ overview: pageOverview, settings: pageForm, teams: pageTeams, players: pagePlayers, control: pageControl, results: pageResults }[tab] || pageOverview)(t);
+    return ({ overview: pageOverview, settings: pageForm, teams: pageTeams, players: pagePlayers, control: pageControl, results: pageResults, ...(cloudOn() ? { signups: pageSignups } : {}) }[tab] || pageOverview)(t);
   }
   pageDashboard();
 }
 function render(html) { $('#app').innerHTML = html; }
 function shell(body, t = null, tab = '') {
-  const tabs = [['overview', 'Overview'], ['settings', 'Settings'], ['teams', 'Teams'], ['players', 'Players'], ['control', 'Control Room'], ['results', 'Results']];
+  const tabs = [['overview', 'Overview'], ['settings', 'Settings'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() ? [['signups', 'Sign-ups']] : []), ['control', 'Control Room'], ['results', 'Results']];
   return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt=""><span>${APP_NAME}</span></a>
     <nav><a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
   ${t ? `<div class="t-head"><div class="wrap"><div class="t-title">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
@@ -695,6 +1114,7 @@ function pagePlayers(t) {
 /* ---------------- player sign-up (Google Form) ---------------- */
 function signupMessage(t) { return `🏏 Player registration is open for *${t.name}*!\n\nFill in your name, photo and playing details here:\n${t.formUrl}\n\nSee you at the auction 🔥`; }
 function signupCard(t, sp) {
+  if (cloudOn()) return `<div class="card"><h2>Player sign-up link</h2><p class="muted">Share one link. Players add their own details and photo, and pay the fee.</p><a class="btn" href="#/t/${t.id}/signups">Open Sign-ups</a></div>`;
   const editing = !t.formUrl || ui.formEdit, q = s => `<span class="q">${esc(s)}</span>`;
   const fieldQs = Object.values(sp.fields).map(f => `<li>${q(f.label)}: Multiple choice with ${esc(f.options.join(', '))}</li>`).join('');
   return `<div class="card signup"><div class="row between"><h2 style="margin:0">📨 Player sign-up link</h2>${t.formUrl ? `<button class="btn btn-sm btn-ghost" id="formEdit">${editing ? 'Cancel' : 'Change'}</button>` : ''}</div>
@@ -969,7 +1389,7 @@ function pageOverlay(t) {
 }
 
 pixels();
-if (!/^#\/screen\//.test(location.hash)) intro();
+if (!/^#\/(screen|join)\//.test(location.hash)) intro();
 route();
 </script>
 </body>
