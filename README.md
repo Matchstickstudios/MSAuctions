@@ -22,3 +22,29 @@ Data is stored only in the browser you use. Use **Backup data** on the My Auctio
 ## PHP version
 
 Before putting it online, set your own database details in `auction-platform/config.php`. Do not commit real passwords.
+
+## Player sign-up on GitHub Pages (free, with Appwrite Cloud)
+
+The standalone app can take player registrations: one link per auction, details and photo, a UPI QR code for the fee,
+Payment ID and screenshot, and approval in the **Sign-ups** tab. The data is stored in your own Appwrite project.
+
+1. Create a project at cloud.appwrite.io.
+2. **Functions > Create function > Manual**: runtime **Node.js 22**, entrypoint `index.js`, no build command.
+   Upload a `.tar.gz` of the two files in `auction-platform-html/appwrite-function/`:
+
+   ```bash
+   tar -czf appwrite-upload.tar.gz -C auction-platform-html/appwrite-function index.js package.json
+   ```
+
+3. In the function's **Settings**: set **Execute access** to **Any**, and under **Scopes** turn on read and write for
+   databases, tables, columns, indexes, rows, buckets and files. The function checks every request itself; the tables and pictures stay private.
+4. **Auth > Users > Create user**: your email and a strong password. Open the user and add the label `organiser`.
+   Only users with this label can see sign-ups.
+5. Add a **Web** platform with the hostname of your site, for example `matchstickstudios.github.io` (needed for the organiser login).
+6. Copy the function's web address from its **Domains** tab into `CLOUD` near the top of the script in `MatchstickAuctions.html`.
+   It is meant to be public. Never put an API key or password in that file.
+7. Publish the file, open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
+   The first login makes the tables and the picture storage.
+
+Approve players on the computer that will run the auction, because the player list is saved in that browser.
+Free projects pause after a week without use: open the Appwrite console to start one again.

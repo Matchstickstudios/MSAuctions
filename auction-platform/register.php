@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 if (current_user()) redirect('dashboard.php');
+if (!signup_open()) { flash('err', 'New organiser accounts are closed on this site.'); redirect('login.php'); }
 
 $err = '';
 $in = ['name' => '', 'email' => '', 'phone' => ''];

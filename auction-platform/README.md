@@ -14,7 +14,8 @@ from a control room. Projector screen, OBS overlay and team-owner phone bidding 
    (`''` if the site is at the domain root, or `'/auction'` for a subfolder).
 3. Open `https://yourdomain/install.php` once. It creates the tables.
 4. **Delete `install.php`** from the server.
-5. Open the site, create an organiser account, and click **Create new auction**.
+5. Open the site straight away and create your organiser account. Sign-up closes after the first account
+   (set `OPEN_SIGNUP` to `true` in `config.php` to let others create one). Then click **Create new auction**.
 
 Make sure the `uploads/` folder is writable (permission 755).
 

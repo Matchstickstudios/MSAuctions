@@ -12,3 +12,7 @@ auction-platform/uploads/*
 .DS_Store
 Thumbs.db
 *.log
+
+# Package for the web host
+upload-to-hosting.zip
+appwrite-upload.tar.gz

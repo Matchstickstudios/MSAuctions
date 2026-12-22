@@ -10,6 +10,9 @@ define('DB_PASS', '');
 // Leave '' if the site is at the domain root, or e.g. '/auction' if it lives in a subfolder.
 define('BASE_URL', '');
 
+// The first person to sign up becomes the organiser. After that, new organiser accounts are closed unless this is true.
+define('OPEN_SIGNUP', false);
+
 define('UPLOAD_DIR', __DIR__ . '/uploads');
 define('MAX_UPLOAD_BYTES', 3 * 1024 * 1024);
 // Razorpay keys (Dashboard > Account & Settings > API Keys). With keys, registration payments are checked

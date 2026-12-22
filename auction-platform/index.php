@@ -8,7 +8,7 @@ page_header('Live player auctions for your tournament');
   <h1>Run your player auction <em>live</em></h1>
   <p>No Excel, no disputes. Add teams and players, then run the auction from one control room. Budgets are checked on every bid, the big screen updates instantly, and team owners can bid from their phones.</p>
   <div class="row">
-    <a class="btn btn-lg" href="<?= e(url('register.php')) ?>">Create your auction</a>
+    <a class="btn btn-lg" href="<?= e(url(signup_open() ? 'register.php' : 'login.php')) ?>">Create your auction</a>
     <a class="btn btn-lg btn-ghost" href="<?= e(url('login.php')) ?>">Log in</a>
   </div>
   </div>

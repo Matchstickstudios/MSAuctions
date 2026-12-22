@@ -30,7 +30,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
       <a class="btn btn-ghost btn-sm" href="<?= e(url('logout.php')) ?>">Log out</a>
     <?php else: ?>
       <a class="btn btn-ghost btn-sm" href="<?= e(url('login.php')) ?>">Log in</a>
-      <a class="btn btn-sm" href="<?= e(url('register.php')) ?>">Create account</a>
+      <?php if (signup_open()): ?><a class="btn btn-sm" href="<?= e(url('register.php')) ?>">Create account</a><?php endif; ?>
     <?php endif; ?>
   </nav>
 </header>

@@ -36,6 +36,6 @@ page_header('Log in');
     <div class="field"><label>Password</label><input type="password" name="password" required></div>
     <button class="btn" style="width:100%">Log in</button>
   </form>
-  <p class="muted small">New organiser? <a href="<?= e(url('register.php')) ?>">Create a free account</a></p>
+  <?php if (signup_open()): ?><p class="muted small">New organiser? <a href="<?= e(url('register.php')) ?>">Create a free account</a></p><?php endif; ?>
 </div>
 <?php page_footer();

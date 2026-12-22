@@ -60,6 +60,12 @@ function require_login(): array {
     return $u;
 }
 
+/** New organiser accounts: allowed for the first one, then only when config.php says so. */
+function signup_open(): bool {
+    try { return (defined('OPEN_SIGNUP') && OPEN_SIGNUP) || !db()->query('SELECT 1 FROM users LIMIT 1')->fetchColumn(); }
+    catch (PDOException $ex) { return true; } // not installed yet
+}
+
 /** Load a tournament owned by the logged-in organiser, or stop with 404. */
 function own_tournament($id): array {
     $u = require_login();
