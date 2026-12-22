@@ -1,0 +1,40 @@
+<?php
+/** Player form fields shared by the organiser's player form and the public registration form. */
+
+function player_extra_from_post(array $sport): array {
+    $extra = [];
+    foreach ($sport['fields'] as $key => $f) {
+        $v = trim((string)($_POST['x_' . $key] ?? ''));
+        if ($v !== '' && in_array($v, $f['options'], true)) $extra[$key] = $v;
+    }
+    return $extra;
+}
+
+function render_player_fields(array $sport, array $p): void {
+    $extra = json_decode($p['extra'] ?? '', true) ?: [];
+    ?>
+    <div class="field"><label>Role</label>
+      <select name="role"><option value="">Select role</option>
+        <?php foreach ($sport['roles'] as $r): ?><option <?= ($p['role'] ?? '') === $r ? 'selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?>
+      </select></div>
+    <?php foreach ($sport['fields'] as $key => $f): ?>
+      <div class="field"><label><?= e($f['label']) ?></label>
+        <select name="x_<?= e($key) ?>"><option value="">-</option>
+          <?php foreach ($f['options'] as $o): ?><option <?= ($extra[$key] ?? '') === $o ? 'selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
+        </select></div>
+    <?php endforeach; ?>
+    <div class="field"><label>Age</label><input type="number" name="age" min="5" max="99" value="<?= e($p['age'] ?? '') ?>"></div>
+    <div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="<?= e($p['city'] ?? '') ?>"></div>
+    <div class="field"><label>Mobile</label><input type="tel" name="phone" maxlength="20" value="<?= e($p['phone'] ?? '') ?>"></div>
+<?php }
+
+/** Role must be one of the sport's roles (or empty). */
+function clean_role(array $sport, $role): ?string {
+    $role = trim((string)$role);
+    return in_array($role, $sport['roles'], true) ? $role : null;
+}
+
+function clean_age($age): ?int {
+    $a = (int)$age;
+    return ($a >= 5 && $a <= 99) ? $a : null;
+}

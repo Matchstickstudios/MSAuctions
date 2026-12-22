@@ -1,0 +1,178 @@
+<?php
+require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/player_fields.php';
+$t = own_tournament($_GET['t'] ?? 0);
+$id = (int)$t['id'];
+$pdo = db();
+$sport = sport($t['sport']);
+
+function load_player(PDO $pdo, int $tid, $pid): ?array {
+    $st = $pdo->prepare('SELECT * FROM players WHERE id = ? AND tournament_id = ?');
+    $st->execute([(int)$pid, $tid]);
+    return $st->fetch() ?: null;
+}
+function load_categories(PDO $pdo, int $tid): array {
+    $st = $pdo->prepare('SELECT * FROM categories WHERE tournament_id = ? ORDER BY sort_order, id');
+    $st->execute([$tid]);
+    $out = [];
+    foreach ($st->fetchAll() as $c) $out[(int)$c['id']] = $c;
+    return $out;
+}
+$cats = load_categories($pdo, $id);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $do = $_POST['do'] ?? '';
+    $back = "players.php?t=$id" . (!empty($_POST['back_status']) ? '&status=' . urlencode($_POST['back_status']) : '');
+    try {
+        if ($do === 'save') {
+            $p = !empty($_POST['id']) ? load_player($pdo, $id, $_POST['id']) : null;
+            $name = trim($_POST['name'] ?? '');
+            if ($name === '' || mb_strlen($name) > 120) throw new RuntimeException('Please enter the player name.');
+            $catId = isset($cats[(int)($_POST['category_id'] ?? 0)]) ? (int)$_POST['category_id'] : null;
+            $base = parse_amount($_POST['base_price'] ?? '');
+            if ($base <= 0) $base = (int)($catId && $cats[$catId]['base_price'] ? $cats[$catId]['base_price'] : $t['base_price']);
+            $photo = upload_image('photo', 'players');
+            $vals = [$catId, $name, clean_role($sport, $_POST['role'] ?? ''), json_encode(player_extra_from_post($sport)), clean_age($_POST['age'] ?? ''),
+                trim($_POST['city'] ?? '') ?: null, trim($_POST['phone'] ?? '') ?: null, $base, (int)($_POST['order_no'] ?? 0)];
+            if ($p) {
+                if ($photo) delete_upload($p['photo']);
+                $pdo->prepare('UPDATE players SET category_id=?, name=?, role=?, extra=?, age=?, city=?, phone=?, base_price=?, order_no=?, photo=? WHERE id=?')
+                    ->execute(array_merge($vals, [$photo ?: $p['photo'], $p['id']]));
+                flash('ok', 'Player updated.');
+            } else {
+                $pdo->prepare('INSERT INTO players (category_id, name, role, extra, age, city, phone, base_price, order_no, photo, tournament_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+                    ->execute(array_merge($vals, [$photo, $id]));
+                flash('ok', "$name added to the pool.");
+            }
+        } elseif ($do === 'approve') {
+            $ids = array_map('intval', (array)($_POST['ids'] ?? []));
+            if ($ids) {
+                $in = implode(',', array_fill(0, count($ids), '?'));
+                $n = $pdo->prepare("UPDATE players SET status = 'available' WHERE tournament_id = ? AND status = 'pending' AND id IN ($in)");
+                $n->execute(array_merge([$id], $ids));
+                flash('ok', $n->rowCount() . ' player(s) approved into the auction pool.');
+            }
+        } elseif ($do === 'delete' && ($p = load_player($pdo, $id, $_POST['id'] ?? 0))) {
+            if ($p['status'] === 'sold' || (int)$t['current_player_id'] === (int)$p['id']) throw new RuntimeException('Sold players or the player on stage cannot be deleted. Undo the sale in the Control Room first.');
+            delete_upload($p['photo']);
+            $pdo->prepare('DELETE FROM players WHERE id = ?')->execute([$p['id']]);
+            flash('ok', 'Player deleted.');
+        } elseif ($do === 'cat_save') {
+            $name = trim($_POST['cat_name'] ?? '');
+            if ($name === '' || mb_strlen($name) > 60) throw new RuntimeException('Please enter a category name.');
+            $base = parse_amount($_POST['cat_base'] ?? '') ?: null;
+            $pdo->prepare('INSERT INTO categories (tournament_id, name, base_price, sort_order) VALUES (?,?,?,?)')->execute([$id, $name, $base, count($cats) + 1]);
+            flash('ok', "Category \"$name\" added.");
+        } elseif ($do === 'cat_delete' && isset($cats[(int)($_POST['cat_id'] ?? 0)])) {
+            $pdo->prepare('DELETE FROM categories WHERE id = ?')->execute([(int)$_POST['cat_id']]);
+            flash('ok', 'Category removed. Its players are now uncategorised.');
+        }
+        $pdo->prepare('UPDATE tournaments SET state_version = state_version + 1 WHERE id = ?')->execute([$id]);
+    } catch (RuntimeException $ex) {
+        flash('err', $ex->getMessage());
+    }
+    redirect($back);
+}
+
+// ---- list ----
+$status = $_GET['status'] ?? '';
+$q = trim($_GET['q'] ?? '');
+$catFilter = (int)($_GET['cat'] ?? 0);
+$where = 'p.tournament_id = ?';
+$args = [$id];
+if (in_array($status, ['pending', 'available', 'sold', 'unsold'], true)) { $where .= ' AND p.status = ?'; $args[] = $status; }
+else $where .= " AND p.status <> 'pending'";
+if ($catFilter) { $where .= ' AND p.category_id = ?'; $args[] = $catFilter; }
+if ($q !== '') { $where .= ' AND (p.name LIKE ? OR p.city LIKE ? OR p.phone LIKE ?)'; $like = '%' . $q . '%'; array_push($args, $like, $like, $like); }
+$st = $pdo->prepare("SELECT p.*, tm.short_name AS team FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.order_no = 0), p.order_no, p.id");
+$st->execute($args);
+$players = $st->fetchAll();
+
+$cnt = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? GROUP BY status');
+$cnt->execute([$id]);
+$counts = array_column($cnt->fetchAll(), 'n', 'status');
+
+$edit = isset($_GET['edit']) ? load_player($pdo, $id, $_GET['edit']) : null;
+
+page_header('Players', $t, 'players');
+?>
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start">
+<div>
+  <div class="card">
+    <div class="row between">
+      <div class="tabs" style="margin:0">
+        <?php foreach (['' => 'All', 'available' => 'Available', 'sold' => 'Sold', 'unsold' => 'Unsold', 'pending' => 'Waiting approval'] as $k => $label):
+          $n = $k === '' ? array_sum($counts) - ($counts['pending'] ?? 0) : ($counts[$k] ?? 0); ?>
+          <a class="<?= $status === $k ? 'active' : '' ?>" href="?t=<?= $id ?>&status=<?= e($k) ?>"><?= e($label) ?> (<?= (int)$n ?>)</a>
+        <?php endforeach; ?>
+      </div>
+      <a class="btn btn-sm btn-ghost" href="<?= e(url("players_import.php?t=$id")) ?>">📥 Import from Excel</a>
+    </div>
+    <form class="row" style="margin:14px 0" method="get">
+      <input type="hidden" name="t" value="<?= $id ?>"><input type="hidden" name="status" value="<?= e($status) ?>">
+      <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search name, city, phone" style="max-width:260px">
+      <select name="cat" style="max-width:200px"><option value="0">All categories</option>
+        <?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $catFilter === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select>
+      <button class="btn btn-sm btn-ghost">Filter</button>
+    </form>
+
+    <?php if (!$players): ?><p class="muted">No players here yet.</p><?php else: ?>
+    <form method="post" id="bulk"><?= csrf_field() ?><input type="hidden" name="do" value="approve"><input type="hidden" name="back_status" value="<?= e($status) ?>"></form>
+    <?php if ($status === 'pending'): ?><div class="row" style="margin-bottom:10px"><button form="bulk" class="btn btn-sm btn-ok">Approve selected</button><label class="check small"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"> Select all</label></div><?php endif; ?>
+    <div class="table-wrap"><table>
+      <tr><?php if ($status === 'pending'): ?><th></th><?php endif; ?><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
+      <?php foreach ($players as $p): $extra = array_diff(json_decode($p['extra'] ?? '', true) ?: [], ['None']); ?>
+        <tr>
+          <?php if ($status === 'pending'): ?><td><input class="pick" type="checkbox" name="ids[]" value="<?= (int)$p['id'] ?>" form="bulk"></td><?php endif; ?>
+          <td class="muted"><?= $p['order_no'] ?: '' ?></td>
+          <td><div class="row" style="flex-wrap:nowrap">
+            <?php if ($p['photo']): ?><img class="avatar" src="<?= e(url($p['photo'])) ?>" alt=""><?php else: ?><span class="avatar"><?= e(initials($p['name'])) ?></span><?php endif; ?>
+            <div><b><?= e($p['name']) ?></b><div class="muted small"><?= e(implode(' · ', array_filter([$p['role'], ...array_values($extra), $p['city'], $p['age'] ? $p['age'] . ' yrs' : null]))) ?></div>
+              <?php if ($p['payment_ref']): ?><div class="small">Payment ref: <b><?= e($p['payment_ref']) ?></b></div><?php endif; ?></div></div></td>
+          <td><?= e($cats[(int)$p['category_id']]['name'] ?? '-') ?></td>
+          <td><?= money($p['base_price']) ?></td>
+          <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
+          <td><div class="actions">
+            <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&status=<?= e($status) ?>&edit=<?= (int)$p['id'] ?>">Edit</a>
+            <?php if ($p['status'] !== 'sold'): ?><form method="post" class="inline" data-confirm="Delete <?= e($p['name']) ?>?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete</button></form><?php endif; ?>
+          </div></td>
+        </tr>
+      <?php endforeach; ?>
+    </table></div>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div>
+  <form method="post" enctype="multipart/form-data" class="card">
+    <?= csrf_field() ?><input type="hidden" name="do" value="save"><input type="hidden" name="back_status" value="<?= e($status) ?>">
+    <?php if ($edit): ?><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><?php endif; ?>
+    <h2><?= $edit ? 'Edit player' : 'Add player' ?></h2>
+    <div class="field"><label>Name *</label><input type="text" name="name" value="<?= e($edit['name'] ?? '') ?>" required maxlength="120"></div>
+    <div class="field"><label>Category</label><select name="category_id"><option value="">None</option>
+      <?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)($edit['category_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
+    <?php render_player_fields($sport, $edit ?? []); ?>
+    <div class="fields">
+      <div class="field"><label>Base price</label><input type="text" name="base_price" value="<?= e($edit['base_price'] ?? '') ?>" placeholder="Default"></div>
+      <div class="field"><label>Auction order</label><input type="number" name="order_no" value="<?= e($edit['order_no'] ?? '') ?>" min="0" placeholder="Any"></div>
+    </div>
+    <div class="field"><label>Photo</label><input type="file" name="photo" accept="image/*"><div class="hint">Tip: a transparent PNG cut-out looks best on the big screen.</div></div>
+    <div class="row"><button class="btn"><?= $edit ? 'Save player' : 'Add player' ?></button><?php if ($edit): ?><a class="btn btn-ghost" href="?t=<?= $id ?>&status=<?= e($status) ?>">Cancel</a><?php endif; ?></div>
+  </form>
+
+  <div class="card">
+    <h2>Categories</h2>
+    <p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
+    <?php foreach ($cats as $c): ?>
+      <div class="pool-item"><span class="grow"><b><?= e($c['name']) ?></b> <span class="muted small"><?= $c['base_price'] ? money($c['base_price']) : 'default base' ?></span></span>
+        <form method="post" class="inline" data-confirm="Remove this category?"><?= csrf_field() ?><input type="hidden" name="do" value="cat_delete"><input type="hidden" name="cat_id" value="<?= (int)$c['id'] ?>"><button class="btn btn-sm btn-ghost">✕</button></form></div>
+    <?php endforeach; ?>
+    <form method="post" class="row" style="margin-top:10px"><?= csrf_field() ?><input type="hidden" name="do" value="cat_save">
+      <input type="text" name="cat_name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required>
+      <input type="text" name="cat_base" placeholder="Base price" style="flex:1">
+      <button class="btn btn-sm">Add</button></form>
+  </div>
+</div>
+</div>
+<?php page_footer();

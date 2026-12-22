@@ -1,0 +1,8 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Block direct access to internal files
+<FilesMatch "^(config\.php|install\.sql|README\.md)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 ^.*/includes/.*$

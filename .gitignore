@@ -1,0 +1,14 @@
+# Local tool settings
+.claude/
+
+# Uploaded player photos and logos
+auction-platform/uploads/*
+!auction-platform/uploads/.htaccess
+
+# Auction backups and exports (contain player phone numbers)
+*backup*.json
+*.csv
+
+.DS_Store
+Thumbs.db
+*.log

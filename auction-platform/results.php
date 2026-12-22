@@ -1,0 +1,73 @@
+<?php
+require __DIR__ . '/includes/bootstrap.php';
+$t = own_tournament($_GET['t'] ?? 0);
+$id = (int)$t['id'];
+$pdo = db();
+$teams = team_stats($pdo, $t);
+
+$st = $pdo->prepare('SELECT p.*, c.name AS category FROM players p LEFT JOIN categories c ON c.id = p.category_id
+    WHERE p.tournament_id = ? AND p.status <> "pending" ORDER BY p.team_id IS NULL, p.team_id, p.sold_price DESC, p.name');
+$st->execute([$id]);
+$players = $st->fetchAll();
+
+$export = $_GET['export'] ?? '';
+if ($export === 'squads' || $export === 'players') {
+    $fname = preg_replace('/[^A-Za-z0-9]+/', '-', $t['name']) . '-' . $export . '.csv';
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $fname . '"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // so Excel reads ₹ and Indian names correctly
+    // Prevent spreadsheet formula injection from player-entered text.
+    $safe = fn($v) => is_string($v) && $v !== '' && strpbrk($v[0], '=+-@') !== false ? "'" . $v : $v;
+    if ($export === 'squads') {
+        fputcsv($out, ['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price']);
+        foreach ($players as $p) if ($p['status'] === 'sold')
+            fputcsv($out, array_map($safe, [$teams[(int)$p['team_id']]['name'] ?? '', $p['name'], $p['category'], $p['role'], $p['city'], $p['phone'], (int)$p['sold_price']]));
+        fputcsv($out, []);
+        fputcsv($out, ['Team', 'Players', 'Spent', 'Remaining purse']);
+        foreach ($teams as $tm) fputcsv($out, array_map($safe, [$tm['name'], $tm['cnt'], $tm['spent'], $tm['remaining']]));
+    } else {
+        fputcsv($out, ['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price']);
+        foreach ($players as $p)
+            fputcsv($out, array_map($safe, [$p['name'], $p['category'], $p['role'], $p['age'], $p['city'], $p['phone'], (int)$p['base_price'], $p['status'],
+                $teams[(int)$p['team_id']]['name'] ?? '', $p['sold_price']]));
+    }
+    exit;
+}
+
+$byTeam = [];
+$unsold = [];
+foreach ($players as $p) {
+    if ($p['status'] === 'sold') $byTeam[(int)$p['team_id']][] = $p;
+    elseif ($p['status'] === 'unsold') $unsold[] = $p;
+}
+page_header('Results', $t, 'results');
+?>
+<div class="row between" style="margin-bottom:16px">
+  <h2 style="margin:0">Squads</h2>
+  <div class="row">
+    <a class="btn btn-sm" href="?t=<?= $id ?>&export=squads">⬇ Download squads (Excel)</a>
+    <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&export=players">⬇ All players (Excel)</a>
+    <button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button>
+  </div>
+</div>
+<?php if (!$teams): ?><p class="muted">No teams yet.</p><?php endif; ?>
+<div class="grid g3">
+<?php foreach ($teams as $tm): ?>
+  <div class="card" style="border-top:4px solid <?= e($tm['color']) ?>">
+    <div class="row between"><h3 style="margin:0"><?= e($tm['name']) ?></h3><span class="chip"><?= $tm['cnt'] ?> players</span></div>
+    <p class="muted small">Spent <?= money($tm['spent']) ?> · Left <?= money($tm['remaining']) ?></p>
+    <?php foreach ($byTeam[(int)$tm['id']] ?? [] as $p): ?>
+      <div class="pool-item">
+        <?php if ($p['photo']): ?><img class="avatar" src="<?= e(url($p['photo'])) ?>" alt=""><?php else: ?><span class="avatar"><?= e(initials($p['name'])) ?></span><?php endif; ?>
+        <div class="grow"><b><?= e($p['name']) ?></b><div class="muted small"><?= e($p['role']) ?></div></div><b><?= money($p['sold_price']) ?></b></div>
+    <?php endforeach; ?>
+    <?php if (empty($byTeam[(int)$tm['id']])): ?><p class="muted small">No players yet.</p><?php endif; ?>
+  </div>
+<?php endforeach; ?>
+</div>
+<?php if ($unsold): ?>
+<div class="card" style="margin-top:16px"><h2>Unsold (<?= count($unsold) ?>)</h2>
+  <?php foreach ($unsold as $p): ?><span class="chip"><?= e($p['name']) ?></span><?php endforeach; ?></div>
+<?php endif;
+page_footer();

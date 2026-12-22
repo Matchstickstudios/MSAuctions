@@ -1,0 +1,27 @@
+<?php
+/**
+ * One-time installer: creates the database tables from install.sql.
+ * Visit /install.php once after editing config.php, then DELETE this file from the server.
+ */
+require __DIR__ . '/config.php';
+header('Content-Type: text/html; charset=utf-8');
+echo '<body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 20px">';
+echo '<h1>Installer</h1>';
+try {
+    $pdo = new PDO('mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';charset=utf8mb4', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '', DB_NAME) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    $pdo->exec('USE `' . str_replace('`', '', DB_NAME) . '`');
+    $exists = $pdo->query("SHOW TABLES LIKE 'tournaments'")->fetch();
+    if ($exists) {
+        echo '<p>✅ Tables already exist. Nothing to do.</p>';
+    } else {
+        $sql = file_get_contents(__DIR__ . '/install.sql');
+        foreach (array_filter(array_map('trim', explode(';', preg_replace('/^--.*$/m', '', $sql)))) as $stmt) $pdo->exec($stmt);
+        echo '<p>✅ Database tables created.</p>';
+    }
+    if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0755, true);
+    echo is_writable(UPLOAD_DIR) ? '<p>✅ uploads/ folder is writable.</p>' : '<p>⚠️ uploads/ folder is not writable. Set its permission to 755.</p>';
+    echo '<p><b>Now delete install.php from the server</b>, then <a href="index.php">open the site</a>.</p>';
+} catch (PDOException $ex) {
+    echo '<p>❌ Could not connect to MySQL: ' . htmlspecialchars($ex->getMessage()) . '</p><p>Check the database settings in config.php.</p>';
+}

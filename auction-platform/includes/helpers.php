@@ -1,0 +1,144 @@
+<?php
+function e($s): string { return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8'); }
+
+function url(string $path = ''): string { return BASE_URL . '/' . ltrim($path, '/'); }
+
+/** Absolute URL, used for links shared with teams / players. */
+function abs_url(string $path = ''): string {
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+}
+
+function redirect(string $path): void { header('Location: ' . url($path)); exit; }
+
+function json_out($data, int $code = 200): void {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// ---------- CSRF ----------
+function csrf_token(): string {
+    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf'];
+}
+function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">'; }
+function csrf_check(): void {
+    $sent = $_POST['csrf'] ?? ($_SERVER['HTTP_X_CSRF'] ?? '');
+    if (!is_string($sent) || !hash_equals(csrf_token(), $sent)) {
+        http_response_code(419);
+        exit('Session expired. Go back, refresh the page and try again.');
+    }
+}
+
+// ---------- Flash messages ----------
+function flash(string $type, string $msg): void { $_SESSION['flash'][] = [$type, $msg]; }
+function take_flash(): array { $f = $_SESSION['flash'] ?? []; unset($_SESSION['flash']); return $f; }
+
+// ---------- Auth ----------
+function current_user(): ?array {
+    static $u = false;
+    if ($u === false) {
+        $u = null;
+        if (!empty($_SESSION['uid'])) {
+            $st = db()->prepare('SELECT id, name, email, phone FROM users WHERE id = ?');
+            $st->execute([$_SESSION['uid']]);
+            $u = $st->fetch() ?: null;
+        }
+    }
+    return $u;
+}
+function require_login(): array {
+    $u = current_user();
+    if (!$u) { flash('err', 'Please log in first.'); redirect('login.php'); }
+    return $u;
+}
+
+/** Load a tournament owned by the logged-in organiser, or stop with 404. */
+function own_tournament($id): array {
+    $u = require_login();
+    $st = db()->prepare('SELECT * FROM tournaments WHERE id = ? AND user_id = ?');
+    $st->execute([(int)$id, $u['id']]);
+    $t = $st->fetch();
+    if (!$t) { http_response_code(404); exit('Tournament not found.'); }
+    return $t;
+}
+
+function tournament_by_key(string $key): ?array {
+    $st = db()->prepare('SELECT * FROM tournaments WHERE public_key = ?');
+    $st->execute([$key]);
+    return $st->fetch() ?: null;
+}
+
+// ---------- Formatting ----------
+/** Indian-style amount: ₹ 4.25 Cr, ₹ 50 L, ₹ 25,000 */
+function money($n): string {
+    $n = (int)$n;
+    if ($n >= 10000000) return '₹ ' . rtrim(rtrim(number_format($n / 10000000, 2), '0'), '.') . ' Cr';
+    if ($n >= 100000)   return '₹ ' . rtrim(rtrim(number_format($n / 100000, 2), '0'), '.') . ' L';
+    return '₹ ' . inr_digits($n);
+}
+function inr_digits(int $n): string {
+    $s = (string)$n;
+    if (strlen($s) <= 3) return $s;
+    $last3 = substr($s, -3);
+    $rest = substr($s, 0, -3);
+    $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
+    return $rest . ',' . $last3;
+}
+
+function gen_pin(): string { return str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); }
+function gen_key(): string { return substr(bin2hex(random_bytes(8)), 0, 16); }
+
+function initials(string $name): string {
+    $parts = preg_split('/\s+/', trim($name));
+    $s = '';
+    foreach ($parts as $p) { if ($p !== '') $s .= mb_strtoupper(mb_substr($p, 0, 1)); if (mb_strlen($s) >= 2) break; }
+    return $s ?: '?';
+}
+
+function img_url(?string $path): ?string { return $path ? url($path) : null; }
+
+// ---------- Uploads ----------
+/**
+ * Save an uploaded image from $_FILES[$field]. Returns the relative path (e.g. uploads/players/ab12.jpg),
+ * null if no file was sent. Throws RuntimeException with a user-friendly message on bad files.
+ */
+function upload_image(string $field, string $subdir): ?string {
+    if (empty($_FILES[$field]) || $_FILES[$field]['error'] === UPLOAD_ERR_NO_FILE) return null;
+    return save_image_file($_FILES[$field]['tmp_name'], $_FILES[$field]['error'], $_FILES[$field]['size'], $subdir, true);
+}
+
+function save_image_file(string $tmp, int $err, int $size, string $subdir, bool $isUpload): string {
+    if ($err !== UPLOAD_ERR_OK) throw new RuntimeException('Upload failed (code ' . $err . ').');
+    if ($size > MAX_UPLOAD_BYTES) throw new RuntimeException('Image is too large (max 3 MB).');
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$mime] ?? null;
+    if (!$ext) throw new RuntimeException('Only JPG, PNG, WEBP or GIF images are allowed.');
+    $dir = UPLOAD_DIR . '/' . $subdir;
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    $name = bin2hex(random_bytes(10)) . '.' . $ext;
+    $ok = $isUpload ? move_uploaded_file($tmp, "$dir/$name") : copy($tmp, "$dir/$name");
+    if (!$ok) throw new RuntimeException('Could not save the image.');
+    return 'uploads/' . $subdir . '/' . $name;
+}
+
+function delete_upload(?string $rel): void {
+    if ($rel && strpos($rel, 'uploads/') === 0 && strpos($rel, '..') === false) {
+        $f = __DIR__ . '/../' . $rel;
+        if (is_file($f)) @unlink($f);
+    }
+}
+
+/** Parse "50,00,000" / "50L" / "1.5Cr" / "25000" into an integer rupee amount. */
+function parse_amount($v): int {
+    $v = strtolower(trim(str_replace([',', '₹', ' '], '', (string)$v)));
+    if ($v === '') return 0;
+    if (preg_match('/^([\d.]+)(cr|crore)$/', $v, $m)) return (int)round((float)$m[1] * 10000000);
+    if (preg_match('/^([\d.]+)(l|lakh|lac|lakhs)$/', $v, $m)) return (int)round((float)$m[1] * 100000);
+    if (preg_match('/^([\d.]+)k$/', $v, $m)) return (int)round((float)$m[1] * 1000);
+    return (int)round((float)$v);
+}
