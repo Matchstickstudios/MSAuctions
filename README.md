@@ -12,6 +12,7 @@ There are two versions in this repo:
 ## Standalone app
 
 - Create auctions, teams, players and categories; import players from CSV or Google Form responses
+- Player stats (matches, runs, averages, strike rate, wickets) and a consent answer; a player who says No has their photo, age, city and stats kept off the big screen and overlay
 - Control room with bidding rules, SOLD / UNSOLD, undo and keyboard shortcuts
 - Projector screen and green-screen stream overlay, updated live in a second window
 - Results and CSV export

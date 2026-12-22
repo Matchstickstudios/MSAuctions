@@ -103,6 +103,8 @@ tr { transition:background .2s; } tr:hover td { background:rgba(240,234,224,.02)
 .stage-player.pop-in { animation:rise .6s var(--ease) both; } .stage-player.pop-in .stage-photo { animation:photoIn .7s var(--ease) both; }
 .stage-photo { width:150px; height:150px; border-radius:20px; object-fit:cover; background:linear-gradient(160deg,var(--panel2),var(--bg2)); border:2px solid rgba(255,95,31,.45); box-shadow:0 0 40px -10px rgba(255,95,31,.5); display:grid; place-items:center; font-family:var(--ff-display); font-size:3rem; font-weight:900; color:var(--muted2); flex:none; }
 .stage-name { font-family:var(--ff-display); font-size:2rem; font-weight:900; letter-spacing:-.02em; line-height:1.1; margin:6px 0; }
+.c-no { color:var(--bad); } .stat-fields { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
+.stats { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:10px; text-align:left; } .stats b { display:block; font-family:var(--ff-display); font-size:1.15rem; line-height:1.2; } .stats span { font-size:.75rem; color:var(--muted); }
 .stage-bid { position:relative; display:inline-block; font-family:var(--ff-display); font-size:3.2rem; font-weight:900; letter-spacing:-.02em; margin:14px 0 2px; background:var(--fire); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .bump { animation:bump .45s var(--pop); } @keyframes bump { 40% { transform:scale(1.1); filter:brightness(1.4); } }
 .team-bids { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
@@ -165,16 +167,17 @@ body.proj { overflow:hidden; background:radial-gradient(ellipse 85% 55% at 50% 1
 .scr .tname { display:flex; align-items:center; gap:1vw; font-family:var(--ff-display); font-size:2.8vh; font-weight:900; letter-spacing:.02em; text-transform:uppercase; } .scr .tname img { height:6vh; border-radius:1vh; }
 .hdr-r { display:flex; align-items:center; gap:1.4vw; } .pbrand { height:3.6vh; opacity:.9; }
 .live { background:linear-gradient(135deg,#C0261A,#FF5F1F); padding:.5vh 1.3vw; border-radius:99px; font-family:var(--ff-mono); font-weight:500; letter-spacing:.15em; font-size:1.6vh; animation:pulse 1.6s infinite; }
-.pmain { display:grid; grid-template-columns:38% 1fr; gap:3vw; align-items:center; min-height:0; }
+.pmain { display:grid; grid-template-columns:38% 1fr; gap:3vw; align-items:center; min-height:0; } .pmain > * { min-width:0; }
 .pphoto { width:100%; aspect-ratio:1; max-height:62vh; object-fit:contain; border-radius:3vh; background:linear-gradient(160deg,#1A1C25,#0D0E12); border:.4vh solid rgba(255,95,31,.55); box-shadow:0 0 8vh -2vh rgba(255,95,31,.45); display:grid; place-items:center; font-family:var(--ff-display); font-size:14vh; font-weight:900; color:#34343e; }
 .pcat { font-family:var(--ff-mono); color:var(--flame); font-weight:500; letter-spacing:.3em; text-transform:uppercase; font-size:2.2vh; }
-.pname { font-family:var(--ff-display); font-size:8.5vh; font-weight:900; letter-spacing:-.025em; line-height:.98; margin:1vh 0 2.4vh; text-transform:uppercase; }
+.pname { font-family:var(--ff-display); font-size:8.5vh; font-weight:900; letter-spacing:-.025em; line-height:.98; margin:1vh 0 2.4vh; text-transform:uppercase; overflow-wrap:anywhere; }
 .pchips span { display:inline-block; background:rgba(240,234,224,.07); border:1px solid rgba(240,234,224,.1); border-radius:99px; padding:.6vh 1.4vw; margin:0 .6vw .8vh 0; font-size:2.1vh; }
 .pbid { margin-top:3vh; background:rgba(7,7,10,.55); border:.25vh solid rgba(240,234,224,.12); border-radius:3vh; padding:2.5vh 2.5vw; display:flex; justify-content:space-between; align-items:center; gap:2vw; }
 .plbl { font-family:var(--ff-mono); color:var(--muted); font-size:1.7vh; text-transform:uppercase; letter-spacing:.2em; }
 .pamt { display:inline-block; font-family:var(--ff-display); font-size:9.5vh; font-weight:900; letter-spacing:-.02em; line-height:1.05; background:var(--fire); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .plead { text-align:right; } .plead .tn { font-family:var(--ff-display); font-size:4.2vh; font-weight:900; } .plead img { height:8vh; border-radius:1vh; }
 .pmain.enter .pphoto { animation:photoIn .8s var(--ease) both; } .pmain.enter .pcat { animation:rise .6s .1s var(--ease) both; } .pmain.enter .pname { animation:rise .6s .16s var(--ease) both; }
+.pstats { gap:1vh 2.2vw; margin:1vh 0 0; } .pstats b { font-size:3.6vh; } .pstats span { font-size:1.7vh; } .pmain.enter .pstats { animation:rise .6s .28s var(--ease) both; }
 .pmain.enter .pchips { animation:rise .6s .24s var(--ease) both; } .pmain.enter .pbid { animation:rise .6s .32s var(--ease) both; } .pmain.enter .idle { animation:rise .7s var(--ease) both; }
 .stamp { position:fixed; inset:0; display:none; place-items:center; z-index:10; background:rgba(7,7,10,.6); } .stamp.on { display:grid; }
 .stamp div { font-family:var(--ff-display); font-size:22vh; font-weight:900; border:1.4vh solid; padding:0 5vw; border-radius:4vh; transform:rotate(-8deg); animation:slam .5s cubic-bezier(.2,1.6,.5,1); text-align:center; line-height:1.1; background:rgba(7,7,10,.5); }
@@ -217,11 +220,36 @@ const STORE = 'bidarena_v1'; // storage key kept so data from the earlier versio
 const SPORTS = {
   cricket: { name: 'Cricket', icon: '🏏', enabled: true, roles: ['Batsman', 'Bowler', 'All-Rounder', 'Wicket-Keeper'],
     fields: { batting_style: { label: 'Batting Style', options: ['Right-hand bat', 'Left-hand bat'] },
-              bowling_style: { label: 'Bowling Style', options: ['None', 'Right-arm fast', 'Right-arm medium', 'Right-arm off-spin', 'Right-arm leg-spin', 'Left-arm fast', 'Left-arm medium', 'Left-arm orthodox', 'Left-arm chinaman'] } } },
+              bowling_style: { label: 'Bowling Style', options: ['None', 'Right-arm fast', 'Right-arm medium', 'Right-arm off-spin', 'Right-arm leg-spin', 'Left-arm fast', 'Left-arm medium', 'Left-arm orthodox', 'Left-arm chinaman'] } },
+    // al = other column titles the CSV import accepts (compared without spaces or punctuation)
+    stats: { matches: { label: 'Matches', short: 'Mat', al: ['mat', 'matchesplayed', 'totalmatches'] },
+             runs: { label: 'Runs', short: 'Runs', al: ['totalruns', 'runsscored'] },
+             bat_avg: { label: 'Batting Average', short: 'Bat avg', dec: true, al: ['average', 'avg', 'batavg', 'battingavg'] },
+             strike_rate: { label: 'Strike Rate', short: 'SR', dec: true, al: ['sr', 'battingstrikerate'] },
+             wickets: { label: 'Wickets', short: 'Wkts', al: ['wkts', 'wkt', 'totalwickets', 'wicketstaken'] },
+             bowl_avg: { label: 'Bowling Average', short: 'Bowl avg', dec: true, al: ['bowlavg', 'bowlingavg'] } } },
   football: { name: 'Football', icon: '⚽', enabled: false, roles: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'], fields: { preferred_foot: { label: 'Preferred Foot', options: ['Right', 'Left', 'Both'] } } },
   kabaddi: { name: 'Kabaddi', icon: '🤼', enabled: false, roles: ['Raider', 'Defender', 'All-Rounder'], fields: {} },
 };
 const sport = k => SPORTS[k] || SPORTS.cricket;
+
+/* ---------------- player stats & consent ---------------- */
+/** A stat as typed or imported → number, or null when blank or not a plain number ("-", "NA"). */
+function parseStat(v, dec) {
+  const s = String(v ?? '').replace(/[,\s]/g, ''); if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const n = +s; return n > 999999 ? null : dec ? Math.round(n * 100) / 100 : Math.round(n);
+}
+/** Stats that have a value, ready to show: [{ short, value }]. */
+const statList = (sp, p) => Object.entries(sp.stats || {}).filter(([k]) => p.stats?.[k] != null).map(([k, d]) => ({ short: d.short, value: p.stats[k].toLocaleString('en-IN') }));
+/** Consent answer → true, false, or null when blank or unclear. */
+function parseConsent(v) {
+  const s = String(v ?? '').toLowerCase().replace(/[’‘]/g, "'").trim(); if (!s) return null;
+  if (/\b(no|not|n|don't|dont|disagree|decline|refuse|false)\b/.test(s)) return false;
+  return /\b(yes|y|agree|agreed|consent|ok|okay|true)\b/.test(s) ? true : null;
+}
+const consentText = p => p.consent === true ? 'Yes' : p.consent === false ? 'No' : '';
+/** What the projector and overlay may show. A player who answered No appears with name, role and playing style only. */
+const forScreen = p => p && p.consent === false ? { ...p, photo: null, age: null, city: '', statList: [] } : p;
 
 /* ---------------- helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -410,7 +438,7 @@ function stateOf(t) {
   const counts = { available: 0, sold: 0, unsold: 0 }; t.players.forEach(x => counts[x.status]++);
   return {
     v: t.v || 0, bidStatus: c.status, bid: c.bid, next: c.status === 'bidding' ? nextBid(t) : 0, teams, counts,
-    player: pl && { ...pl, category: cats[pl.cat] || null, extras: Object.values(pl.extra || {}).filter(v => v && v !== 'None') },
+    player: pl && { ...pl, category: cats[pl.cat] || null, extras: Object.values(pl.extra || {}).filter(v => v && v !== 'None'), statList: statList(sport(t.sport), pl) },
     leader: c.team ? teams.find(x => x.id === c.team) : null,
     bids: t.bids.filter(b => b.pid === c.pid).slice(-6).reverse().map(b => ({ ...b, name: (teams.find(x => x.id === b.team) || {}).name })),
     recent: t.players.filter(x => x.status === 'sold').sort((a, b) => b.soldAt - a.soldAt).slice(0, 8).map(x => ({ ...x, short: (teams.find(y => y.id === x.team) || {}).short })),
@@ -587,12 +615,16 @@ function playerFieldsHTML(sp, p = {}) {
   return `<div class="field"><label>Role</label><select name="role"><option value="">Select role</option>${sp.roles.map(r => `<option ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
     ${Object.entries(sp.fields).map(([k, f]) => `<div class="field"><label>${f.label}</label><select name="x_${k}"><option value="">-</option>${f.options.map(o => `<option ${ex[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`).join('')}
     <div class="fields"><div class="field"><label>Age</label><input type="number" name="age" min="5" max="99" value="${esc(p.age)}"></div><div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="${esc(p.city)}"></div></div>
-    <div class="field"><label>Mobile</label><input type="tel" name="phone" maxlength="20" value="${esc(p.phone)}"></div>`;
+    <div class="field"><label>Mobile</label><input type="tel" name="phone" maxlength="20" value="${esc(p.phone)}"></div>
+    ${sp.stats ? `<fieldset><legend>Stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label>${d.label}</label><input type="number" name="s_${k}" min="0" max="999999" step="${d.dec ? '0.01' : '1'}" value="${esc(p.stats?.[k])}"></div>`).join('')}</div></fieldset>` : ''}
+    <div class="field"><label>Consent to show details</label><select name="consent"><option value="">Not recorded</option><option value="yes" ${p.consent === true ? 'selected' : ''}>Yes, player agreed</option><option value="no" ${p.consent === false ? 'selected' : ''}>No</option></select>
+      <div class="hint">With No, the photo, age, city and stats stay off the projector and stream overlay.</div></div>`;
 }
 function pagePlayers(t) {
   const sp = sport(t.sport), f = ui.f || (ui.f = { status: '', q: '', cat: 0 }), ed = ui.edit ? t.players.find(x => x.id === ui.edit) : null;
   const catName = Object.fromEntries(t.cats.map(c => [c.id, c.name])), teamShort = Object.fromEntries(t.teams.map(x => [x.id, x.short]));
   const counts = { '': t.players.length, available: 0, sold: 0, unsold: 0 }; t.players.forEach(p => counts[p.status]++);
+  const noConsent = t.players.filter(p => p.consent == null).length;
   const list = t.players.filter(p => (!f.status || p.status === f.status) && (!f.cat || p.cat === f.cat) && (!f.q || (p.name + ' ' + (p.city || '') + ' ' + (p.phone || '')).toLowerCase().includes(f.q.toLowerCase())))
     .sort((a, b) => (a.order || 1e9) - (b.order || 1e9) || a.id - b.id);
   render(shell(`<div class="grid side"><div>
@@ -600,9 +632,12 @@ function pagePlayers(t) {
     <div class="row"><button class="btn btn-sm btn-ghost" id="tpl">⬇ Excel template</button><label class="btn btn-sm btn-ghost" style="margin:0">📥 Import CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label></div></div>
     <div class="row" style="margin:14px 0"><input type="search" id="q" value="${esc(f.q)}" placeholder="Search name, city, phone" style="max-width:260px">
       <select id="catf" style="max-width:200px"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    ${noConsent ? `<div class="alert alert-info">${noConsent} player(s) have no consent recorded. Their details will still show on the big screen, so please ask them before the auction.</div>` : ''}
     ${!list.length ? '<p class="muted">No players here yet. Add one with the form, or import a CSV saved from Excel.</p>' : `<div class="table-wrap"><table><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
     ${list.map(p => `<tr><td class="muted">${p.order || ''}</td><td><div class="row" style="flex-wrap:nowrap">${avatar(p.photo, p.name)}<div><b>${esc(p.name)}</b>
-      <div class="muted small">${esc([p.role, ...Object.values(p.extra || {}).filter(v => v && v !== 'None'), p.city, p.age ? p.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div></div></div></td>
+      <div class="muted small">${esc([p.role, ...Object.values(p.extra || {}).filter(v => v && v !== 'None'), p.city, p.age ? p.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div>
+      ${statList(sp, p).length ? `<div class="small">${statList(sp, p).map(x => `${x.short} <b>${x.value}</b>`).join(' · ')}</div>` : ''}
+      ${p.consent === true ? '' : `<div class="small ${p.consent === false ? 'c-no' : 'muted'}">${p.consent === false ? 'Consent: No (details hidden on screens)' : 'Consent not recorded'}</div>`}</div></div></td>
       <td>${esc(catName[p.cat] || '-')}</td><td>${money(p.base)}</td>
       <td><span class="badge badge-${p.status}">${p.status}</span>${p.status === 'sold' ? `<div class="small">${esc(teamShort[p.team])} · ${money(p.price)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete</button>` : ''}</div></td></tr>`).join('')}</table></div>`}</div></div>
@@ -633,14 +668,15 @@ function pagePlayers(t) {
     e.preventDefault(); const fd = new FormData(e.target), name = fd.get('name').trim(); if (!name) return;
     const cat = +fd.get('cat') || null, catObj = t.cats.find(c => c.id === cat);
     const extra = {}; Object.keys(sp.fields).forEach(k => { const v = fd.get('x_' + k); if (v) extra[k] = v; });
-    const v = { name, cat, role: fd.get('role') || null, extra, age: +fd.get('age') || null, city: fd.get('city').trim(), phone: fd.get('phone').trim(),
+    const stats = {}; Object.entries(sp.stats || {}).forEach(([k, d]) => { const n = parseStat(fd.get('s_' + k), d.dec); if (n != null) stats[k] = n; });
+    const v = { name, cat, role: fd.get('role') || null, extra, stats, consent: parseConsent(fd.get('consent')), age: +fd.get('age') || null, city: fd.get('city').trim(), phone: fd.get('phone').trim(),
       base: parseAmount(fd.get('base')) || (catObj && catObj.base) || t.base, order: +fd.get('order') || 0 };
     try { const pf = e.target.photo.files[0]; if (pf) v.photo = await readImage(pf); } catch (ex) { return toast(ex.message, true); }
     if (ed) Object.assign(ed, v); else t.players.push({ id: newId(), photo: null, status: 'available', team: null, price: null, ...v });
     t.v++; save(); toast(ed ? 'Player updated.' : name + ' added to the pool.'); ui.edit = null; rerender();
   };
-  const cols = ['Name', 'Category', 'Role', ...Object.values(sp.fields).map(x => x.label), 'Age', 'City', 'Phone', 'Base Price', 'Order No'];
-  $('#tpl').onclick = () => download('players-template.csv', '\uFEFF' + csvRow(cols) + '\n' + csvRow(['Rahul Patil', 'Marquee', sp.roles[0], ...Object.values(sp.fields).map(x => x.options[0]), 24, 'Pune', '9800000000', '', 1]) + '\n');
+  const cols = ['Name', 'Category', 'Role', ...Object.values(sp.fields).map(x => x.label), 'Age', 'City', 'Phone', 'Base Price', 'Order No', ...Object.values(sp.stats || {}).map(x => x.label), 'Consent'];
+  $('#tpl').onclick = () => download('players-template.csv', '\uFEFF' + csvRow(cols) + '\n' + csvRow(['Rahul Patil', 'Marquee', sp.roles[0], ...Object.values(sp.fields).map(x => x.options[0]), 24, 'Pune', '9800000000', '', 1, ...Object.keys(sp.stats || {}).map(k => ({ matches: 42, runs: 1250, bat_avg: 31.25, strike_rate: 128.4, wickets: 18, bowl_avg: 22.1 }[k] ?? '')), 'Yes']) + '\n');
   $('#csv').onchange = async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     try { const r = importPlayers(t, sp, parseCSV(await file.text())); save(); toast(r); rerender(); }
@@ -667,7 +703,7 @@ function signupCard(t, sp) {
     <div class="row" style="margin-top:12px"><button class="btn btn-sm" id="formCopy">📋 Copy link</button>
       <a class="btn btn-sm btn-wa" href="https://wa.me/?text=${encodeURIComponent(signupMessage(t))}" target="_blank" rel="noopener">Share on WhatsApp</a>
       <a class="btn btn-sm btn-ghost" href="${esc(t.formUrl)}" target="_blank" rel="noopener">Open form ↗</a></div>
-    <div class="hint" style="margin-top:12px"><b>Bring sign-ups in:</b> open the form's linked Google Sheet, choose <b>File → Download → CSV</b>, then click <b>📥 Import CSV</b> on this page. Players already in the list are skipped, so you can import the same file again any time.</div>`
+    <div class="hint" style="margin-top:12px"><b>Bring sign-ups in:</b> open the form's linked Google Sheet, choose <b>File → Download → CSV</b>, then click <b>📥 Import CSV</b> on this page. You can import the same file again any time: players already in the list are not added twice, but missing stats and consent are filled in.</div>`
   : `<p class="muted small">Players sign up on a free Google Form. Paste its link here to get a ready-to-send message.</p>
     <form id="formF" class="row"><input type="url" name="url" placeholder="https://forms.gle/…" value="${esc(t.formUrl || '')}" style="flex:1;min-width:180px" required><button class="btn btn-sm">Save link</button></form>`}
   <details class="howto"${t.formUrl ? '' : ' open'}><summary>How to make the Google Form (5 minutes)</summary><ol>
@@ -676,7 +712,9 @@ function signupCard(t, sp) {
       <li>${q('Full Name')}: Short answer, required</li><li>${q('Mobile Number')}: Short answer, required</li>
       <li>${q('Age')}: Short answer (or ${q('Date of Birth')}: Date)</li><li>${q('City / Village')}: Short answer</li>
       <li>${q('Playing Role')}: Multiple choice with ${esc(sp.roles.join(', '))}</li>${fieldQs}
-      <li>${q('Photo')}: File upload, 1 file, images only</li></ul></li>
+      ${sp.stats ? `<li>Stats, all optional short answers: ${Object.values(sp.stats).map(d => q(d.label)).join(' ')}</li>` : ''}
+      <li>${q('Photo')}: File upload, 1 file, images only</li>
+      <li>${q('Consent')}: Multiple choice with Yes, No, required. Paste this as its description: <i>“Can we show your photo, age, city and playing stats on the auction screen and live stream? If you are under 18, please ask a parent or guardian to answer.”</i></li></ul></li>
     <li>In the <b>Responses</b> tab click <b>Link to Sheets</b>, so answers collect in a Google Sheet.</li>
     <li>Click <b>Send → 🔗 link</b>, tick <b>Shorten URL</b>, copy it and paste it above.</li>
     <li><b>Make photos visible:</b> in Google Drive, find the folder the form made for uploads (it ends in “(File responses)”). Click <b>Share → General access → Anyone with the link</b>. Without this, photos won't show in the auction.</li>
@@ -709,8 +747,12 @@ function photoFromLink(v) {
 function importPlayers(t, sp, rows) {
   rows = rows.filter(r => r.some(x => String(x).trim())); if (rows.length < 2) throw new Error('The file has no player rows.');
   const head = rows[0].map(h => h.trim().toLowerCase().replace(/\s+/g, ' '));
+  // Stats and consent columns are claimed first, so "Batting Average" is never read as "Batting Style".
+  const statIdx = {}, taken = new Set();
+  for (const [k, d] of Object.entries(sp.stats || {})) { statIdx[k] = head.findIndex(h => [norm(d.label), ...d.al].includes(norm(h))); if (statIdx[k] >= 0) taken.add(statIdx[k]); }
+  const consentIdx = head.findIndex(h => /\b(consent|permission|i agree)\b/.test(h)); if (consentIdx >= 0) taken.add(consentIdx);
   const find = (...al) => { for (const a of al) { const i = head.indexOf(a); if (i >= 0) return i; }
-    for (const a of al) { const re = new RegExp('(^|[^a-z])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)'); const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
+    for (const a of al) { const re = new RegExp('(^|[^a-z])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)'); const i = head.findIndex((h, n) => !taken.has(n) && re.test(h)); if (i >= 0) return i; } return -1; };
   const I = { name: find('name', 'full name', 'player name', 'your name'), cat: find('category'), role: find('role', 'playing role', 'player role', 'speciality', 'specialty'),
     age: find('age'), dob: find('date of birth', 'dob', 'birth date', 'birthday'), city: find('city', 'city / village', 'village', 'town', 'place', 'address', 'location'),
     phone: find('phone', 'mobile', 'mobile number', 'whatsapp', 'contact', 'contact number'), photo: find('photo', 'picture', 'image', 'pic', 'upload'),
@@ -719,24 +761,31 @@ function importPlayers(t, sp, rows) {
   const fieldIdx = Object.fromEntries(Object.entries(sp.fields).map(([k, f]) => [k, find(f.label.toLowerCase(), f.label.split(' ')[0].toLowerCase())]));
   const cell = (r, i) => i < 0 ? '' : String(r[i] ?? '').trim();
   const key = (name, phone) => norm(name) + '|' + String(phone || '').replace(/\D/g, '').slice(-10);
-  const seen = new Set(t.players.map(p => key(p.name, p.phone)));
-  let added = 0, dup = 0, noname = 0;
+  const seen = new Map(t.players.map(p => [key(p.name, p.phone), p]));
+  let added = 0, dup = 0, noname = 0, filled = 0;
   for (const r of rows.slice(1)) {
     const name = cell(r, I.name).replace(/\s+/g, ' '); if (!name) { noname++; continue; }
     const phone = cell(r, I.phone).replace(/[^\d+ ]/g, '').trim().slice(0, 20), k = key(name, phone);
-    if (seen.has(k)) { dup++; continue; } seen.add(k);
+    const stats = {}; for (const [k2, d] of Object.entries(sp.stats || {})) { const n = parseStat(cell(r, statIdx[k2]), d.dec); if (n != null) stats[k2] = n; }
+    const consent = parseConsent(cell(r, consentIdx)), old = seen.get(k);
+    if (old) { // already in the list: fill in what is missing. A "No" always counts, even over an earlier "Yes".
+      dup++; const before = JSON.stringify([old.stats || {}, old.consent ?? null]);
+      old.stats = { ...stats, ...old.stats }; if (consent === false || old.consent == null) old.consent = consent;
+      if (JSON.stringify([old.stats, old.consent]) !== before) filled++;
+      continue;
+    }
     let cat = null; const cn = cell(r, I.cat);
     if (cn) { cat = t.cats.find(x => x.name.toLowerCase() === cn.toLowerCase()); if (!cat) { cat = { id: newId(), name: cn.slice(0, 60), base: null }; t.cats.push(cat); } }
     const extra = {}; for (const [k2, f] of Object.entries(sp.fields)) { const o = matchOption(f.options, cell(r, fieldIdx[k2])); if (o) extra[k2] = o; }
     let age = parseInt(cell(r, I.age), 10) || null;
     if (!age) { const y = (cell(r, I.dob).match(/(19|20)\d\d/) || [])[0]; if (y) age = new Date().getFullYear() - +y; }
-    t.players.push({ id: newId(), name: name.slice(0, 120), cat: cat ? cat.id : null, role: matchOption(sp.roles, cell(r, I.role)), extra, age: age > 3 && age < 100 ? age : null,
+    const pl = { id: newId(), name: name.slice(0, 120), cat: cat ? cat.id : null, role: matchOption(sp.roles, cell(r, I.role)), extra, age: age > 3 && age < 100 ? age : null,
       city: cell(r, I.city).slice(0, 100), phone, photo: photoFromLink(cell(r, I.photo)),
-      base: parseAmount(cell(r, I.base)) || (cat && cat.base) || t.base, order: parseInt(cell(r, I.order), 10) || 0, status: 'available', team: null, price: null });
-    added++;
+      base: parseAmount(cell(r, I.base)) || (cat && cat.base) || t.base, order: parseInt(cell(r, I.order), 10) || 0, stats, consent, status: 'available', team: null, price: null };
+    t.players.push(pl); seen.set(k, pl); added++;
   }
   t.v++;
-  return `Imported ${added} new player(s).` + (dup ? ` ${dup} already in the list.` : '') + (noname ? ` ${noname} skipped (no name).` : '');
+  return `Imported ${added} new player(s).` + (dup ? ` ${dup} already in the list${filled ? ` (${filled} updated)` : ''}.` : '') + (noname ? ` ${noname} skipped (no name).` : '');
 }
 
 /* ---------------- control room ---------------- */
@@ -779,7 +828,8 @@ function pageControl(t) {
       `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         ${s.bidStatus === 'sold' ? '<span class="badge badge-sold">SOLD</span>' : s.bidStatus === 'unsold' ? '<span class="badge badge-unsold">UNSOLD</span>' : '<span class="badge badge-live">BIDDING</span>'}
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
-        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}</div></div></div>
+        ${p.statList.length ? `<div class="stats">${p.statList.map(x => `<div><b>${x.value}</b><span>${x.short}</span></div>`).join('')}</div>` : ''}
+        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age, city and stats are hidden on the big screen</span>' : ''}</div></div></div>
        <div class="stage-bid">${money(s.bid)}</div>
        <div>${s.leader ? `Highest bid: <b style="color:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>
        ${bidding ? `<div class="muted small">Next bid: ${money(s.next)}</div>` : ''}<div style="margin-top:10px">${s.bids.map(b => `<span class="chip">${esc(b.name)} ${money(b.amount)}</span>`).join('')}</div>`;
@@ -845,8 +895,9 @@ function pageResults(t) {
     download(fname('squads'), out);
   };
   $('#exP').onclick = () => {
-    let out = '\uFEFF' + csvRow(['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price']) + '\n';
-    t.players.forEach(p => out += csvRow([p.name, cats[p.cat], p.role, p.age, p.city, p.phone, p.base, p.status, tname[p.team], p.price]) + '\n');
+    const st = sport(t.sport).stats || {};
+    let out = '\uFEFF' + csvRow(['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price', ...Object.values(st).map(d => d.label), 'Consent']) + '\n';
+    t.players.forEach(p => out += csvRow([p.name, cats[p.cat], p.role, p.age, p.city, p.phone, p.base, p.status, tname[p.team], p.price, ...Object.keys(st).map(k => p.stats?.[k]), consentText(p)]) + '\n');
     download(fname('players'), out);
   };
 }
@@ -863,18 +914,19 @@ function pageProjector(t) {
   document.onkeydown = e => { if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
   const ph = (p, cls) => avatar(p.photo, p.name, cls, 'div');
   function draw() {
-    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = s.player;
+    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = forScreen(s.player);
     if (last && s.v === last.v) return;
     const pm = $('#pmain'), changed = !last || (last.player?.id ?? null) !== (p?.id ?? null) || (last.bidStatus === 'idle') !== (s.bidStatus === 'idle');
     pm.classList.toggle('enter', changed);
     if (!p || s.bidStatus === 'idle') {
       $('#pmain').innerHTML = `<div class="idle"><div style="font-size:10vh">${sport(t.sport).icon}</div><h1>${t.status === 'finished' ? 'Auction complete' : 'Next player coming up…'}</h1>
         <div class="plbl" style="margin-top:2vh">${s.counts.sold} sold · ${s.counts.available} remaining</div>
-        <div class="sold-grid">${s.recent.map(r => `<div class="sg">${ph(r, 'ph')}<div><b>${esc(r.name)}</b><span>${esc(r.short)} · ${money(r.price)}</span></div></div>`).join('')}</div></div>`;
+        <div class="sold-grid">${s.recent.map(r => `<div class="sg">${ph(forScreen(r), 'ph')}<div><b>${esc(r.name)}</b><span>${esc(r.short)} · ${money(r.price)}</span></div></div>`).join('')}</div></div>`;
     } else {
       const L = s.leader;
       $('#pmain').innerHTML = `<div>${ph(p, 'pphoto')}</div><div><div class="pcat">${esc(p.category || 'Player')}</div><div class="pname">${esc(p.name)}</div>
         <div class="pchips">${[p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}<span>Base ${money(p.base)}</span></div>
+        ${p.statList.length ? `<div class="stats pstats">${p.statList.map(x => `<div><b>${x.value}</b><span>${x.short}</span></div>`).join('')}</div>` : ''}
         <div class="pbid"><div><div class="plbl">${L ? 'Current bid' : 'Starting at'}</div><div class="pamt" id="pamt">${money(s.bid)}</div></div>
         <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="color:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;
     }
@@ -900,13 +952,14 @@ function pageOverlay(t) {
   render(`<div class="bar" id="bar"><div class="ph" id="oph"></div><div class="info"><div class="cat" id="ocat"></div><div class="nm" id="onm"></div><div class="sub" id="osub"></div></div>
     <div class="bid"><small id="obl"></small><b id="oamt"></b><span class="tm" id="otm"></span></div></div><div class="oticker" id="otk"></div>`);
   function draw() {
-    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = s.player, bar = $('#bar');
+    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = forScreen(s.player), bar = $('#bar');
     if (!p || s.bidStatus === 'idle') bar.className = 'bar';
     else {
       bar.className = 'bar on ' + (s.bidStatus === 'sold' ? 'sold' : s.bidStatus === 'unsold' ? 'unsold' : '');
       $('#oph').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(initials(p.name));
       $('#ocat').textContent = p.category || 'On the block'; $('#onm').textContent = p.name;
-      $('#osub').textContent = [p.role, ...p.extras, p.city].filter(Boolean).join(' · ') + ' · Base ' + money(p.base);
+      // With stats, they replace playing style and city so the line still fits the bar.
+      $('#osub').textContent = [p.role, ...(p.statList.length ? p.statList.map(x => x.short + ' ' + x.value) : [...p.extras, p.city]), 'Base ' + money(p.base)].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ');
       $('#obl').textContent = s.bidStatus === 'sold' ? 'Sold to' : s.bidStatus === 'unsold' ? 'Result' : s.leader ? 'Current bid' : 'Starting at';
       $('#oamt').textContent = s.bidStatus === 'unsold' ? 'UNSOLD' : money(s.bid); $('#otm').textContent = s.bidStatus === 'unsold' ? '' : (s.leader ? s.leader.name : '');
     }
