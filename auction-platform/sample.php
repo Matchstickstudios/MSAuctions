@@ -1,11 +1,36 @@
 <?php
 /** Makes, resets or deletes the sample auction: made-up teams, players and sign-ups to try every feature. */
 require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/league.php';
 $u = require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('dashboard.php');
 csrf_check();
 $pdo = db();
 $do = $_POST['do'] ?? '';
+
+$ins = function (string $table, array $row) use ($pdo): int {
+    $pdo->prepare("INSERT INTO $table (" . implode(', ', array_keys($row)) . ') VALUES (' . rtrim(str_repeat('?,', count($row)), ',') . ')')->execute(array_values($row));
+    return (int)$pdo->lastInsertId();
+};
+
+if (($_POST['kind'] ?? '') === 'league') { // the IPL-style auction
+    if ($do === '') {
+        $st = $pdo->prepare('SELECT id FROM tournaments WHERE user_id = ? AND name = ? LIMIT 1');
+        $st->execute([$u['id'], LEAGUE_NAME]);
+        if (!($id = (int)$st->fetchColumn())) { $id = make_league($pdo, (int)$u['id'], $ins); flash('ok', '13 teams and 195 players are ready. Nobody in it is real.'); }
+        redirect("tournament.php?t=$id");
+    }
+    $t = own_tournament($_POST['t'] ?? 0); $id = (int)$t['id'];
+    if ($t['name'] !== LEAGUE_NAME) { flash('err', 'This is not the practice auction. Nothing was changed.'); redirect('dashboard.php'); }
+    if ($do === 'play') { try { play_rest($pdo, $id); flash('ok', 'Done. Every squad is in Results.'); } catch (AuctionError $ex) { flash('err', $ex->getMessage()); } }
+    if ($do === 'reset') { reset_league($pdo, $id); flash('ok', 'All players are back in the pool.'); }
+    if ($do !== 'delete') redirect("tournament.php?t=$id");
+    $files = $pdo->prepare('SELECT photo FROM players WHERE tournament_id = ? UNION ALL SELECT logo FROM teams WHERE tournament_id = ?'); $files->execute([$id, $id]);
+    foreach ($files->fetchAll(PDO::FETCH_COLUMN) as $f) delete_upload($f);
+    delete_upload($t['logo']);
+    $pdo->prepare('DELETE FROM tournaments WHERE id = ?')->execute([$id]);
+    flash('ok', 'Practice auction deleted.'); redirect('dashboard.php');
+}
 
 if ($do === 'reset' || $do === 'delete') { // only ever an auction that still has the sample's name
     $t = own_tournament($_POST['t'] ?? 0);
@@ -21,11 +46,6 @@ if ($do === 'reset' || $do === 'delete') { // only ever an auction that still ha
     $st->execute([$u['id'], SAMPLE_NAME]);
     if ($old = $st->fetchColumn()) redirect('tournament.php?t=' . (int)$old);
 }
-
-$ins = function (string $table, array $row) use ($pdo): int {
-    $pdo->prepare("INSERT INTO $table (" . implode(', ', array_keys($row)) . ') VALUES (' . rtrim(str_repeat('?,', count($row)), ',') . ')')->execute(array_values($row));
-    return (int)$pdo->lastInsertId();
-};
 
 $pdo->beginTransaction();
 // Sign-up is open and free, so nobody can pay by mistake. The payments below are only examples to approve or refuse.

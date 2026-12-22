@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/league.php';
 $t = own_tournament($_GET['t'] ?? 0);
 $id = (int)$t['id'];
 $state = auction_state(db(), $t);
@@ -44,6 +45,24 @@ page_header($t['name'], $t, 'overview');
   <form method="post" action="<?= e(url('sample.php')) ?>" class="row" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="t" value="<?= $id ?>">
     <button class="btn btn-sm btn-ghost" name="do" value="reset" onclick="return confirm('Start the sample again? Everything you did in the sample is cleared.')">Start the sample again</button>
     <button class="btn btn-sm btn-ghost" name="do" value="delete" onclick="return confirm('Delete the sample auction? Your other auctions stay.')">Delete the sample</button></form>
+</div>
+<?php endif; ?>
+
+<?php if ($t['name'] === LEAGUE_NAME): ?>
+<div class="card" id="guide">
+  <h2>Your IPL-style auction</h2>
+  <p class="muted"><?= $nTeams ?> teams, <?= (int)$t['max_squad'] ?> players each, <?= e(money($t['purse'])) ?> per team. All players are made up, and your other auctions are not touched.</p>
+  <ol class="try">
+    <li>In <?= $link('teams', 'Teams') ?>, ten teams are ready. Press Edit on Team 11, 12 and 13 to give them your own names and logos.</li>
+    <li>In <?= $link('control', 'Live auction') ?>, press Next player. Players come up set by set: marquee first, then capped, then uncapped.</li>
+    <li>Click teams to bid, or let owners bid from their phones with the PINs in Teams. Each bid goes up by ₹5 L, then ₹10 L from ₹1 Cr, ₹20 L from ₹2 Cr and ₹25 L from ₹5 Cr. Then press SOLD or UNSOLD.</li>
+    <li>Press Bring back unsold for the last round.</li>
+    <li>In a hurry? Auction the rest automatically, then see all the squads in <?= $link('results', 'Results') ?>.</li>
+  </ol>
+  <form method="post" action="<?= e(url('sample.php')) ?>" class="row" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="kind" value="league"><input type="hidden" name="t" value="<?= $id ?>">
+    <?php if ($c['available'] + $c['unsold'] && !$done): ?><button class="btn btn-sm" name="do" value="play" onclick="return confirm('Auction every player who is left with made-up bids? Players already sold stay with their teams.')">⚡ Auction the rest automatically</button><?php endif; ?>
+    <button class="btn btn-sm btn-ghost" name="do" value="reset" onclick="return confirm('Start this auction again? All bids are cleared. Your teams and players stay.')">Start the auction again</button>
+    <button class="btn btn-sm btn-ghost" name="do" value="delete" onclick="return confirm('Delete this practice auction? Your other auctions stay.')">Delete this auction</button></form>
 </div>
 <?php endif; ?>
 

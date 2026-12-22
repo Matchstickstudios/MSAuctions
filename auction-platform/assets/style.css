@@ -177,7 +177,7 @@ body.ovl { overflow:hidden; }
 .bar .bid { background:#F37021; color:#1F1713; padding:16px 40px 16px 34px; display:flex; flex-direction:column; justify-content:center; min-width:320px; }
 .bar .bid small { font-size:18px; font-weight:600; } .bar .bid b { font-family:var(--ff-display); font-weight:800; font-size:72px; line-height:1; } .bar .bid .tm { font-family:var(--ff-display); font-size:29px; line-height:1.1; font-weight:700; }
 .bar.sold .bid { background:#fff; color:#1F1713; } .bar.unsold .bid { background:#5B1420; color:#FFF; }
-.oticker { position:fixed; top:3vh; right:3vw; display:flex; gap:8px; } .oticker .tk2 { background:#1F1713; border-radius:8px; border-bottom:5px solid var(--c); padding:6px 13px; font-size:17px; }
+.oticker { position:fixed; top:3vh; right:3vw; display:flex; gap:8px; } .oticker .tk2 { background:#1F1713; border-radius:8px; border-bottom:5px solid var(--c); padding:6px 13px; font-size:17px; } .oticker:has(.tk2:nth-child(9)) { left:3vw; flex-wrap:wrap; justify-content:flex-end; gap:6px; } .oticker:has(.tk2:nth-child(9)) .tk2 { padding:4px 9px; font-size:15px; }
 
 /* ---- dark theme: the switch puts class "night" on <html>. Printing always uses the light colours. ---- */
 @media screen {
@@ -202,6 +202,8 @@ body.ovl { overflow:hidden; }
 .wm.clear,.join ~ .wm { opacity:.8; } /* faint while it lies over a list, clear once the end of the page is in view */
 @media (max-width:640px){ .wm,.wm.clear { position:static; justify-content:flex-end; font-size:13px; padding:0 14px 18px; opacity:.8; } .foot { padding-bottom:16px; } }
 .pfoot { display:flex; align-items:center; gap:1.4vw; min-width:0; } .pfoot .ticker { flex:1; min-width:0; }
+/* nine teams or more: two rows of smaller team boxes, so every team stays readable */
+.ticker:has(.tk:nth-child(9)) { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.7vh .6vw; } .ticker:has(.tk:nth-child(9)) .tk { border-bottom-width:.5vh; padding:.4vh .7vw .5vh; } .ticker:has(.tk:nth-child(9)) .tk b { font-size:min(2.3vh,1.5vw); line-height:1.1; } .ticker:has(.tk:nth-child(9)) .tk > span { font-size:min(1.8vh,1.05vw); display:block; line-height:1.25; } .ticker:has(.tk:nth-child(9)) .tk .hp { height:.5vh; margin-top:.3vh; }
 .proj .wm,.ovl .wm { opacity:1; color:#FFF; background:#1F1713; border-radius:1.2vh; } .proj .wm b,.ovl .wm b { color:#F9762E; }
 .proj .wm { position:static; font-size:2.7vh; padding:1.2vh 1.1vw; } .ovl .wm { right:4vw; bottom:2.2vh; font-size:2.2vh; padding:.6vh 1vw; }
 .deskpage .wm { position:static; justify-content:flex-end; padding:14px 16px; font-size:13px; }

@@ -14,6 +14,7 @@ There are two versions in this repo:
 - Create auctions, teams, players and categories; import players from CSV or Google Form responses
 - Player stats (matches, runs, averages, strike rate, wickets) and a consent answer; a player who says No has their photo, age, city and stats kept off the big screen and overlay
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely
+- **Try an IPL-style auction**: 13 teams (ten named, three for you to name), 195 made-up players in sets, ₹125 Cr per team and IPL-style bid steps; one button can auction everyone who is left
 - Live auction page with bidding rules, SOLD / UNSOLD, undo and keyboard shortcuts
 - Projector screen and green-screen stream overlay, updated live in a second window
 - Results and CSV export

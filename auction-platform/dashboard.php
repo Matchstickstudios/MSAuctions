@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/league.php';
 $u = require_login();
 
 $st = db()->prepare('SELECT t.*,
@@ -12,12 +13,14 @@ $list = $st->fetchAll();
 
 $hasSample = in_array(SAMPLE_NAME, array_column($list, 'name'), true);
 $sampleBtn = function (string $cls): void { ?><form method="post" action="<?= e(url('sample.php')) ?>" class="inline"><?= csrf_field() ?><button class="btn btn-ghost <?= $cls ?>">🏏 Try a sample auction</button></form><?php };
+$hasLeague = in_array(LEAGUE_NAME, array_column($list, 'name'), true);
+$leagueBtn = function (string $cls): void { ?><form method="post" action="<?= e(url('sample.php')) ?>" class="inline"><?= csrf_field() ?><input type="hidden" name="kind" value="league"><button class="btn btn-ghost <?= $cls ?>">🏆 Try an IPL-style auction</button></form><?php };
 
 page_header('My auctions');
 ?>
 <div class="row between banner" style="margin-bottom:20px">
   <div><h1>My auctions</h1></div>
-  <div class="row"><?php if ($list && !$hasSample) $sampleBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
+  <div class="row"><?php if ($list && !$hasSample) $sampleBtn(''); if ($list && !$hasLeague) $leagueBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
 </div>
 
 <?php if (!$list): ?>
@@ -25,7 +28,7 @@ page_header('My auctions');
     <div style="font-size:48px">🏏</div>
     <h2>No auctions yet</h2>
     <p class="muted">New here? Open the sample auction first. It is filled with made-up teams and players, so you can try everything safely.</p>
-    <div class="row" style="justify-content:center"><a class="btn btn-lg" href="<?= e(url('tournament_new.php')) ?>">Create new auction</a><?php $sampleBtn('btn-lg'); ?></div>
+    <div class="row" style="justify-content:center"><a class="btn btn-lg" href="<?= e(url('tournament_new.php')) ?>">Create new auction</a><?php $sampleBtn('btn-lg'); $leagueBtn('btn-lg'); ?></div>
   </div>
 <?php else: ?>
   <div class="grid g3">
