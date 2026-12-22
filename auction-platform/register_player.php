@@ -80,7 +80,7 @@ if ($payOpen) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Register · <?= e($t['name']) ?></title>
-<?php head_assets(); ?>
+<?php head_assets(); theme_start(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>};</script>
 <script src="<?= e(asset('app.js')) ?>" defer></script>
 <script src="<?= e(asset('qr.js')) ?>"></script>
@@ -91,6 +91,7 @@ if ($payOpen) {
   <div class="card banner">
     <h1><?= e($t['name']) ?></h1>
     <p style="margin:8px 0 0">Player registration<?= $t['auction_date'] ? ' · Auction on ' . e(date('d M Y', strtotime($t['auction_date']))) : '' ?><?= $t['venue'] ? ' · ' . e($t['venue']) : '' ?></p>
+    <?php theme_switch(); ?>
   </div>
 
   <?php if ($payOpen): ?>

@@ -7,6 +7,16 @@ function head_assets(): void { ?>
 <link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
 <?php }
 
+/** Dark theme switch. The script right after it shows the saved choice. */
+function theme_switch(): void { ?>
+<button type="button" class="sw" role="switch" aria-checked="false" data-theme title="Dark theme"><i><img src="<?= e(asset('logo.svg')) ?>" alt=""></i><span>Dark theme</span></button><script>document.querySelector('[data-theme]').setAttribute('aria-checked', document.documentElement.classList.contains('night'));</script>
+<?php }
+
+/** Turns the saved dark theme on before the page is drawn. */
+function theme_start(): void { ?>
+<script>try { if (localStorage.msa_theme === 'dark') document.documentElement.classList.add('night'); } catch { /* private window */ }</script>
+<?php }
+
 /** Page header. Pass $t (tournament row) and $tab to show the tournament sub-navigation. */
 function page_header(string $title, ?array $t = null, string $tab = ''): void {
     $u = current_user();
@@ -16,7 +26,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
-<?php head_assets(); ?>
+<?php head_assets(); theme_start(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
 <script src="<?= e(asset('app.js')) ?>" defer></script>
 </head>
@@ -24,7 +34,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 <header class="topbar">
   <a class="brand" aria-label="<?= e(APP_NAME) ?>" href="<?= e(url($u ? 'dashboard.php' : 'index.php')) ?>"><img src="<?= e(asset('logo.svg')) ?>" alt=""><span><?= e(APP_NAME) ?></span></a>
   <nav>
-    <?php if ($u): ?>
+    <?php theme_switch(); if ($u): ?>
       <a href="<?= e(url('dashboard.php')) ?>">My Auctions</a>
       <span class="muted hide-sm"><?= e($u['name']) ?></span>
       <a class="btn btn-ghost btn-sm" href="<?= e(url('logout.php')) ?>">Log out</a>

@@ -54,6 +54,11 @@ function burst(host, n = 28, spread = 220) {
 }
 
 const LOGO = document.querySelector('link[rel=icon]')?.href || '';
+/* ---- dark theme switch ---- */
+const isNight = () => document.documentElement.classList.contains('night');
+function setNight(on) { document.documentElement.classList.toggle('night', on); $$('[data-theme]').forEach(b => b.setAttribute('aria-checked', on)); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-theme]')) return; const on = !isNight(); setNight(on); try { localStorage.msa_theme = on ? 'dark' : 'light'; } catch { /* private window: lasts until the page closes */ } });
+window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.newValue === 'dark'); }); // other open windows follow
 /** A ball flies off an element, with an optional label such as "+₹ 10,000" (a new bid). */
 function hit(host, label = '', size = 1) {
   if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = LOGO; b.alt = ''; b.className = 'fly';

@@ -6,6 +6,7 @@
 <title>Matchstick Auctions · Player Auction</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMjMiIGZpbGw9IiNENzI2M0QiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTM3IDVBMjMgMjMgMCAwIDEgMTEgNDNBMzAgMzAgMCAwIDAgMzcgNVoiIGZpbGw9IiM4RTE0MjIiIG9wYWNpdHk9Ii41NSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiI+PHBhdGggZD0iTTE2IDMuNTAwUTMwIDI0IDE2IDQ0LjUwME0yMSAyUTM1IDI0IDIxIDQ2IiBzdHJva2Utd2lkdGg9IjEuMjAwIi8+PHBhdGggZD0iTTEzIDVRMjcgMjQgMTMgNDNNMjQgMlEzOCAyNCAyNCA0NiIgc3Ryb2tlLXdpZHRoPSIyLjYwMCIgc3Ryb2tlLWRhc2hhcnJheT0iMS4zMDAgMi42MDAiLz48L2c+PC9zdmc+"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try { if (localStorage.msa_theme === 'dark') document.documentElement.classList.add('night'); } catch { /* private window */ }</script>
 <style>
 /* ===== Floodlights theme. The website copy is ../auction-platform/assets/style.css: change both together. ===== */
 :root {
@@ -187,6 +188,22 @@ body.ovl { overflow:hidden; }
 .bar.sold .bid { background:#fff; color:#0B2038; } .bar.unsold .bid { background:#5B1420; }
 .oticker { position:fixed; top:3vh; right:3vw; display:flex; gap:8px; } .oticker .tk2 { background:#0B2038; border-radius:8px; border-bottom:5px solid var(--c); padding:6px 13px; font-size:17px; }
 
+/* ---- dark theme: the switch puts class "night" on <html>. Printing always uses the light colours. ---- */
+@media screen {
+  :root.night { --bg:#061F22; --bg2:#08292D; --panel:#0B3A3F; --panel2:#155258; --line:rgba(207,230,225,.16); --line2:rgba(207,230,225,.3); --field:#7FA8A6; --text:#F4FAF8; --muted:#CFE6E1; --muted2:#B9D5D0; --hi:#FFE9A8; --hi2:#FFF4CF; --ok:#8FE3AC; --bad:#FFB3BC; --info:#BFE0F5; color-scheme:dark; }
+  :root.night body:not(.proj):not(.ovl):not(.deskpage) { background:repeating-linear-gradient(90deg,#061F22 0 110px,#072528 110px 220px); }
+  .night .tabs a.active { background:#061F22; color:#FFF; box-shadow:inset 0 3px 0 #FFE9A8; }
+  .night .alert { color:#FFF; } .night .alert-ok { background:#12492A; border-color:#6FCB8F; } .night .alert-err { background:#5A1722; border-color:#FF9AA6; } .night .alert-info { background:#123F5C; border-color:#8FC4E6; }
+  .night .over { box-shadow:0 0 0 1px var(--line2); } .night .me img { border-color:#FFF; }
+}
+.sw { display:inline-flex; align-items:center; gap:9px; padding:0; border:0; background:none; color:#FFF; font:600 .95rem/1.3 var(--ff-body); cursor:pointer; }
+.sw i { position:relative; flex:none; width:54px; height:28px; border-radius:99px; border:1px solid #7FA8A6; background:linear-gradient(90deg,#2C8A4B,#349A56); }
+.sw i::before { content:""; position:absolute; right:7px; top:7px; width:12px; height:12px; border-radius:50%; background:#FFE9A8; }
+.sw img { position:absolute; left:2px; top:2px; width:22px; height:22px; transition:left .45s var(--ease), transform .45s var(--ease); }
+.sw[aria-checked=true] i { background:#04191D; } .sw[aria-checked=true] i::before { right:auto; left:8px; background:none; box-shadow:4px -2px 0 1px #FFE9A8; } .sw[aria-checked=true] img { left:28px; transform:rotate(360deg); }
+.topbar .sw span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .banner .sw { margin-top:14px; }
+@media (max-width:520px){ .topbar nav { gap:10px; } .brand { gap:8px; } .brand span { font-size:1.2rem; } .topbar .btn-sm { padding:6px 10px; } }
+
 /* ---- cricket effects (all switched off for people who ask for less motion) ---- */
 .fly { position:fixed; z-index:65; width:var(--s,46px); height:var(--s,46px); pointer-events:none; animation:fly .85s cubic-bezier(.2,.7,.4,1) forwards; }
 @keyframes fly { to { transform:translate(var(--tx),var(--ty)) rotate(900deg) scale(.35); opacity:0; } }
@@ -331,6 +348,12 @@ function burst(host, n = 28, spread = 220) {
   }
   document.body.appendChild(layer); setTimeout(() => layer.remove(), 1500);
 }
+/* ---- dark theme switch ---- */
+const isNight = () => document.documentElement.classList.contains('night');
+const themeSwitch = () => `<button type="button" class="sw" role="switch" aria-checked="${isNight()}" data-theme title="Dark theme"><i><img src="${LOGO}" alt=""></i><span>Dark theme</span></button>`;
+function setNight(on) { document.documentElement.classList.toggle('night', on); $$('[data-theme]').forEach(b => b.setAttribute('aria-checked', on)); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-theme]')) return; const on = !isNight(); setNight(on); try { localStorage.msa_theme = on ? 'dark' : 'light'; } catch { /* private window: lasts until the page closes */ } });
+window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.newValue === 'dark'); }); // other open windows follow
 /** A ball flies off an element, with an optional label such as "+₹ 10,000" (a new bid). */
 function hit(host, label = '', size = 1) {
   if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = LOGO; b.alt = ''; b.className = 'fly';
@@ -594,7 +617,7 @@ const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><d
 /* ---- the page players open from WhatsApp ---- */
 async function pageJoin(id, token) {
   const here = location.hash, still = () => location.hash === here, saved = 'msa_join_' + id;
-  const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}</div>${body}</main>`);
+  const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}${themeSwitch()}</div>${body}</main>`);
   const say = (a, h, p, extra = '') => frame(a, `<div class="card" style="text-align:center"><h2>${h}</h2><p class="muted">${p}</p>${extra}</div>`);
   if (!cloudOn()) return say(null, 'Sign-up is not ready', 'The organiser has not connected it yet.');
   render('<main class="wrap join"><p class="muted" style="text-align:center">Loading…</p></main>');
@@ -966,7 +989,7 @@ function render(html) { $('#app').innerHTML = html; }
 function shell(body, t = null, tab = '') {
   const tabs = [['overview', 'Overview'], ['settings', 'Settings'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() ? [['signups', 'Sign-ups']] : []), ['control', 'Control Room'], ['results', 'Results']];
   return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt=""><span>${APP_NAME}</span></a>
-    <nav><a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
+    <nav>${themeSwitch()}<a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
   ${t ? `<div class="t-head"><div class="wrap"><div class="t-title">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
     <div><h1>${esc(t.name)}</h1><span class="badge badge-${t.status}" id="hdrBadge">${t.status}</span></div></div>
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
