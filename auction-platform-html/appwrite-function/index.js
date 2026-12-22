@@ -77,7 +77,11 @@ module.exports = async ({ req, res, error }) => {
 
   /** First use: make the private tables and the picture bucket. Safe to repeat. */
   async function setup() {
-    const exists = e => { if (e.status !== 409) throw e; };
+    // Look first: on the free plan, asking for a second database or bucket is refused even when it is the same one.
+    const make = async (at, path, body) => {
+      const there = () => api('GET', at).then(() => true, ifMissing(false));
+      if (!await there()) await api('POST', path, body).catch(async e => { if (!await there()) throw e; });
+    };
     const text = (k, size) => ({ key: k, type: 'varchar', size, required: false }), of = type => k => ({ key: k, type, required: false }), int = of('integer'), bool = of('boolean'), big = of('mediumtext');
     const tables = {
       auctions: [[text('name', 150), text('sport', 30), text('venue', 200), text('date', 40), int('fee'), text('upi', 100), bool('open')], []],
@@ -88,9 +92,9 @@ module.exports = async ({ req, res, error }) => {
       pics: [[text('doc', 16), big('data')], [{ key: 'doc', type: 'key', attributes: ['doc'] }]],
       docs: [[text('name', 150), int('rev'), text('by', 16), bool('gone')], []], // made last: when it is there, the others are too
     };
-    await api('POST', '/tablesdb', { databaseId: DB, name: 'Matchstick Auctions' }).catch(exists);
-    for (const [id, [columns, indexes]] of Object.entries(tables)) await api('POST', `/tablesdb/${DB}/tables`, { tableId: id, name: id, permissions: [], rowSecurity: false, columns, indexes }).catch(exists);
-    await api('POST', '/storage/buckets', { bucketId: PICS, name: 'Sign-up pictures', permissions: [], fileSecurity: false, maximumFileSize: 1048576, allowedFileExtensions: ['jpg'] }).catch(exists);
+    await make(`/tablesdb/${DB}`, '/tablesdb', { databaseId: DB, name: 'Matchstick Auctions' });
+    for (const [id, [columns, indexes]] of Object.entries(tables)) await make(`/tablesdb/${DB}/tables/${id}`, `/tablesdb/${DB}/tables`, { tableId: id, name: id, permissions: [], rowSecurity: false, columns, indexes });
+    await make(`/storage/buckets/${PICS}`, '/storage/buckets', { bucketId: PICS, name: 'Sign-up pictures', permissions: [], fileSecurity: false, maximumFileSize: 1048576, allowedFileExtensions: ['jpg'] });
     for (let i = 0; i < 8; i++) {
       const all = await Promise.all(Object.keys(tables).map(id => api('GET', `/tablesdb/${DB}/tables/${id}`)));
       if (all.every((t, n) => { const [c, x] = Object.values(tables)[n]; return t.columns.length >= c.length && t.indexes.length >= x.length && [...t.columns, ...t.indexes].every(z => z.status === 'available'); })) return;
