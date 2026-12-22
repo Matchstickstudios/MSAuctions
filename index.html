@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F1713">
 <title>StrikeBid · Cricket player auction by Matchstick</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMDAiIHI9Ijk0IiBmaWxsPSIjRjM3MDIxIi8+PHBhdGggZD0iTTE0MiA2MkMxMzQgNDAgMTEyIDM0IDk2IDM2QzcwIDM5IDU2IDU0IDU4IDcyQzYxIDk4IDEzOSA5OCAxNDIgMTI4QzE0NCAxNDggMTI2IDE2MyAxMDIgMTY0QzgwIDE2NSA2NCAxNTYgNTcgMTM3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNDIgNjJDMTM0IDQwIDExMiAzNCA5NiAzNkM3MCAzOSA1NiA1NCA1OCA3MkM2MSA5OCAxMzkgOTggMTQyIDEyOEMxNDQgMTQ4IDEyNiAxNjMgMTAyIDE2NEM4MCAxNjUgNjQgMTU2IDU3IDEzNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzgxRjM1IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1kYXNoYXJyYXk9IjUgMTEiLz48L3N2Zz4="><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&family=Jost:wght@500;700&display=swap" rel="stylesheet">
@@ -276,7 +277,7 @@ dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-
 } }
 .whys { margin:8px 0; } .whys .chip { border:1px solid var(--field); color:var(--text); font:inherit; font-size:.88rem; text-align:left; cursor:pointer; } .whys .chip:hover { border-color:var(--accent); }
 @media (hover:hover) { .team-btn:has(kbd) b { padding-right:22px; } }
-@media (max-width:820px){ .bidbox:not(.done) .stats,.bidbox:not(.done) .bid-log { display:none; } .bidbox:not(.done) .chip { font-size:.82rem; padding:1px 7px; } .bidbox:not(.done) .stage-photo { width:72px; height:82px; } .bid-r h2 { font-size:1.3rem; } }
+@media (max-width:820px){ .bidbox:not(.done) .bid-log { display:none; } .bidbox:not(.done) .chip { font-size:.82rem; padding:1px 7px; } .bidbox:not(.done) .stage-photo { width:72px; height:82px; } .bid-r h2 { font-size:1.3rem; } }
 /* the Next bid bar */
 .nextbid { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:6px 12px; margin:0; } .nextbid label { margin:0; font:800 1.35rem/1.1 var(--ff-display); color:var(--text); } .nextbid .hint,.nextbid .ferr { grid-column:1/-1; margin:0; }
 .nb { display:flex; } .nb button { width:46px; border:1px solid var(--field); background:var(--panel); color:var(--text); font:700 1.4rem/1 var(--ff-body); cursor:pointer; } .nb button:first-child { border-radius:var(--r) 0 0 var(--r); } .nb button:last-child { border-radius:0 var(--r) var(--r) 0; } .nb button:hover:not(:disabled) { background:var(--panel2); } .nb button:disabled { opacity:.45; cursor:default; }
@@ -288,18 +289,57 @@ dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-
 .savebar.on { position:sticky; bottom:0; z-index:20; margin:0 -22px -22px; padding:14px 22px; background:var(--panel); border-top:3px solid var(--grass); border-radius:0 0 13px 13px; box-shadow:0 -10px 26px rgba(18,12,9,.16); animation:barIn .3s var(--ease); } .savebar.on [role=status] { margin-right:auto; }
 @keyframes barIn { from { opacity:0; transform:translateY(20px); } } form:has(.savebar.on) :is(input,select) { scroll-margin-bottom:120px; } body:has(.savebar.on) .toast { bottom:100px; }
 @media (max-width:520px){ .savebar.on [role=status] { flex-basis:100%; } .savebar.on .btn { flex:1; padding:13px 10px; font-size:1rem; } }
+.card[hidden] + .card { margin-top:0; } .cr .card:not([hidden]) ~ .card { margin-top:18px; } .big-next a.btn { text-align:center; }
+/* ---- like an app ---- */
+.badge-archived { background:var(--panel2); color:var(--text); }
+:root { --bar:0px; } html { -webkit-tap-highlight-color:transparent; scroll-padding-top:130px; } a,button,label,summary,input,select { touch-action:manipulation; }
+.topbar { padding-top:max(12px,env(safe-area-inset-top)); } .t-head { position:sticky; z-index:19; } [data-install][hidden] { display:none!important; }
+.tabbar,.fab { display:none; }
+@media (prefers-reduced-motion:no-preference) { @view-transition { navigation:auto; } ::view-transition-group(root) { animation-duration:.22s; } }
+/* popup with a form: title on top, buttons at the bottom, the fields scroll between them */
+dialog.form-pop { width:min(660px,calc(100vw - 32px)); padding:0; overflow:hidden; } .form-pop form { display:flex; flex-direction:column; max-height:calc(100dvh - 42px); }
+.bid-h h2 { margin:0 auto 0 0; font-size:1.65rem; color:#FFF; overflow-wrap:anywhere; }
+.pop-in { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:20px 22px 8px; display:grid; gap:0 16px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; } .pop-in .fields { display:contents; } .pop-in > .wide,.pop-in > .alert { grid-column:1/-1; }
+.form-pop .pop-b { flex-flow:row-reverse wrap; justify-content:flex-start; padding:14px 22px; border-top:1px solid var(--line2); }
+.pic { display:flex; align-items:center; gap:14px; } .pic .avatar { width:64px; height:64px; font-size:1.4rem; } .pic input { min-width:0; flex:1; }
+.menu { display:grid; padding:8px; } .menu :is(a,button) { display:flex; align-items:center; gap:16px; min-height:54px; padding:8px 16px; border:0; border-radius:10px; background:none; color:var(--text)!important; font:600 1.05rem/1.3 var(--ff-body); text-align:left; cursor:pointer; } .menu :is(a,button):hover,.menu .active { background:var(--panel2); } .menu hr { width:calc(100% - 32px); margin:6px 16px; border:0; border-top:1px solid var(--line2); }
+.ico { flex:none; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+dialog.sheet { padding:0; }
+@media (max-width:760px){
+  html:has(dialog[open]) { overflow:hidden; }
+  body:has(.tabbar) { --bar:calc(64px + env(safe-area-inset-bottom)); padding-bottom:var(--bar); }
+  .tabbar { position:fixed; inset:auto 0 0; z-index:30; display:flex; height:var(--bar); padding:0 4px env(safe-area-inset-bottom); background:var(--panel); border-top:1px solid var(--line2); box-shadow:0 -6px 20px rgba(18,12,9,.1); user-select:none; -webkit-user-select:none; }
+  .tabbar :is(a,button) { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:0 2px; border:0; background:none; color:var(--muted)!important; font:600 .78rem/1.2 var(--ff-body); white-space:nowrap; cursor:pointer; transition:transform .15s; } .tabbar :is(a,button):active { transform:scale(.92); }
+  .tabbar .ico { box-sizing:content-box; padding:3px 15px; border-radius:99px; transition:background .2s; } .tabbar .active { color:var(--text)!important; font-weight:700; } .tabbar .active .ico { background:var(--accent); color:var(--accent-ink); }
+  .t-head { position:static; } .t-head .tabs,.topbar nav > .btn:not(.keep),.not-sm { display:none!important; }
+  .t-head .wrap { padding-top:14px; padding-bottom:14px; } .t-head { background:linear-gradient(90deg,rgba(31,23,19,.9),rgba(31,23,19,.5)),var(--scene) center 34.5%/max(100%,1000px) auto,var(--night2); } .t-title { gap:12px; } .t-title img,.t-icon { width:46px; height:46px; font-size:22px; } .t-title h1 { font-size:1.6rem; margin:0 0 2px; }
+  main.wrap { padding-top:18px; padding-bottom:28px; } .wrap { padding-left:16px; padding-right:16px; } .card { padding:18px 16px; }
+  .fab { position:fixed; right:16px; bottom:calc(var(--bar) + 16px); z-index:25; display:inline-flex; padding:14px 22px; border-radius:99px; box-shadow:0 8px 24px rgba(18,12,9,.35); } body:has(.fab) main.wrap { padding-bottom:84px; }
+  .toast { bottom:calc(var(--bar) + 18px); } body:has(.fab) .toast { bottom:calc(var(--bar) + 82px); } body:has(.savebar.on) .toast { bottom:calc(var(--bar) + 130px); } body:has(dialog.form-pop[open]) .toast { inset:12px auto auto 50%; }
+  .savebar.on { bottom:var(--bar); margin:0 -16px -18px; padding:14px 16px; }
+  .btn:active,.t-card:active,.pick-p:active,.team-btn:active:not(:disabled) { transform:scale(.97); }
+  .toast { width:max-content; max-width:calc(100vw - 32px); }
+  main .tabs { flex-wrap:nowrap!important; } main .card > .row > :is(input[type=search],select) { flex:1 1 140px; width:auto; max-width:none!important; }
+  /* popups come up from the bottom */
+  dialog.pop:not(.bidbox),dialog.bidbox.done { width:100vw; margin:auto 0 0; max-height:calc(100dvh - 24px - env(safe-area-inset-top)); border-width:3px 0 0; border-color:var(--grass); border-radius:20px 20px 0 0; padding-bottom:calc(26px + env(safe-area-inset-bottom)); }
+  dialog.pop:not(.bidbox)[open],dialog.bidbox.done[open] { animation:sheetIn .32s var(--ease); } @keyframes sheetIn { from { transform:translateY(100%); } }
+  dialog.pop:is(.form-pop,.sheet) { padding-bottom:env(safe-area-inset-bottom); } .form-pop form { max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } .form-pop .pop-b { flex-flow:row-reverse; padding:12px 16px; } .form-pop .pop-b .btn { flex:1; padding:13px 8px; } .pop-in { padding:18px 16px 6px; }
+  .bidbox:not(.done) .bid-h { padding-top:max(12px,env(safe-area-inset-top)); } .bidbox:not(.done) .big-actions { padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+  /* player and team tables become a list */
+  .rows,.rows tbody { display:block; } .rows tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:14px 0; border-bottom:1px solid var(--line2); } .rows tr:first-child,.rows .no-sm { display:none; } .rows td { border:0; padding:0; } .rows td:nth-child(1 of :not(.no-sm)) { flex:1 0 100%; } .rows td[data-l]::before { content:attr(data-l) " "; color:var(--muted); font-size:.88rem; } .rows td:has(.actions) { margin-left:auto; } .rows .actions .btn { min-height:40px; } .rows tr:hover td { background:none; }
+}
+@media (max-width:460px){ .pop-in { grid-template-columns:minmax(0,1fr); } }
+@media print { .tabbar,.fab { display:none!important; } .t-head { position:static; } }
 
 /* ---- parts only the standalone app has ---- */
 .cloud { white-space:nowrap; } .cloud.offline,.cloud.error,.cloud.clash,.cloud.full { color:#FFE9A8!important; } #clash { border-left:8px solid var(--accent); }
 @media (max-width:760px){ .cloud.saved span,.cloud.saving span { display:none; } .topbar nav a.cloud { display:inline-block!important; }
-  .topbar nav a.cloud:is(.offline,.error,.clash,.full) { position:fixed; left:12px; bottom:12px; z-index:60; margin:0; padding:9px 14px; border-radius:8px; background:#1F1713; box-shadow:0 2px 10px rgba(0,0,0,.35); } }
+  .topbar nav a.cloud:is(.offline,.error,.clash,.full) { position:fixed; left:12px; bottom:calc(var(--bar) + 12px); z-index:26; margin:0; padding:9px 14px; border-radius:8px; background:#1F1713; box-shadow:0 2px 10px rgba(0,0,0,.35); } }
 .join { max-width:620px; } .join > * + * { margin-top:18px; } .join .alert { margin-bottom:0; } .join .btn-lg { white-space:normal; } .qr { width:min(300px,100%); margin:0 auto 16px; background:#fff; padding:8px; border:1px solid var(--line2); border-radius:12px; } .qr svg { display:block; width:100%; height:auto; } @media (hover:hover) and (pointer:fine) { .only-phone { display:none; } }
 .su-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 0; border-bottom:1px solid var(--line2); } .su-row .grow { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; } .su-row .actions { flex:0 1 auto; align-items:flex-start; } .avatar[data-pic] { overflow:hidden; } .avatar[data-pic] img { width:100%; height:100%; object-fit:cover; }
 .proof { flex:none; width:56px; height:80px; padding:0; border:1px solid var(--field); border-radius:6px; overflow:hidden; background:var(--panel2); color:var(--muted); font-size:.7rem; cursor:pointer; } .proof img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
 body.ovl { background:#00b140; } /* green screen: remove it in OBS with a Chroma Key filter */
-.c-no { color:var(--bad); } .stat-fields { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
-.stats { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:10px; text-align:left; } .stats b { display:block; font-family:var(--ff-display); font-size:1.7rem; font-weight:700; line-height:1.1; } .stats span { font-size:.88rem; color:var(--muted); }
-.pstats { gap:1vh 2.6vw; margin:.6vh 0 0; background:var(--night); border-radius:1.4vh; padding:1.2vh 1.8vw; } .pstats b { font-size:5vh; } .pstats span { font-size:2.1vh; } .pmain.enter .pstats { animation:slide .45s .26s var(--ease) both; }
+.c-no { color:var(--bad); }
 .signup { border-color:var(--grass); border-bottom-width:6px; }
 .linkbox { font-size:.95rem; background:var(--bg2); border:1px dashed var(--field); border-radius:8px; padding:10px 14px; word-break:break-all; color:var(--text); }
 .howto { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; font-size:.95rem; }
@@ -357,27 +397,13 @@ const STORE = 'bidarena_v1'; // storage key kept so data from the earlier versio
 const SPORTS = {
   cricket: { name: 'Cricket', icon: '🏏', enabled: true, roles: ['Batsman', 'Bowler', 'All-Rounder', 'Wicket-Keeper'],
     fields: { batting_style: { label: 'Batting Style', options: ['Right-hand bat', 'Left-hand bat'] },
-              bowling_style: { label: 'Bowling Style', options: ['None', 'Right-arm fast', 'Right-arm medium', 'Right-arm off-spin', 'Right-arm leg-spin', 'Left-arm fast', 'Left-arm medium', 'Left-arm orthodox', 'Left-arm chinaman'] } },
-    // al = other column titles the CSV import accepts (compared without spaces or punctuation)
-    stats: { matches: { label: 'Matches', short: 'Mat', al: ['mat', 'matchesplayed', 'totalmatches'] },
-             runs: { label: 'Runs', short: 'Runs', al: ['totalruns', 'runsscored'] },
-             bat_avg: { label: 'Batting Average', short: 'Bat avg', dec: true, al: ['average', 'avg', 'batavg', 'battingavg'] },
-             strike_rate: { label: 'Strike Rate', short: 'SR', dec: true, al: ['sr', 'battingstrikerate'] },
-             wickets: { label: 'Wickets', short: 'Wkts', al: ['wkts', 'wkt', 'totalwickets', 'wicketstaken'] },
-             bowl_avg: { label: 'Bowling Average', short: 'Bowl avg', dec: true, al: ['bowlavg', 'bowlingavg'] } } },
+              bowling_style: { label: 'Bowling Style', options: ['None', 'Right-arm fast', 'Right-arm medium', 'Right-arm off-spin', 'Right-arm leg-spin', 'Left-arm fast', 'Left-arm medium', 'Left-arm orthodox', 'Left-arm chinaman'] } } },
   football: { name: 'Football', icon: '⚽', enabled: false, roles: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'], fields: { preferred_foot: { label: 'Preferred Foot', options: ['Right', 'Left', 'Both'] } } },
   kabaddi: { name: 'Kabaddi', icon: '🤼', enabled: false, roles: ['Raider', 'Defender', 'All-Rounder'], fields: {} },
 };
 const sport = k => SPORTS[k] || SPORTS.cricket;
 
-/* ---------------- player stats & consent ---------------- */
-/** A stat as typed or imported → number, or null when blank or not a plain number ("-", "NA"). */
-function parseStat(v, dec) {
-  const s = String(v ?? '').replace(/[,\s]/g, ''); if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
-  const n = +s; return n > 999999 ? null : dec ? Math.round(n * 100) / 100 : Math.round(n);
-}
-/** Stats that have a value, ready to show: [{ short, value }]. */
-const statList = (sp, p) => Object.entries(sp.stats || {}).filter(([k]) => p.stats?.[k] != null).map(([k, d]) => ({ short: d.short, value: p.stats[k].toLocaleString('en-IN') }));
+/* ---------------- consent ---------------- */
 /** Consent answer → true, false, or null when blank or unclear. */
 function parseConsent(v) {
   const s = String(v ?? '').toLowerCase().replace(/[’‘]/g, "'").trim(); if (!s) return null;
@@ -386,7 +412,7 @@ function parseConsent(v) {
 }
 const consentText = p => p.consent === true ? 'Yes' : p.consent === false ? 'No' : '';
 /** What the projector and overlay may show. A player who answered No appears with name, role and playing style only. */
-const forScreen = p => p && p.consent === false ? { ...p, photo: null, age: null, city: '', statList: [] } : p;
+const forScreen = p => p && p.consent === false ? { ...p, photo: null, age: null, city: '' } : p;
 
 /* ---------------- helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -531,10 +557,11 @@ function bidBar(stepAt, purse, paint) {
 // As soon as something is edited, the Save button stays in view at the bottom of the screen until it is saved or undone.
 let editing = null;
 const unsaved = () => editing?.on() ? editing : null;
-const leaveOk = () => sure('You changed the settings, but did not save them.', 'Leave without saving', { title: 'Leave without saving?', no: 'Stay here', bad: true });
+const leaveOk = (verb = 'Leave') => sure('What you changed is not saved yet.', verb + ' without saving', { title: verb + ' without saving?', no: verb === 'Leave' ? 'Stay here' : 'Keep editing', bad: true });
+const formState = f => JSON.stringify([...new FormData(f)].map(([k, v]) => [k, v instanceof File ? v.name : v]));
 /** failed: the server sent the form back with an error, so what it shows is not saved yet. */
 function saveBar(form, failed = false) {
-  const bar = $('.savebar', form), snap = () => JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v])), was = snap();
+  const bar = $('.savebar', form), snap = () => formState(form), was = snap();
   const me = editing = { at: location.hash, done: false, on: () => !me.done && form.isConnected && (failed || snap() !== was) };
   const look = () => { const on = me.on(); if (bar.classList.contains('on') === on) return; bar.classList.toggle('on', on); $('[role=status]', bar).textContent = on ? 'Changes not saved' : ''; };
   form.addEventListener('input', look); form.addEventListener('change', look); look();
@@ -544,6 +571,56 @@ function saveBar(form, failed = false) {
   };
 }
 addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); }); // closing the tab: the browser asks in its own words
+
+/* ---------------- add and edit in a popup ---------------- */
+/** Open a popup with a form in it. ✕, Cancel, Escape and a click beside it close it, and ask first when something was changed. */
+function formPop(d, closed = () => {}) {
+  const f = $('form', d), was = formState(f); let down = null;
+  const me = editing = { at: location.hash, done: false, on: () => !me.done && d.open && f.isConnected && formState(f) !== was };
+  const ask = async () => { if (me.on() && !await leaveOk('Close')) return; me.done = true; if (d.open) d.close(); };
+  d.addEventListener('cancel', e => { if (e.target === d) { e.preventDefault(); ask(); } }); // choosing no file also sends "cancel", from the file field
+  d.addEventListener('close', () => closed());
+  d.addEventListener('pointerdown', e => { down = e.target; }); d.addEventListener('click', e => { if (e.target === d && down === d) ask(); });
+  $$('[data-close]', d).forEach(b => b.onclick = ask);
+  d.showModal(); (matchMedia('(hover:hover) and (pointer:fine)').matches ? $('input:not([type=hidden])', f) : d).focus(); // on a phone the keyboard stays away until a field is tapped
+}
+/** Show the chosen picture beside its file field. */
+document.addEventListener('change', e => {
+  const pic = e.target.closest?.('.pic'), file = e.target.files?.[0]; if (!pic || !file || !/^image\//.test(file.type)) return;
+  const old = $('.avatar', pic), img = new Image(); img.className = old.className; img.alt = ''; img.src = URL.createObjectURL(file); old.replaceWith(img);
+});
+
+/* ---------------- like an app: menu, tabs that stay in view, install ---------------- */
+document.addEventListener('click', e => {
+  const m = $('#menu'); if (!m) return;
+  if (e.target.closest('[data-menu]')) return m.showModal();
+  if (m.open && (e.target === m || e.target.closest('#menu a,#menu .x'))) m.close();
+});
+let headEye = null;
+/** The auction's tabs stay under the top bar while the page scrolls; its picture and name scroll away. */
+function pinTabs() {
+  const on = $('main .tabs .active'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 40; // on a phone the filter row scrolls sideways
+  headEye?.disconnect(); const h = $('.t-head'), n = h && $('.tabs', h), b = $('.topbar'); if (!n || !b) return;
+  headEye = new ResizeObserver(() => { h.style.top = b.offsetHeight - h.offsetHeight + n.offsetHeight + 'px'; }); headEye.observe(h);
+}
+let installAsk = null;
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const canInstall = () => !!installAsk || isIos && location.protocol === 'https:' && !navigator.standalone;
+const showInstall = () => $$('[data-install]').forEach(b => { b.hidden = !canInstall(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; showInstall(); });
+addEventListener('appinstalled', () => { installAsk = null; showInstall(); toast('Installed. Open it from your home screen or apps.'); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-install]')) return; $('#menu')?.close();
+  if (installAsk) { const a = installAsk; installAsk = null; a.prompt(); a.userChoice.finally(showInstall); }
+  else sure('Tap the Share button in your browser, then choose “Add to Home Screen”.', 'OK', { title: 'Install on this device', no: 'Close' });
+});
+
+/** The live auction page before there is anything to auction: what is missing, and where to add it. */
+function setupFirst(teams, players, url) {
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, few = teams < 2;
+  return `<h2 style="margin:0">${few ? 'Add your teams first' : 'Add your players first'}</h2><p class="muted" style="margin:8px 0 0">You need at least 2 teams and 1 player to start. You have ${n(teams, 'team')} and ${n(players, 'player')}.</p>
+    <div class="big-next">${few ? `<a class="btn btn-lg" href="${url.teams}">Add teams →</a>` : ''}${players ? '' : `<a class="btn btn-lg ${few ? 'btn-ghost' : ''}" href="${url.players}">Add players${few ? '' : ' →'}</a>`}${few || players ? '' : `<a class="btn btn-lg btn-ghost" href="${url.link}">Share the sign-up link</a>`}</div>`;
+}
 
 /* ---- dark theme switch ---- */
 const isNight = () => document.documentElement.classList.contains('night');
@@ -627,10 +704,17 @@ function reload() {
 const newId = () => DB.seq++;
 const T = id => DB.tournaments.find(t => t.id === +id);
 // Other windows (projector/overlay) re-read data when this window saves.
+/* Installed on a phone or computer, the site opens in its own window, and also without internet. The files next to this one are needed for that. */
+if (location.protocol === 'https:' && !/^#\/(join|screen)\//.test(location.hash)) {
+  for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), { rel, href }));
+  navigator.serviceWorker?.register('sw.js').catch(() => { /* it still works as a normal page */ });
+}
 window.addEventListener('storage', e => { if (e.key === STORE) { reload(); onExternalChange(); } });
 let onExternalChange = () => {};
 
 /* ---------------- auction engine ---------------- */
+/** Players who take part. Archived players keep their details, but are left out of the auction, counts and downloads. */
+const inList = t => t.players.filter(p => p.status !== 'archived');
 function slabs(t) { const s = (t.slabs || []).filter(r => r.step > 0).sort((a, b) => a.from - b.from); return s.length ? s : [{ from: 0, step: Math.max(1, Math.round(t.base / 10)) }]; }
 function stepFor(t, amt) { let step = 0; for (const r of slabs(t)) if (amt >= r.from) step = r.step; return step || slabs(t)[0].step; }
 function nextBid(t) { return t.cur.team ? t.cur.bid + stepFor(t, t.cur.bid) : t.cur.bid; }
@@ -712,10 +796,10 @@ function act(t, action, p = {}) {
 function stateOf(t) {
   const teams = teamStats(t), c = t.cur, cats = Object.fromEntries(t.cats.map(x => [x.id, x.name]));
   const pl = c.pid ? t.players.find(x => x.id === c.pid) : null;
-  const counts = { available: 0, sold: 0, unsold: 0 }; t.players.forEach(x => counts[x.status]++);
+  const counts = { available: 0, sold: 0, unsold: 0 }; inList(t).forEach(x => counts[x.status]++);
   return {
     v: t.v || 0, bidStatus: c.status, bid: c.bid, next: c.status === 'bidding' ? nextBid(t) : 0, teams, counts,
-    player: pl && { ...pl, category: cats[pl.cat] || null, extras: Object.values(pl.extra || {}).filter(v => v && v !== 'None'), statList: statList(sport(t.sport), pl) },
+    player: pl && { ...pl, category: cats[pl.cat] || null, extras: Object.values(pl.extra || {}).filter(v => v && v !== 'None') },
     leader: c.team ? teams.find(x => x.id === c.team) : null,
     bids: t.bids.filter(b => b.pid === c.pid).slice(-6).reverse().map(b => ({ ...b, name: (teams.find(x => x.id === b.team) || {}).name })),
     recent: t.players.filter(x => x.status === 'sold').sort((a, b) => b.soldAt - a.soldAt).slice(0, 8).map(x => ({ ...x, short: (teams.find(y => y.id === x.team) || {}).short })),
@@ -744,11 +828,9 @@ function makeSample() {
   t.players = ['Arjun Mehta', 'Kabir Nair', 'Rohan Desai', 'Vikram Shetty', 'Aditya Kulkarni', 'Sameer Khan', 'Farhan Ali', 'Nikhil Verma', 'Meera Joshi', 'Suresh Babu', 'Imran Sheikh', 'Joseph Mathew', 'Pranav Gowda', 'Deepak Yadav', 'Lokesh Naidu', 'Tarun Bhat', 'Harish Menon', 'Ganesh Pillai', 'Aman Chawla', 'Dev Rathod', 'Ishaan Pawar', 'Kiran Hegde', 'Neel Thomas', 'Yash Solanki'].map((name, i) => {
     const c = t.cats[i < 6 ? 0 : i < 18 ? 1 : 2], bowls = i % 4 === 1 || i % 4 === 2;
     return { id: newId(), name, cat: c.id, role: roles[i % 4], extra: { batting_style: bat[i % 3 ? 0 : 1], bowling_style: bowls ? bowl[i % 5 === 1 ? 0 : i % 5] : 'None' },
-      stats: i < 18 ? { matches: 12 + i * 3, runs: 140 + (i * 137) % 900, bat_avg: 18.5 + i % 7 * 3.2, strike_rate: 104.5 + i % 6 * 7.3, ...(bowls ? { wickets: 8 + i * 2, bowl_avg: 17.4 + i % 5 * 2.1 } : {}) } : {},
       consent: name === 'Meera Joshi' ? false : i === 11 ? null : true, age: i < 18 ? 20 + i % 14 : 17 + i % 3, city: ['Hosur', 'Bengaluru', 'Krishnagiri', 'Salem'][i % 4], phone: '', base: c.base, order: i + 1, photo: i % 5 === 4 ? null : uri(drawnFace(i)), status: 'available', team: null, price: null };
   });
-  t.players.forEach(p => Object.keys(p.stats).forEach(k => { p.stats[k] = Math.round(p.stats[k] * 100) / 100; }));
-  const sign = (n, name, status, more = {}) => ({ id: n.toString(16).repeat(32), auction: t.cloud, name, role: roles[n % 4], extra: { batting_style: bat[0], bowling_style: 'None' }, stats: { matches: 10 + n, runs: 200 + n * 31 }, consent: true, age: 21 + n, city: 'Hosur', phone: '000000000' + n, fee: 200, utr: '00000000100' + n, proof: null, status, note: '', face: 30 + n, ...more });
+  const sign = (n, name, status, more = {}) => ({ id: n.toString(16).repeat(32), auction: t.cloud, name, role: roles[n % 4], extra: { batting_style: bat[0], bowling_style: 'None' }, consent: true, age: 21 + n, city: 'Hosur', phone: '000000000' + n, fee: 200, utr: '00000000100' + n, proof: null, status, note: '', face: 30 + n, ...more });
   t.practice = { fee: 200, upi: 'practice@sample', open: true, signups: [sign(1, 'Ravi Practice', 'submitted'), sign(2, 'Sunita Practice', 'submitted'), sign(3, 'Manoj Practice', 'submitted'), sign(4, 'Asha Practice', 'rejected', { note: 'We could not find this payment.' }), sign(5, 'Bala Practice', 'started', { utr: null })] };
   t.practice.signups.forEach(s => { if (s.utr) s.proof = s.id + '-0'; });
   const before = DB.tournaments; DB.tournaments = was ? before.map(x => (x === was ? t : x)) : [...before, t];
@@ -766,20 +848,20 @@ function makeSample() {
 const LEAGUE_TEAMS = [['Mumbai Mariners', 'MUM', '#5BB0FF'], ['Chennai Chargers', 'CHE', '#FFD23F'], ['Bengaluru Blazers', 'BLR', '#FF6B6B'], ['Kolkata Comets', 'KOL', '#C89BFF'], ['Delhi Defenders', 'DEL', '#7FA8FF'], ['Hyderabad Hawks', 'HYD', '#FF8A3D'], ['Jaipur Jaguars', 'JAI', '#FF9ED2'], ['Punjab Panthers', 'PUN', '#E0565B'], ['Ahmedabad Arrows', 'AHM', '#D9B36C'], ['Lucknow Lancers', 'LKO', '#6FD6E8'], ['Team 11', 'T11', '#E8E0D8'], ['Team 12', 'T12', '#B9A7F0'], ['Team 13', 'T13', '#FFB08A']]; // the last three are for the organiser to name
 const LEAGUE_SETS = [['Marquee players', 200], ['Capped batters', 75], ['Capped all-rounders', 75], ['Capped wicket-keepers', 75], ['Capped fast bowlers', 75], ['Capped spinners', 75], ['Uncapped batters', 30], ['Uncapped all-rounders', 30], ['Uncapped wicket-keepers', 30], ['Uncapped fast bowlers', 30], ['Uncapped spinners', 30]]; // lowest base price in lakh; players come up set by set
 // name|set|role|bat|bowling|age|place|base in lakh|matches|runs|bat avg|strike rate|wickets|bowl avg
-const LEAGUE_PLAYERS = 'Aarav Bhandari|0|0|L|0|26|Hyderabad|200|197|6367|40.4|150.9|0|0;Chetan Sahni|0|1|R|2|32|Hosur|200|195|491|7.2|94.0|222|20.6;Lachlan Whitford|0|2|R|3|24|Australia|200|205|4805|29.3|137.5|246|26.3;Girish Kothari|0|3|R|0|28|Delhi|200|120|3811|39.7|151.2|0|0;Kartik Agnihotri|0|0|L|0|28|Lucknow|200|205|5231|31.9|127.0|0|0;Toby Hartcastle|0|1|R|6|30|England|200|172|794|13.2|107.0|221|27.0;Naveen Rane|0|2|R|1|35|Kolkata|200|193|4029|26.1|151.5|227|30.8;Rishab Kapadia|0|3|R|0|34|Ahmedabad|200|188|5640|37.5|126.9|0|0;Pieter Vosloo|0|0|L|0|32|South Africa|200|178|3873|27.2|129.3|0|0;Siddharth Vohra|0|1|R|4|31|Bengaluru|200|157|533|9.7|109.2|147|20.6;Vedant Parekh|0|2|R|5|34|Mohali|200|182|4105|28.2|129.0|167|19.9;Callum Redfern|0|3|R|0|24|New Zealand|200|159|3052|24.0|137.3|0|0;Anirudh Jadhav|0|0|L|0|34|Chennai|200|173|5328|38.5|152.2|0|0;Darshan Trivedi|1|0|R|0|29|Jaipur|150|60|1507|31.4|153.3|0|0;Jermaine Alcott|1|0|R|0|35|West Indies|100|120|3206|33.4|145.6|0|0;Harshil Namboodiri|1|0|R|0|24|Mumbai|75|70|1842|32.9|153.0|0|0;Lakshay Goswami|1|0|L|0|29|Hyderabad|150|115|2806|30.5|148.2|0|0;Dinuka Wijeratne|1|0|R|0|25|Sri Lanka|100|77|1663|27.0|146.6|0|0;Omkar Talwar|1|0|R|0|32|Ranchi|75|68|1370|25.2|145.2|0|0;Rohit Mhatre|1|0|R|0|29|Delhi|150|109|2153|24.7|137.8|0|0;Rashad Noorzai|1|0|L|0|25|Afghanistan|100|51|983|24.1|157.9|0|0;Tanish Deshmukh|1|0|R|0|31|Kochi|75|78|2134|34.2|147.2|0|0;Vinay Shirke|1|0|R|0|29|Kolkata|150|86|2683|39.0|122.2|0|0;Mitch Calloway|1|0|R|0|31|Australia|100|103|3419|41.5|140.6|0|0;Atharv Malhotra|1|0|L|0|35|Nagpur|75|66|2027|38.4|135.5|0|0;Dhruv Bhosale|1|0|R|0|27|Bengaluru|150|58|1470|31.7|151.7|0|0;Ollie Penhurst|1|0|R|0|33|England|100|94|2120|28.2|149.8|0|0;Hriday Salvi|1|0|R|0|29|Indore|75|94|2669|35.5|137.3|0|0;Manan Kulkarni|1|0|L|0|24|Chennai|150|98|1975|25.2|123.6|0|0;Ruan Steenkamp|1|0|R|0|30|South Africa|100|79|2028|32.1|157.7|0|0;Pranay Bansal|1|0|R|0|26|Pune|75|47|1259|33.5|156.3|0|0;Sanjay Rathore|1|0|R|0|28|Mumbai|150|46|1126|30.6|127.6|0|0;Finn Marlowe|1|0|L|0|25|New Zealand|100|117|2733|29.2|134.5|0|0;Uday Karnik|2|2|R|1|28|Hosur|150|102|2815|34.5|143.0|97|23.2;Zaid Wagh|2|2|R|2|27|Ranchi|100|46|993|27.0|153.9|52|29.8;Delroy Baptiste|2|2|R|3|27|West Indies|75|59|1538|32.6|135.4|53|28.6;Bhavesh Phadke|2|2|L|4|27|Lucknow|150|70|2178|38.9|130.6|82|28.2;Gaurav Kadam|2|2|R|5|32|Kochi|100|90|1800|25.0|141.7|65|26.4;Kasun Ranatunge|2|2|R|6|29|Sri Lanka|75|87|2164|31.1|127.4|89|22.1;Jayesh Upadhyay|2|2|R|1|29|Ahmedabad|150|43|1276|37.1|125.9|48|29.4;Mohit Oberoi|2|2|L|2|24|Nagpur|100|120|2582|26.9|157.3|132|27.4;Idris Stanikzai|2|2|R|3|26|Afghanistan|75|52|1302|31.3|136.0|48|20.8;Rajat Hegde|2|2|R|4|27|Mohali|150|78|2090|33.5|141.2|67|21.7;Shaurya Tambe|2|2|R|5|26|Indore|100|87|1865|26.8|152.1|102|23.9;Tanvir Alam|2|2|L|6|24|Bangladesh|75|114|2945|32.3|149.6|128|29.0;Varun Mistry|2|2|R|1|28|Jaipur|150|44|1365|38.8|128.4|33|26.1;Advik Dwivedi|2|2|R|2|34|Pune|100|103|2752|33.4|152.0|85|27.9;Brodie Kesteven|2|2|R|3|33|Australia|75|94|3105|41.3|122.8|114|20.7;Chirag Sinha|2|2|L|4|33|Hyderabad|150|46|1214|33.0|155.3|39|24.8;Gokul Marathe|2|2|R|5|29|Hosur|100|71|1902|33.5|122.3|68|28.1;Harvey Thornbury|2|2|R|6|35|England|75|68|1354|24.9|147.2|65|30.0;Kunal Chitnis|2|2|R|1|34|Delhi|150|52|1684|40.5|155.5|61|29.0;Nihal Sawant|2|2|L|2|26|Lucknow|100|69|1606|29.1|125.3|77|20.5;Janco Lombaard|3|3|R|0|35|South Africa|150|53|1433|33.8|127.1|0|0;Ritvik Lohar|3|3|R|0|33|Kolkata|100|43|1111|32.3|134.8|0|0;Sohail Barot|3|3|R|0|25|Ahmedabad|75|113|3480|38.5|140.5|0|0;Reuben Tasker|3|3|L|0|34|New Zealand|150|96|3156|41.1|134.2|0|0;Vihaan Sabnis|3|3|R|0|31|Bengaluru|100|66|1578|29.9|142.9|0|0;Arnav Khurana|3|3|R|0|35|Mohali|75|78|2539|40.7|122.9|0|0;Andre Winslow|3|3|R|0|24|West Indies|150|89|2328|32.7|154.2|0|0;Devansh Zaveri|3|3|L|0|28|Chennai|100|72|1388|24.1|141.2|0|0;Hemant Qureshi|3|3|R|0|24|Jaipur|75|107|2722|31.8|142.2|0|0;Nuwan Jayakody|3|3|R|0|25|Sri Lanka|150|120|3600|37.5|145.6|0|0;Madhav Kamble|3|3|R|0|24|Mumbai|100|89|1979|27.8|127.7|0|0;Parth Vaidya|3|3|L|0|26|Hyderabad|75|63|1260|25.0|137.7|0|0;Zahir Mangal|3|3|R|0|32|Afghanistan|150|92|1876|25.5|139.5|0|0;Sahil Palkar|4|1|R|1|35|Ranchi|150|54|166|8.8|87.1|64|28.3;Tejas Iyengar|4|1|R|2|33|Delhi|100|51|217|12.2|97.2|44|22.1;Riley Dunstan|4|1|L|3|34|Australia|75|110|512|13.3|96.2|124|20.2;Yuvan Thakkar|4|1|R|1|27|Kochi|150|60|270|12.9|123.6|51|28.7;Ayaan Naik|4|1|R|2|33|Kolkata|100|79|188|6.8|102.7|60|27.5;Jasper Colebrook|4|1|R|3|24|England|75|93|380|11.7|94.3|83|23.4;Eshan Ghorpade|4|1|L|1|24|Nagpur|150|102|414|11.6|115.8|123|22.2;Jatin Solanki|4|1|R|2|30|Bengaluru|100|57|119|6.0|105.8|48|20.8;Heinrich Naude|4|1|R|3|26|South Africa|75|85|255|8.6|99.0|69|20.8;Mihir Menon|4|1|R|1|25|Indore|150|61|200|9.4|87.3|77|24.2;Raghav Dalvi|4|1|L|2|30|Chennai|100|92|247|7.7|91.2|116|28.6;Blair Hutchens|4|1|R|3|26|New Zealand|75|90|418|13.3|101.0|67|21.9;Sarthak Sethi|4|1|R|1|32|Pune|150|116|426|10.5|116.3|111|25.4;Utkarsh Mahajan|4|1|R|2|24|Mumbai|100|97|241|7.1|116.2|70|27.7;Kemar Lashington|4|1|L|3|35|West Indies|75|95|332|10.0|121.0|68|23.2;Aarav Kulkarni|4|1|R|1|30|Hosur|150|91|347|10.9|102.6|74|28.0;Chetan Bansal|4|1|R|2|27|Ranchi|100|90|245|7.8|111.5|73|29.5;Shafin Karim|4|1|R|3|32|Bangladesh|75|44|93|6.1|106.0|48|23.7;Girish Rathore|4|1|L|1|32|Lucknow|150|98|339|9.9|104.6|105|20.0;Kartik Karnik|4|1|R|2|25|Kochi|100|105|238|6.5|116.9|113|21.9;Declan Moorcroft|5|1|R|4|24|Australia|150|93|439|13.5|119.8|91|19.4;Naveen Wagh|5|1|R|5|35|Ahmedabad|100|75|325|12.4|106.0|59|20.9;Rishab Phadke|5|1|L|6|31|Nagpur|75|62|141|6.5|91.8|61|21.3;Alfie Stanmore|5|1|R|4|25|England|150|117|327|8.0|103.7|90|27.6;Siddharth Kadam|5|1|R|5|33|Mohali|100|107|277|7.4|107.5|78|19.3;Vedant Upadhyay|5|1|R|6|26|Indore|75|97|420|12.4|98.1|93|26.2;Wian Terblanche|5|1|L|4|33|South Africa|150|57|157|7.9|105.9|66|27.5;Anirudh Oberoi|5|1|R|5|27|Jaipur|100|49|202|11.8|105.5|39|26.4;Darshan Hegde|5|1|R|6|27|Pune|75|79|265|9.6|115.1|60|24.3;Corey Blackmore|5|1|R|4|33|New Zealand|150|63|136|6.2|115.8|80|25.7;Harshil Tambe|5|1|L|5|31|Hyderabad|100|117|462|11.3|121.8|90|23.0;Lakshay Mistry|5|1|R|6|25|Hosur|75|91|216|6.8|86.4|81|19.3;Romario Tulloch|5|1|R|4|33|West Indies|150|86|331|11.0|111.6|106|21.1;Omkar Dwivedi|6|0|R|0|23|Delhi|40|21|577|34.4|122.0|0|0;Rohit Sinha|6|0|L|0|21|Lucknow|30|28|674|30.1|148.5|0|0;Tanish Marathe|6|0|R|0|19|Kochi|40|8|200|31.4|154.2|0|0;Vinay Chitnis|6|0|R|0|19|Kolkata|30|25|536|26.8|142.7|0|0;Atharv Sawant|6|0|R|0|24|Ahmedabad|40|18|524|36.4|132.3|0|0;Dhruv Lohar|6|0|L|0|22|Nagpur|30|19|418|27.5|142.8|0|0;Hriday Barot|6|0|R|0|22|Bengaluru|40|15|354|29.5|157.1|0|0;Manan Sabnis|6|0|R|0|21|Mohali|30|6|160|33.4|139.0|0|0;Pranay Khurana|6|0|R|0|19|Indore|40|12|336|35.1|146.3|0|0;Sanjay Zaveri|6|0|L|0|19|Chennai|30|15|428|35.7|141.0|0|0;Uday Qureshi|6|0|R|0|19|Jaipur|40|31|944|38.1|151.1|0|0;Zaid Kamble|6|0|R|0|20|Pune|30|19|627|41.3|123.8|0|0;Bhavesh Vaidya|6|0|R|0|21|Mumbai|40|11|352|40.1|135.8|0|0;Gaurav Palkar|6|0|L|0|20|Hyderabad|30|33|731|27.7|125.5|0|0;Jayesh Iyengar|6|0|R|0|23|Hosur|40|7|162|29.1|150.6|0|0;Mohit Thakkar|6|0|R|0|19|Ranchi|30|32|852|33.3|132.3|0|0;Rajat Naik|6|0|R|0|19|Delhi|40|29|953|41.1|156.9|0|0;Shaurya Ghorpade|6|0|L|0|22|Lucknow|30|23|476|25.9|153.5|0|0;Varun Solanki|6|0|R|0|22|Kochi|40|32|872|34.1|124.3|0|0;Advik Menon|6|0|R|0|20|Kolkata|30|15|381|31.8|139.4|0|0;Chirag Dalvi|6|0|R|0|24|Ahmedabad|40|9|187|26.1|129.9|0|0;Gokul Sethi|6|0|L|0|21|Nagpur|30|8|182|28.5|143.3|0|0;Kunal Mahajan|6|0|R|0|24|Bengaluru|40|9|215|29.9|136.8|0|0;Nihal Bhandari|6|0|R|0|23|Mohali|30|19|386|25.4|142.4|0|0;Ritvik Sahni|6|0|R|0|23|Indore|40|11|335|38.1|135.5|0|0;Sohail Kothari|6|0|L|0|24|Chennai|30|8|258|40.4|124.4|0|0;Vihaan Agnihotri|7|2|R|1|23|Jaipur|40|32|903|35.3|134.8|33|24.0;Arnav Rane|7|2|R|2|24|Pune|30|18|515|35.8|156.4|20|23.8;Devansh Kapadia|7|2|R|3|22|Mumbai|40|33|921|34.9|129.4|36|26.6;Hemant Vohra|7|2|L|4|22|Hyderabad|30|21|465|27.7|142.4|25|24.4;Madhav Parekh|7|2|R|5|21|Hosur|40|6|131|27.4|132.2|7|30.6;Parth Jadhav|7|2|R|6|21|Ranchi|30|27|650|30.1|153.1|23|21.2;Sahil Trivedi|7|2|R|1|23|Delhi|40|8|240|37.6|153.2|9|29.9;Tejas Namboodiri|7|2|L|2|22|Lucknow|30|17|348|25.6|142.6|16|23.2;Yuvan Goswami|7|2|R|3|19|Kochi|40|9|298|41.4|157.2|10|29.2;Ayaan Talwar|7|2|R|4|20|Kolkata|30|6|135|28.3|157.8|5|27.9;Eshan Mhatre|7|2|R|5|23|Ahmedabad|40|28|754|33.7|137.5|20|24.1;Jatin Deshmukh|7|2|L|6|23|Nagpur|30|34|1036|38.1|138.1|29|29.7;Mihir Shirke|7|2|R|1|21|Bengaluru|40|15|483|40.3|139.3|15|24.6;Raghav Malhotra|7|2|R|2|22|Mohali|30|29|709|30.6|149.8|34|26.2;Sarthak Bhosale|7|2|R|3|23|Indore|40|22|522|29.7|131.7|17|30.1;Utkarsh Salvi|7|2|L|4|21|Chennai|30|7|155|27.8|137.3|8|29.3;Aarav Sabnis|7|2|R|5|22|Jaipur|40|17|558|41.1|136.0|18|19.6;Chetan Khurana|7|2|R|6|21|Pune|30|19|627|41.3|149.1|17|29.5;Girish Zaveri|7|2|R|1|24|Mumbai|40|8|163|25.5|123.9|9|27.0;Kartik Qureshi|7|2|L|2|19|Hyderabad|30|12|306|31.9|126.6|11|21.5;Naveen Kamble|7|2|R|3|23|Hosur|40|9|238|33.1|132.6|7|27.8;Rishab Vaidya|7|2|R|4|19|Ranchi|30|27|691|32.0|132.7|22|19.4;Siddharth Palkar|8|3|R|0|20|Delhi|30|21|594|35.4|139.2|0|0;Vedant Iyengar|8|3|L|0|23|Lucknow|30|10|196|24.6|155.4|0|0;Anirudh Thakkar|8|3|R|0|21|Kochi|30|22|508|28.9|127.9|0|0;Darshan Naik|8|3|R|0|23|Kolkata|30|26|632|30.4|129.5|0|0;Harshil Ghorpade|8|3|R|0|19|Ahmedabad|30|13|264|25.4|128.3|0|0;Lakshay Solanki|8|3|L|0|22|Nagpur|30|10|330|41.3|146.1|0|0;Omkar Menon|8|3|R|0|24|Bengaluru|30|21|428|25.5|144.4|0|0;Rohit Dalvi|8|3|R|0|24|Mohali|30|8|165|25.8|145.2|0|0;Tanish Sethi|8|3|R|0|23|Indore|30|25|650|32.5|143.3|0|0;Vinay Mahajan|8|3|L|0|21|Chennai|30|10|233|29.2|132.4|0|0;Atharv Bhandari|8|3|R|0|19|Jaipur|30|17|456|33.6|128.1|0|0;Dhruv Sahni|8|3|R|0|20|Pune|30|11|367|41.8|152.5|0|0;Hriday Kothari|8|3|R|0|24|Mumbai|30|32|634|24.8|127.1|0|0;Manan Agnihotri|9|1|L|1|23|Hyderabad|30|16|58|10.5|108.5|16|30.4;Pranay Rane|9|1|R|2|22|Hosur|30|24|64|7.7|108.3|27|25.0;Sanjay Kapadia|9|1|R|3|21|Ranchi|30|10|44|12.8|124.7|10|27.5;Uday Vohra|9|1|R|1|24|Delhi|30|32|72|6.5|109.7|40|27.3;Zaid Parekh|9|1|L|2|23|Lucknow|30|10|32|9.4|95.4|11|27.3;Bhavesh Jadhav|9|1|R|3|22|Kochi|30|22|71|9.3|112.5|28|27.7;Gaurav Trivedi|9|1|R|1|24|Kolkata|30|14|37|7.6|104.6|16|30.6;Jayesh Namboodiri|9|1|R|2|20|Ahmedabad|30|33|79|6.9|99.2|29|24.4;Mohit Goswami|9|1|L|3|21|Nagpur|30|16|73|13.1|116.0|17|28.0;Rajat Talwar|9|1|R|1|22|Bengaluru|30|18|64|10.3|103.7|19|29.5;Shaurya Mhatre|9|1|R|2|22|Mohali|30|31|138|12.8|100.7|23|30.4;Varun Deshmukh|9|1|R|3|19|Indore|30|7|24|10.2|113.0|8|20.2;Advik Shirke|9|1|L|1|23|Chennai|30|8|18|6.7|124.9|8|20.5;Chirag Malhotra|9|1|R|2|19|Jaipur|30|12|46|11.0|86.6|12|27.4;Gokul Bhosale|9|1|R|3|22|Pune|30|31|80|7.4|90.1|38|25.7;Kunal Salvi|9|1|R|1|23|Mumbai|30|12|55|13.1|114.2|14|22.0;Nihal Kulkarni|9|1|L|2|21|Hyderabad|30|23|61|7.6|95.4|24|23.3;Ritvik Bansal|9|1|R|3|20|Hosur|30|7|21|8.6|86.1|7|23.1;Sohail Rathore|9|1|R|1|21|Ranchi|30|6|26|12.7|110.9|7|28.6;Vihaan Karnik|9|1|R|2|19|Delhi|30|7|18|7.4|117.7|6|23.0;Arnav Wagh|10|1|L|4|23|Lucknow|30|23|90|11.2|100.5|29|21.6;Devansh Phadke|10|1|R|5|24|Kochi|30|16|58|10.4|96.9|20|30.9;Hemant Kadam|10|1|R|6|19|Kolkata|30|13|61|13.6|86.9|16|20.3;Madhav Upadhyay|10|1|R|4|24|Ahmedabad|30|8|25|9.0|104.4|10|20.8;Parth Oberoi|10|1|L|5|19|Nagpur|30|34|83|7.0|124.8|42|23.2;Sahil Hegde|10|1|R|6|23|Bengaluru|30|20|77|11.1|99.4|14|24.6;Tejas Tambe|10|1|R|4|22|Mohali|30|21|77|10.6|85.6|17|24.8;Yuvan Mistry|10|1|R|5|21|Indore|30|20|86|12.3|105.5|14|24.5;Ayaan Dwivedi|10|1|L|6|19|Chennai|30|25|116|13.3|94.1|30|31.0;Eshan Sinha|10|1|R|4|23|Jaipur|30|17|41|7.0|93.4|17|20.5;Jatin Marathe|10|1|R|5|21|Pune|30|23|110|13.7|106.8|27|26.1;Mihir Chitnis|10|1|R|6|21|Mumbai|30|10|37|10.8|100.1|11|20.7;Raghav Sawant|10|1|L|4|20|Hyderabad|30|8|20|7.3|124.7|8|20.5;Sarthak Lohar|10|1|R|5|19|Hosur|30|34|108|9.1|99.6|38|21.1;Utkarsh Barot|10|1|R|6|19|Ranchi|30|21|102|13.9|123.7|18|25.4';
+const LEAGUE_PLAYERS = 'Aarav Bhandari|0|0|L|0|26|Hyderabad|200;Chetan Sahni|0|1|R|2|32|Hosur|200;Lachlan Whitford|0|2|R|3|24|Australia|200;Girish Kothari|0|3|R|0|28|Delhi|200;Kartik Agnihotri|0|0|L|0|28|Lucknow|200;Toby Hartcastle|0|1|R|6|30|England|200;Naveen Rane|0|2|R|1|35|Kolkata|200;Rishab Kapadia|0|3|R|0|34|Ahmedabad|200;Pieter Vosloo|0|0|L|0|32|South Africa|200;Siddharth Vohra|0|1|R|4|31|Bengaluru|200;Vedant Parekh|0|2|R|5|34|Mohali|200;Callum Redfern|0|3|R|0|24|New Zealand|200;Anirudh Jadhav|0|0|L|0|34|Chennai|200;Darshan Trivedi|1|0|R|0|29|Jaipur|150;Jermaine Alcott|1|0|R|0|35|West Indies|100;Harshil Namboodiri|1|0|R|0|24|Mumbai|75;Lakshay Goswami|1|0|L|0|29|Hyderabad|150;Dinuka Wijeratne|1|0|R|0|25|Sri Lanka|100;Omkar Talwar|1|0|R|0|32|Ranchi|75;Rohit Mhatre|1|0|R|0|29|Delhi|150;Rashad Noorzai|1|0|L|0|25|Afghanistan|100;Tanish Deshmukh|1|0|R|0|31|Kochi|75;Vinay Shirke|1|0|R|0|29|Kolkata|150;Mitch Calloway|1|0|R|0|31|Australia|100;Atharv Malhotra|1|0|L|0|35|Nagpur|75;Dhruv Bhosale|1|0|R|0|27|Bengaluru|150;Ollie Penhurst|1|0|R|0|33|England|100;Hriday Salvi|1|0|R|0|29|Indore|75;Manan Kulkarni|1|0|L|0|24|Chennai|150;Ruan Steenkamp|1|0|R|0|30|South Africa|100;Pranay Bansal|1|0|R|0|26|Pune|75;Sanjay Rathore|1|0|R|0|28|Mumbai|150;Finn Marlowe|1|0|L|0|25|New Zealand|100;Uday Karnik|2|2|R|1|28|Hosur|150;Zaid Wagh|2|2|R|2|27|Ranchi|100;Delroy Baptiste|2|2|R|3|27|West Indies|75;Bhavesh Phadke|2|2|L|4|27|Lucknow|150;Gaurav Kadam|2|2|R|5|32|Kochi|100;Kasun Ranatunge|2|2|R|6|29|Sri Lanka|75;Jayesh Upadhyay|2|2|R|1|29|Ahmedabad|150;Mohit Oberoi|2|2|L|2|24|Nagpur|100;Idris Stanikzai|2|2|R|3|26|Afghanistan|75;Rajat Hegde|2|2|R|4|27|Mohali|150;Shaurya Tambe|2|2|R|5|26|Indore|100;Tanvir Alam|2|2|L|6|24|Bangladesh|75;Varun Mistry|2|2|R|1|28|Jaipur|150;Advik Dwivedi|2|2|R|2|34|Pune|100;Brodie Kesteven|2|2|R|3|33|Australia|75;Chirag Sinha|2|2|L|4|33|Hyderabad|150;Gokul Marathe|2|2|R|5|29|Hosur|100;Harvey Thornbury|2|2|R|6|35|England|75;Kunal Chitnis|2|2|R|1|34|Delhi|150;Nihal Sawant|2|2|L|2|26|Lucknow|100;Janco Lombaard|3|3|R|0|35|South Africa|150;Ritvik Lohar|3|3|R|0|33|Kolkata|100;Sohail Barot|3|3|R|0|25|Ahmedabad|75;Reuben Tasker|3|3|L|0|34|New Zealand|150;Vihaan Sabnis|3|3|R|0|31|Bengaluru|100;Arnav Khurana|3|3|R|0|35|Mohali|75;Andre Winslow|3|3|R|0|24|West Indies|150;Devansh Zaveri|3|3|L|0|28|Chennai|100;Hemant Qureshi|3|3|R|0|24|Jaipur|75;Nuwan Jayakody|3|3|R|0|25|Sri Lanka|150;Madhav Kamble|3|3|R|0|24|Mumbai|100;Parth Vaidya|3|3|L|0|26|Hyderabad|75;Zahir Mangal|3|3|R|0|32|Afghanistan|150;Sahil Palkar|4|1|R|1|35|Ranchi|150;Tejas Iyengar|4|1|R|2|33|Delhi|100;Riley Dunstan|4|1|L|3|34|Australia|75;Yuvan Thakkar|4|1|R|1|27|Kochi|150;Ayaan Naik|4|1|R|2|33|Kolkata|100;Jasper Colebrook|4|1|R|3|24|England|75;Eshan Ghorpade|4|1|L|1|24|Nagpur|150;Jatin Solanki|4|1|R|2|30|Bengaluru|100;Heinrich Naude|4|1|R|3|26|South Africa|75;Mihir Menon|4|1|R|1|25|Indore|150;Raghav Dalvi|4|1|L|2|30|Chennai|100;Blair Hutchens|4|1|R|3|26|New Zealand|75;Sarthak Sethi|4|1|R|1|32|Pune|150;Utkarsh Mahajan|4|1|R|2|24|Mumbai|100;Kemar Lashington|4|1|L|3|35|West Indies|75;Aarav Kulkarni|4|1|R|1|30|Hosur|150;Chetan Bansal|4|1|R|2|27|Ranchi|100;Shafin Karim|4|1|R|3|32|Bangladesh|75;Girish Rathore|4|1|L|1|32|Lucknow|150;Kartik Karnik|4|1|R|2|25|Kochi|100;Declan Moorcroft|5|1|R|4|24|Australia|150;Naveen Wagh|5|1|R|5|35|Ahmedabad|100;Rishab Phadke|5|1|L|6|31|Nagpur|75;Alfie Stanmore|5|1|R|4|25|England|150;Siddharth Kadam|5|1|R|5|33|Mohali|100;Vedant Upadhyay|5|1|R|6|26|Indore|75;Wian Terblanche|5|1|L|4|33|South Africa|150;Anirudh Oberoi|5|1|R|5|27|Jaipur|100;Darshan Hegde|5|1|R|6|27|Pune|75;Corey Blackmore|5|1|R|4|33|New Zealand|150;Harshil Tambe|5|1|L|5|31|Hyderabad|100;Lakshay Mistry|5|1|R|6|25|Hosur|75;Romario Tulloch|5|1|R|4|33|West Indies|150;Omkar Dwivedi|6|0|R|0|23|Delhi|40;Rohit Sinha|6|0|L|0|21|Lucknow|30;Tanish Marathe|6|0|R|0|19|Kochi|40;Vinay Chitnis|6|0|R|0|19|Kolkata|30;Atharv Sawant|6|0|R|0|24|Ahmedabad|40;Dhruv Lohar|6|0|L|0|22|Nagpur|30;Hriday Barot|6|0|R|0|22|Bengaluru|40;Manan Sabnis|6|0|R|0|21|Mohali|30;Pranay Khurana|6|0|R|0|19|Indore|40;Sanjay Zaveri|6|0|L|0|19|Chennai|30;Uday Qureshi|6|0|R|0|19|Jaipur|40;Zaid Kamble|6|0|R|0|20|Pune|30;Bhavesh Vaidya|6|0|R|0|21|Mumbai|40;Gaurav Palkar|6|0|L|0|20|Hyderabad|30;Jayesh Iyengar|6|0|R|0|23|Hosur|40;Mohit Thakkar|6|0|R|0|19|Ranchi|30;Rajat Naik|6|0|R|0|19|Delhi|40;Shaurya Ghorpade|6|0|L|0|22|Lucknow|30;Varun Solanki|6|0|R|0|22|Kochi|40;Advik Menon|6|0|R|0|20|Kolkata|30;Chirag Dalvi|6|0|R|0|24|Ahmedabad|40;Gokul Sethi|6|0|L|0|21|Nagpur|30;Kunal Mahajan|6|0|R|0|24|Bengaluru|40;Nihal Bhandari|6|0|R|0|23|Mohali|30;Ritvik Sahni|6|0|R|0|23|Indore|40;Sohail Kothari|6|0|L|0|24|Chennai|30;Vihaan Agnihotri|7|2|R|1|23|Jaipur|40;Arnav Rane|7|2|R|2|24|Pune|30;Devansh Kapadia|7|2|R|3|22|Mumbai|40;Hemant Vohra|7|2|L|4|22|Hyderabad|30;Madhav Parekh|7|2|R|5|21|Hosur|40;Parth Jadhav|7|2|R|6|21|Ranchi|30;Sahil Trivedi|7|2|R|1|23|Delhi|40;Tejas Namboodiri|7|2|L|2|22|Lucknow|30;Yuvan Goswami|7|2|R|3|19|Kochi|40;Ayaan Talwar|7|2|R|4|20|Kolkata|30;Eshan Mhatre|7|2|R|5|23|Ahmedabad|40;Jatin Deshmukh|7|2|L|6|23|Nagpur|30;Mihir Shirke|7|2|R|1|21|Bengaluru|40;Raghav Malhotra|7|2|R|2|22|Mohali|30;Sarthak Bhosale|7|2|R|3|23|Indore|40;Utkarsh Salvi|7|2|L|4|21|Chennai|30;Aarav Sabnis|7|2|R|5|22|Jaipur|40;Chetan Khurana|7|2|R|6|21|Pune|30;Girish Zaveri|7|2|R|1|24|Mumbai|40;Kartik Qureshi|7|2|L|2|19|Hyderabad|30;Naveen Kamble|7|2|R|3|23|Hosur|40;Rishab Vaidya|7|2|R|4|19|Ranchi|30;Siddharth Palkar|8|3|R|0|20|Delhi|30;Vedant Iyengar|8|3|L|0|23|Lucknow|30;Anirudh Thakkar|8|3|R|0|21|Kochi|30;Darshan Naik|8|3|R|0|23|Kolkata|30;Harshil Ghorpade|8|3|R|0|19|Ahmedabad|30;Lakshay Solanki|8|3|L|0|22|Nagpur|30;Omkar Menon|8|3|R|0|24|Bengaluru|30;Rohit Dalvi|8|3|R|0|24|Mohali|30;Tanish Sethi|8|3|R|0|23|Indore|30;Vinay Mahajan|8|3|L|0|21|Chennai|30;Atharv Bhandari|8|3|R|0|19|Jaipur|30;Dhruv Sahni|8|3|R|0|20|Pune|30;Hriday Kothari|8|3|R|0|24|Mumbai|30;Manan Agnihotri|9|1|L|1|23|Hyderabad|30;Pranay Rane|9|1|R|2|22|Hosur|30;Sanjay Kapadia|9|1|R|3|21|Ranchi|30;Uday Vohra|9|1|R|1|24|Delhi|30;Zaid Parekh|9|1|L|2|23|Lucknow|30;Bhavesh Jadhav|9|1|R|3|22|Kochi|30;Gaurav Trivedi|9|1|R|1|24|Kolkata|30;Jayesh Namboodiri|9|1|R|2|20|Ahmedabad|30;Mohit Goswami|9|1|L|3|21|Nagpur|30;Rajat Talwar|9|1|R|1|22|Bengaluru|30;Shaurya Mhatre|9|1|R|2|22|Mohali|30;Varun Deshmukh|9|1|R|3|19|Indore|30;Advik Shirke|9|1|L|1|23|Chennai|30;Chirag Malhotra|9|1|R|2|19|Jaipur|30;Gokul Bhosale|9|1|R|3|22|Pune|30;Kunal Salvi|9|1|R|1|23|Mumbai|30;Nihal Kulkarni|9|1|L|2|21|Hyderabad|30;Ritvik Bansal|9|1|R|3|20|Hosur|30;Sohail Rathore|9|1|R|1|21|Ranchi|30;Vihaan Karnik|9|1|R|2|19|Delhi|30;Arnav Wagh|10|1|L|4|23|Lucknow|30;Devansh Phadke|10|1|R|5|24|Kochi|30;Hemant Kadam|10|1|R|6|19|Kolkata|30;Madhav Upadhyay|10|1|R|4|24|Ahmedabad|30;Parth Oberoi|10|1|L|5|19|Nagpur|30;Sahil Hegde|10|1|R|6|23|Bengaluru|30;Tejas Tambe|10|1|R|4|22|Mohali|30;Yuvan Mistry|10|1|R|5|21|Indore|30;Ayaan Dwivedi|10|1|L|6|19|Chennai|30;Eshan Sinha|10|1|R|4|23|Jaipur|30;Jatin Marathe|10|1|R|5|21|Pune|30;Mihir Chitnis|10|1|R|6|21|Mumbai|30;Raghav Sawant|10|1|L|4|20|Hyderabad|30;Sarthak Lohar|10|1|R|5|19|Hosur|30;Utkarsh Barot|10|1|R|6|19|Ranchi|30';
 /** Make the league, or put its players back in the pool. Teams the organiser renamed keep their names. */
 function makeLeague() {
   const was = DB.tournaments.find(x => x.league), idle = { pid: null, bid: 0, team: null, status: 'idle' }, bowl = ['None', 'Right-arm fast', 'Right-arm medium', 'Left-arm fast', 'Right-arm off-spin', 'Right-arm leg-spin', 'Left-arm orthodox'], roles = ['Batsman', 'Bowler', 'All-Rounder', 'Wicket-Keeper'];
   if (was) {
-    was.players.forEach(p => { Object.assign(p, { status: 'available', team: null, price: null }); delete p.soldAt; });
+    inList(was).forEach(p => { Object.assign(p, { status: 'available', team: null, price: null }); delete p.soldAt; });
     Object.assign(was, { bids: [], cur: idle, status: 'setup', v: (was.v || 0) + 1 }); save(); return was;
   }
   const t = { id: newId(), league: true, status: 'setup', logo: null, name: 'IPL-style Auction (practice)', sport: 'cricket', venue: 'Practice Ground', date: '', purse: 125e7, base: 30e5, minSquad: 15, maxSquad: 15, slabs: [{ from: 0, step: 5e5 }, { from: 1e7, step: 1e6 }, { from: 2e7, step: 2e6 }, { from: 5e7, step: 25e5 }], bids: [], cur: idle, v: 1, created: Date.now() };
   t.teams = LEAGUE_TEAMS.map(([name, short, color], i) => ({ id: newId(), name, short, color, owner: 'Owner ' + (i + 1), phone: '', logo: null }));
   t.cats = LEAGUE_SETS.map(([name, lakh]) => ({ id: newId(), name, base: lakh * 1e5 }));
   t.players = LEAGUE_PLAYERS.split(';').map((r, i) => {
-    const [name, set, role, hand, bw, age, city, lakh, matches, runs, bat_avg, strike_rate, wickets, bowl_avg] = r.split('|');
-    return { id: newId(), name, cat: t.cats[set].id, role: roles[role], extra: { batting_style: hand === 'L' ? 'Left-hand bat' : 'Right-hand bat', bowling_style: bowl[bw] }, stats: { matches: +matches, runs: +runs, bat_avg: +bat_avg, strike_rate: +strike_rate, ...(+wickets ? { wickets: +wickets, bowl_avg: +bowl_avg } : {}) },
+    const [name, set, role, hand, bw, age, city, lakh] = r.split('|');
+    return { id: newId(), name, cat: t.cats[set].id, role: roles[role], extra: { batting_style: hand === 'L' ? 'Left-hand bat' : 'Right-hand bat', bowling_style: bowl[bw] },
       consent: true, age: +age, city, phone: '', base: lakh * 1e5, order: i + 1, photo: uri(drawnFace(i)), status: 'available', team: null, price: null };
   });
   DB.tournaments.push(t); try { save(); } catch (e) { DB.tournaments.pop(); throw e; }
@@ -817,7 +899,7 @@ async function practice(what, q) {
   const free = () => { if (s.utr && taken('utr', s.utr)) throw new Error('This Payment ID has already been used. If this is your payment, please contact the organiser.'); if (taken('phone', s.phone)) throw new Error('This mobile number is already registered for this auction.'); };
   switch (what) {
     case 'info': return all;
-    case 'load': return { auctions: [all], signups: P.signups.map(({ photo, shot, ...x }) => ({ ...x, extra: { ...x.extra }, stats: { ...x.stats } })) };
+    case 'load': return { auctions: [all], signups: P.signups.map(({ photo, shot, ...x }) => ({ ...x, extra: { ...x.extra } })) };
     case 'save': Object.assign(P, Object.fromEntries(['fee', 'upi', 'open'].filter(k => k in q.v).map(k => [k, q.v[k]]))); return done(t.cloud);
     case 'start': {
       if (!P.open) throw new Error('Registration is closed. Please contact the organiser.');
@@ -825,7 +907,7 @@ async function practice(what, q) {
       if (!/^\d{10}$/.test(phone)) throw new Error('Please enter a valid 10-digit mobile number.');
       if (s) return true; if (taken('phone', phone)) throw new Error('This mobile number is already registered for this auction.');
       const photo = await shrink(q.photo);
-      P.signups.push({ id: q.token, auction: t.cloud, name: q.p.name.trim(), role: q.p.role, extra: q.p.extra, stats: q.p.stats || {}, consent: q.p.consent, age: +q.p.age || null, city: q.p.city, phone, fee: P.fee, utr: null, proof: null, status: 'started', note: '', photo }); return done(true);
+      P.signups.push({ id: q.token, auction: t.cloud, name: q.p.name.trim(), role: q.p.role, extra: q.p.extra, consent: q.p.consent, age: +q.p.age || null, city: q.p.city, phone, fee: P.fee, utr: null, proof: null, status: 'started', note: '', photo }); return done(true);
     }
     case 'status': return s && { auction: t.cloud, name: s.name, status: s.status, note: s.note, fee: s.fee, utr: s.utr, upi: P.upi };
     case 'submit': {
@@ -1174,9 +1256,8 @@ async function bringIn(t, s) {
   if (p?.signup === s.id) return;
   let photo = null; try { photo = await readImage((await privatePic(s.id + '-p')).blob); } catch { /* the player is added without a photo */ }
   const extra = {}; Object.entries(sp.fields).forEach(([k, f]) => { if (f.options.includes(s.extra?.[k])) extra[k] = s.extra[k]; });
-  const stats = {}; Object.entries(sp.stats || {}).forEach(([k, d]) => { const n = parseStat(s.stats?.[k], d.dec); if (n != null) stats[k] = n; });
   if (p) { p.signup = s.id; p.photo ||= photo; if (p.consent == null) p.consent = s.consent; }
-  else t.players.push({ id: newId(), photo, status: 'available', team: null, price: null, name: s.name, cat: null, role: sp.roles.includes(s.role) ? s.role : null, extra, stats, consent: s.consent, age: s.age, city: s.city, phone: s.phone, base: t.base, order: 0, signup: s.id });
+  else t.players.push({ id: newId(), photo, status: 'available', team: null, price: null, name: s.name, cat: null, role: sp.roles.includes(s.role) ? s.role : null, extra, consent: s.consent, age: s.age, city: s.city, phone: s.phone, base: t.base, order: 0, signup: s.id });
   t.v++; save();
 }
 /** Bank statement rows → which waiting players paid. Only money received, for the exact fee, counts. */
@@ -1455,10 +1536,34 @@ function route() {
   pageDashboard();
 }
 /** Screens for the venue and the stream place the watermark themselves. */
-function render(html, own) { $('#app').innerHTML = html + (own ? '' : WM); clearWm(); }
+function render(html, own) { $('#app').innerHTML = html + (own ? '' : WM); clearWm(); pinTabs(); }
 /** The watermark is faint over a long page and clear at its end. */
 let wmEye = null;
 function clearWm() { wmEye?.disconnect(); const f = $('.foot'), w = $('.wm'); if (!f || !w) return; wmEye = new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)); wmEye.observe(f); }
+const ICONS = {
+  overview: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  teams: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  players: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
+  control: '<path d="M14.5 12.500l-8 8a2.12 2.12 0 1 1-3-3l8-8M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/>',
+  signups: '<path d="M10 13a5 5 0 0 0 7.5.500l3-3a5 5 0 0 0-7-7l-1.7 1.700M14 11a5 5 0 0 0-7.5-.500l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  results: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v1a4 4 0 0 0 3 4M17 5h3v1a4 4 0 0 1-3 4M12 14v7M8 21h8"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  all: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  new: '<path d="M12 5v14M5 12h14"/>',
+  more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>',
+  install: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+};
+const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+const installBtn = (cls = '') => `<button type="button" class="${cls}" data-install ${canInstall() ? '' : 'hidden'}>${ico('install')}Install app</button>`;
+/** Phones: the tab bar at the bottom, and the menu behind "More". */
+function phoneNav(t, tab, tabs) {
+  const here = location.hash || '#/', on = x => x ? 'class="active" aria-current="page"' : '', a = (href, icon, label, x) => `<a href="${href}" ${on(x)}>${ico(icon)}${label}</a>`;
+  if (!t) return `<nav class="tabbar" aria-label="Main">${a('#/', 'all', 'My auctions', here === '#/')}${a('#/new', 'new', 'New auction', here === '#/new')}${cloudOn() ? a('#/login', 'players', session ? 'Account' : 'Log in', here === '#/login') : ''}</nav>`;
+  const main = ['overview', 'teams', 'players', 'control'], link = ([k, l]) => a(`#/t/${t.id}/${k}`, k, k === 'control' ? 'Live' : l, tab === k), rest = tabs.filter(([k]) => !main.includes(k));
+  return `<nav class="tabbar" aria-label="Auction pages">${tabs.filter(([k]) => main.includes(k)).map(link).join('')}<button type="button" data-menu aria-haspopup="dialog" ${on(rest.some(([k]) => k === tab))}>${ico('more')}More</button></nav>
+  <dialog class="pop sheet" id="menu" aria-labelledby="menuT"><div class="bid-h"><h2 id="menuT">More</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+    <nav class="menu">${rest.map(link).join('')}<hr>${a('#/', 'all', 'My auctions')}${a('#/new', 'new', 'New auction')}${cloudOn() ? a('#/login', 'players', session ? 'Account' : 'Log in to save online') : ''}${installBtn()}</nav></dialog>`;
+}
 function shell(body, t = null, tab = '') {
   const tabs = [['overview', 'Overview'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() || t?.practice ? [['signups', 'Sign-ups']] : []), ['control', 'Live auction'], ['results', 'Results'], ['settings', 'Settings']];
   return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt="">${WORD}</a>
@@ -1468,7 +1573,7 @@ function shell(body, t = null, tab = '') {
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
   <main class="wrap">${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
     <div class="row"><button class="btn" id="useOnline">Use the online version</button><button class="btn btn-ghost" id="useMine">Keep the version on this screen</button></div><p class="muted small" style="margin-bottom:0">If you use the online version, the one here is kept as a separate copy in My Auctions.</p></div>` : ''}${body}</main>
-  <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'} · Powered by Matchstick Studios</footer>`;
+  <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'} · Powered by Matchstick Studios</footer>${phoneNav(t, tab, tabs)}`;
 }
 
 /* ---------------- dashboard ---------------- */
@@ -1476,13 +1581,13 @@ function pageDashboard() {
   const list = [...DB.tournaments].reverse(), old = list.find(t => t.sample), sampleBtn = old ? '' : '<button class="btn btn-ghost" data-sample>🏏 Try a sample auction</button>', leagueBtn = list.some(t => t.league) ? '' : '<button class="btn btn-ghost" data-league>🏆 Try an IPL-style auction</button>';
   render(shell(`
   <div class="row between banner" style="margin-bottom:22px"><div><h1>My auctions</h1></div>
-    <div class="row">${list.length ? sampleBtn + leagueBtn : ''}<a class="btn" href="#/new">+ Create new auction</a></div></div>
+    <div class="row">${installBtn('btn btn-ghost')}${list.length ? sampleBtn + leagueBtn : ''}<a class="btn" href="#/new">+ Create new auction</a></div></div>
   ${!list.length ? `<div class="card" style="text-align:center;padding:50px 20px"><div style="font-size:48px">🏏</div><h2>No auctions yet</h2>
     <p class="muted">New here? Open the sample auction first. It is filled with made-up teams and players, so you can try everything safely.</p>
     <div class="row" style="justify-content:center"><a class="btn btn-lg" href="#/new">Create new auction</a><button class="btn btn-lg btn-ghost" data-sample>🏏 Try a sample auction</button><button class="btn btn-lg btn-ghost" data-league>🏆 Try an IPL-style auction</button></div></div>` :
   `<div class="grid g3">${list.map(t => `<a class="card t-card" href="#/t/${t.id}/overview"><div class="row between"><span style="font-size:28px">${sport(t.sport).icon}</span><span class="badge badge-${t.status}">${t.status}</span></div>
     <h3 style="margin:10px 0 4px">${esc(t.name)}</h3><div class="muted small">${t.date ? esc(new Date(t.date).toDateString()) : 'Date not set'}${t.venue ? ' · ' + esc(t.venue) : ''}</div>
-    <div class="row small" style="margin-top:12px"><span class="chip">${t.teams.length} teams</span><span class="chip">${t.players.length} players</span><span class="chip">${t.players.filter(p => p.status === 'sold').length} sold</span></div></a>`).join('')}</div>`}
+    <div class="row small" style="margin-top:12px"><span class="chip">${t.teams.length} teams</span><span class="chip">${inList(t).length} players</span><span class="chip">${t.players.filter(p => p.status === 'sold').length} sold</span></div></a>`).join('')}</div>`}
   ${cloudOn() && !session ? `<div class="card nextup" style="margin-top:22px"><div><h2>Save your auctions online</h2><p class="muted">Log in once, and every auction saves by itself. Log in on another phone or computer to see the same auctions there.</p></div><a class="btn" href="#/login">Log in</a></div>` : ''}
   <details class="card more" style="margin-top:22px"><summary>Backup and restore</summary><div><p class="muted" style="margin-top:0">${session ? 'Your auctions are saved online. A backup file is an extra copy for the auction day.' : 'Your auctions are saved only in this browser. Download a backup before the auction day, or to move to another computer.'}</p>
     <div class="row"><button class="btn btn-sm" id="backup">⬇ Download backup</button><label class="btn btn-ghost btn-sm" style="margin:0">⬆ Restore a backup<input type="file" id="restore" accept=".json" hidden></label></div></div></details>`));
@@ -1553,7 +1658,7 @@ function pageForm(t) {
 
 /* ---------------- overview ---------------- */
 function pageOverview(t) {
-  const st = stateOf(t), c = st.counts, n = t.players.length, done = t.status === 'finished', on = t.status !== 'setup';
+  const st = stateOf(t), c = st.counts, n = inList(t).length, done = t.status === 'finished', on = t.status !== 'setup';
   const next = t.teams.length < 2 ? ['Add your teams', 'You need at least 2 teams before you can start.', 'teams', 'Add teams'] : !n ? ['Add your players', 'Type them in, import an Excel list, or share a sign-up link.', 'players', 'Add players']
     : done ? ['The auction is finished', 'See every squad, download it or print it.', 'results', 'See results'] : !on ? ['Ready to start', `${t.teams.length} teams and ${n} players are in.`, 'control', 'Start the auction']
     : c.available ? ['Auction in progress', `${c.available} player${c.available === 1 ? '' : 's'} still to come.`, 'control', 'Go to live auction'] : ['Every player has had a turn', c.unsold ? `Bring back the ${c.unsold} unsold, or finish the auction.` : 'You can finish the auction now.', 'control', 'Go to live auction'];
@@ -1596,38 +1701,47 @@ function pageOverview(t) {
 }
 
 /* ---------------- teams ---------------- */
+/** A popup with a form, added to the page. more: a second button that saves and starts the next one. */
+function formDialog(id, title, fields, save, more = '') {
+  const d = document.createElement('dialog'); d.className = 'pop form-pop'; d.tabIndex = -1; d.setAttribute('aria-labelledby', id + 'T');
+  d.innerHTML = `<form id="${id}"><div class="bid-h"><h2 id="${id}T">${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="pop-in">${fields}</div><div class="pop-b"><button class="btn">${save}</button>${more ? `<button class="btn btn-ghost" value="more">${more}</button>` : '<button type="button" class="btn btn-ghost" data-close>Cancel</button>'}</div></form>`;
+  $('#app').append(d); return d;
+}
+/** Add a team, or edit the one with this id. */
+function teamPop(t, id = null) {
+  const ed = id && t.teams.find(x => x.id === id), rnd = '#' + Math.floor(0x404040 + Math.random() * 0xbfbfbf).toString(16).padStart(6, '0');
+  const d = formDialog('teamf', ed ? 'Edit team' : 'Add team', `<div class="field wide"><label>Team name *</label><input type="text" name="name" value="${esc(ed?.name)}" required maxlength="100" autocomplete="off"></div>
+    <div class="field"><label>Short name</label><input type="text" name="short" value="${esc(ed?.short)}" maxlength="10" placeholder="Auto"></div>
+    <div class="field"><label>Colour</label><input type="color" name="color" value="${esc(ed?.color || rnd)}"></div>
+    <div class="field"><label>Owner name</label><input type="text" name="owner" value="${esc(ed?.owner)}" maxlength="100" autocomplete="off"></div>
+    <div class="field"><label>Owner phone</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Owner phone" inputmode="numeric" autocomplete="off" value="${tenDigits(ed?.phone)}" data-num="10" data-kind="mobile"></div></div>
+    <div class="field wide"><label>Logo</label><div class="pic">${ed?.logo ? `<img class="avatar avatar-sq" src="${esc(ed.logo)}" alt="">` : '<span class="avatar avatar-sq">🛡</span>'}<input type="file" name="logo" aria-label="Logo" accept="image/*"></div></div>`, ed ? 'Save team' : 'Add team', ed ? '' : 'Save and add another');
+  $('#teamf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, more = e.submitter?.value === 'more', fd = new FormData(f), name = fd.get('name').trim(); if (!name) return;
+    const short = (fd.get('short').trim() || name.split(/\s+/).map(w => w[0]).join('').replace(/[^A-Za-z]/g, '').slice(0, 4) || 'TM').toUpperCase().slice(0, 10);
+    let logo; try { const lf = f.logo.files[0]; if (lf) logo = await readImage(lf, 200); } catch (ex) { return toast(ex.message, true); }
+    const now = T(t.id), old = ed && now?.teams.find(x => x.id === id); if (!now || ed && !old) return toast('This team was deleted in another window.', true); // the data may have been changed there while the popup was open
+    const v = { name, short, color: fd.get('color'), owner: fd.get('owner').trim(), phone: fd.get('phone').trim() }; if (logo) v.logo = logo;
+    if (old) Object.assign(old, v); else now.teams.push({ id: newId(), logo: null, ...v });
+    now.v++; save(); editing.done = true; toast(old ? 'Team updated.' : `Team "${name}" added.`); pageTeams(now); if (more) teamPop(now);
+  };
+  formPop(d, () => d.remove());
+}
 function pageTeams(t) {
-  const stats = teamStats(t), ed = ui.edit ? t.teams.find(x => x.id === ui.edit) : null;
-  const rnd = '#' + Math.floor(0x404040 + Math.random() * 0xbfbfbf).toString(16).padStart(6, '0');
-  render(shell(`<div class="grid side">
-  <div class="card"><h2>Teams (${t.teams.length})</h2>${!t.teams.length ? '<p class="muted">No teams yet. Add your first team using the form.</p>' :
-    `<div class="table-wrap"><table><tr><th>Team</th><th>Owner</th><th>Squad</th><th></th></tr>${stats.map(tm => `<tr>
+  const stats = teamStats(t);
+  render(shell(`<div class="card"><div class="row between"><h2 style="margin:0">Teams (${t.teams.length})</h2><button class="btn btn-sm not-sm" data-new>+ Add team</button></div>${!t.teams.length ? '<p class="muted">No teams yet. Add your first team.</p>' :
+    `<div class="table-wrap" style="margin-top:12px"><table class="rows"><tr><th>Team</th><th>Owner</th><th>Squad</th><th></th></tr>${stats.map(tm => `<tr>
       <td><div class="row" style="flex-wrap:nowrap">${tm.logo ? `<img class="avatar avatar-sq" src="${esc(tm.logo)}">` : `<span class="avatar avatar-sq" style="background:${esc(tm.color)};color:#000">${esc(tm.short)}</span>`}<div><b>${esc(tm.name)}</b><div class="muted small">${esc(tm.short)}</div></div></div></td>
-      <td>${esc(tm.owner)}<div class="muted small">${esc(tm.phone)}</div></td><td>${tm.count} · ${money(tm.remaining)} left</td>
-      <td><div class="actions"><button class="btn btn-sm btn-ghost" data-edit="${tm.id}">Edit</button><button class="btn btn-sm btn-ghost" data-del="${tm.id}">Delete</button></div></td></tr>`).join('')}</table></div>`}</div>
-  <form class="card" id="teamf"><h2>${ed ? 'Edit team' : 'Add team'}</h2>
-    <div class="field"><label>Team name *</label><input type="text" name="name" value="${esc(ed?.name)}" required maxlength="100"></div>
-    <div class="fields"><div class="field"><label>Short name</label><input type="text" name="short" value="${esc(ed?.short)}" maxlength="10" placeholder="Auto"></div>
-      <div class="field"><label>Colour</label><input type="color" name="color" value="${esc(ed?.color || rnd)}"></div></div>
-    <div class="field"><label>Owner name</label><input type="text" name="owner" value="${esc(ed?.owner)}" maxlength="100"></div>
-    <div class="field"><label>Owner phone</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Owner phone" inputmode="numeric" value="${tenDigits(ed?.phone)}" data-num="10" data-kind="mobile"></div></div>
-    <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*"></div>
-    <div class="row"><button class="btn">${ed ? 'Save team' : 'Add team'}</button>${ed ? '<button type="button" class="btn btn-ghost" id="cancel">Cancel</button>' : ''}</div></form></div>`, t, 'teams'));
-  $$('[data-edit]').forEach(b => b.onclick = () => { ui.edit = +b.dataset.edit; pageTeams(t); });
+      <td>${esc(tm.owner)}<div class="muted small">${esc(tm.phone)}</div></td><td data-l="Players">${tm.count} · ${money(tm.remaining)} left</td>
+      <td><div class="actions"><button class="btn btn-sm btn-ghost" data-edit="${tm.id}">Edit</button><button class="btn btn-sm btn-ghost" data-del="${tm.id}">Delete</button></div></td></tr>`).join('')}</table></div>`}</div><button class="btn fab" data-new>+ Add team</button>`, t, 'teams'));
+  $$('[data-new]').forEach(b => b.onclick = () => teamPop(t));
+  $$('[data-edit]').forEach(b => b.onclick = () => teamPop(t, +b.dataset.edit));
   $$('[data-del]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.del;
     if (t.players.some(p => p.team === id) || t.cur.team === id) return toast('This team has bought players or holds a live bid, so it cannot be deleted.', true);
     if (!await sure('The team is removed from this auction.', 'Delete team', { title: `Delete ${t.teams.find(x => x.id === id)?.name}?`, bad: true })) return; t.teams = t.teams.filter(x => x.id !== id); t.v++; save(); pageTeams(t);
   });
-  if (ed) $('#cancel').onclick = () => { ui.edit = null; pageTeams(t); };
-  $('#teamf').onsubmit = async e => {
-    e.preventDefault(); const fd = new FormData(e.target), name = fd.get('name').trim(); if (!name) return;
-    const short = (fd.get('short').trim() || name.split(/\s+/).map(w => w[0]).join('').replace(/[^A-Za-z]/g, '').slice(0, 4) || 'TM').toUpperCase().slice(0, 10);
-    let logo; try { const lf = e.target.logo.files[0]; if (lf) logo = await readImage(lf, 200); } catch (ex) { return toast(ex.message, true); }
-    const v = { name, short, color: fd.get('color'), owner: fd.get('owner').trim(), phone: fd.get('phone').trim() }; if (logo) v.logo = logo;
-    if (ed) Object.assign(ed, v); else t.teams.push({ id: newId(), logo: null, ...v });
-    t.v++; save(); toast(ed ? 'Team updated.' : `Team "${name}" added.`); ui.edit = null; pageTeams(t);
-  };
 }
 
 /* ---------------- players ---------------- */
@@ -1637,67 +1751,76 @@ function playerFieldsHTML(sp, p = {}) {
     ${Object.entries(sp.fields).map(([k, f]) => `<div class="field"><label>${f.label}</label><select name="x_${k}"><option value="">-</option>${f.options.map(o => `<option ${ex[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`).join('')}
     <div class="fields"><div class="field"><label>Age</label><input type="text" inputmode="numeric" name="age" data-num="2" data-min="5" data-max="99" value="${esc(p.age)}"></div><div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="${esc(p.city)}"></div></div>
     <div class="field"><label>Mobile</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Mobile" inputmode="numeric" data-num="10" data-kind="mobile" value="${tenDigits(p.phone)}"></div></div>
-    ${sp.stats ? `<fieldset><legend>Stats (optional)</legend><div class="fields stat-fields">${Object.entries(sp.stats).map(([k, d]) => `<div class="field"><label>${d.label}</label><input type="text" inputmode="${d.dec ? 'decimal' : 'numeric'}" name="s_${k}" data-num="${d.dec ? 9 : 6}" data-max="999999" ${d.dec ? 'data-dec' : ''} value="${esc(p.stats?.[k])}"></div>`).join('')}</div></fieldset>` : ''}
     <div class="field"><label>Consent to show details</label><select name="consent"><option value="">Not recorded</option><option value="yes" ${p.consent === true ? 'selected' : ''}>Yes, player agreed</option><option value="no" ${p.consent === false ? 'selected' : ''}>No</option></select>
-      <div class="hint">With No, the photo, age, city and stats stay off the projector and stream overlay.</div></div>`;
+      <div class="hint">With No, the photo, age and city stay off the projector and stream overlay.</div></div>`;
+}
+/** Add a player, or edit the one with this id. */
+function playerPop(t, id = null) {
+  const sp = sport(t.sport), ed = id && t.players.find(x => x.id === id);
+  const d = formDialog('pf', ed ? 'Edit player' : 'Add player', `<div class="field wide"><label>Name *</label><input type="text" name="name" value="${esc(ed?.name)}" required maxlength="120" autocomplete="off"></div>
+    <div class="field"><label>Category</label><select name="cat"><option value="">None</option>${t.cats.map(c => `<option value="${c.id}" ${ed?.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    ${playerFieldsHTML(sp, ed || {})}
+    <div class="field"><label>Base price</label><input type="text" name="base" data-amt value="${ed ? ed.base : ''}" placeholder="Default"></div><div class="field"><label>Auction order</label><input type="text" inputmode="numeric" name="order" data-num="6" value="${ed?.order || ''}" placeholder="Any"></div>
+    <div class="field wide"><label>Photo</label><div class="pic">${avatar(ed?.photo, ed?.name || '+')}<input type="file" name="photo" aria-label="Photo" accept="image/*"></div><div class="hint">A transparent PNG cut-out looks best on the big screen.</div></div>`, ed ? 'Save player' : 'Add player', ed ? '' : 'Save and add another');
+  $('#pf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, more = e.submitter?.value === 'more', fd = new FormData(f), name = fd.get('name').trim(); if (!name) return;
+    let photo; try { const pf = f.photo.files[0]; if (pf) photo = await readImage(pf); } catch (ex) { return toast(ex.message, true); }
+    const now = T(t.id), old = ed && now?.players.find(x => x.id === id); if (!now || ed && !old) return toast('This player was deleted in another window.', true); // the data may have been changed there while the popup was open
+    const cat = +fd.get('cat') || null, catObj = now.cats.find(c => c.id === cat);
+    const extra = {}; Object.keys(sp.fields).forEach(k => { const v = fd.get('x_' + k); if (v) extra[k] = v; });
+    const v = { name, cat, role: fd.get('role') || null, extra, consent: parseConsent(fd.get('consent')), age: +fd.get('age') || null, city: fd.get('city').trim(), phone: fd.get('phone').trim(),
+      base: parseAmount(fd.get('base')) || (catObj && catObj.base) || now.base, order: +fd.get('order') || 0 }; if (photo) v.photo = photo;
+    if (old) Object.assign(old, v); else now.players.push({ id: newId(), photo: null, status: 'available', team: null, price: null, ...v });
+    now.v++; save(); editing.done = true; toast(old ? 'Player updated.' : name + ' added to the pool.'); pagePlayers(now); if (more) playerPop(now);
+  };
+  formPop(d, () => d.remove());
 }
 function pagePlayers(t) {
-  const sp = sport(t.sport), f = ui.f || (ui.f = { status: '', q: '', cat: 0 }), ed = ui.edit ? t.players.find(x => x.id === ui.edit) : null;
+  const sp = sport(t.sport), f = ui.f || (ui.f = { status: '', q: '', cat: 0 });
   const catName = Object.fromEntries(t.cats.map(c => [c.id, c.name])), teamShort = Object.fromEntries(t.teams.map(x => [x.id, x.short]));
-  const counts = { '': t.players.length, available: 0, sold: 0, unsold: 0 }; t.players.forEach(p => counts[p.status]++);
-  const noConsent = t.players.filter(p => p.consent == null).length;
-  const list = t.players.filter(p => (!f.status || p.status === f.status) && (!f.cat || p.cat === f.cat) && (!f.q || (p.name + ' ' + (p.city || '') + ' ' + (p.phone || '')).toLowerCase().includes(f.q.toLowerCase())))
+  const counts = { '': inList(t).length, available: 0, sold: 0, unsold: 0, archived: 0 }; t.players.forEach(p => counts[p.status]++);
+  const noConsent = inList(t).filter(p => p.consent == null).length;
+  const list = t.players.filter(p => (f.status ? p.status === f.status : p.status !== 'archived') && (!f.cat || p.cat === f.cat) && (!f.q || (p.name + ' ' + (p.city || '') + ' ' + (p.phone || '')).toLowerCase().includes(f.q.toLowerCase())))
     .sort((a, b) => (a.order || 1e9) - (b.order || 1e9) || a.id - b.id);
   render(shell(`<div class="grid side"><div>
-  <div class="card"><div class="row between"><div class="tabs" style="margin:0">${[['', 'All'], ['available', 'Available'], ['sold', 'Sold'], ['unsold', 'Unsold']].map(([k, l]) => `<a class="${f.status === k ? 'active' : ''}" data-st="${k}">${l} (${counts[k]})</a>`).join('')}</div>
-    <div class="row"><button class="btn btn-sm btn-ghost" id="tpl">⬇ Excel template</button><label class="btn btn-sm btn-ghost" style="margin:0">📥 Import CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label></div></div>
+  <div class="card"><div class="row between"><div class="tabs" style="margin:0">${[['', 'All'], ['available', 'Available'], ['sold', 'Sold'], ['unsold', 'Unsold'], ['archived', 'Archived']].map(([k, l]) => `<a class="${f.status === k ? 'active' : ''}" data-st="${k}">${l} (${counts[k]})</a>`).join('')}</div>
+    <div class="row"><button class="btn btn-sm not-sm" data-new>+ Add player</button><button class="btn btn-sm btn-ghost" id="tpl">⬇ Excel template</button><label class="btn btn-sm btn-ghost" style="margin:0">📥 Import CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label></div></div>
     <div class="row" style="margin:14px 0"><input type="search" id="q" value="${esc(f.q)}" placeholder="Search name, city, phone" style="max-width:260px">
       <select id="catf" style="max-width:200px"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     ${noConsent ? `<div class="alert alert-info">${noConsent} player(s) have no consent recorded. Their details will still show on the big screen, so please ask them before the auction.</div>` : ''}
-    ${!list.length ? '<p class="muted">No players here yet. Add one with the form, or import a CSV saved from Excel.</p>' : `<div class="table-wrap"><table><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
-    ${list.map(p => `<tr><td class="muted">${p.order || ''}</td><td><div class="row" style="flex-wrap:nowrap">${avatar(p.photo, p.name)}<div><b>${esc(p.name)}</b>
+    ${f.status === 'archived' ? '<p class="muted small">Archived players keep all their details, but take no part in the auction.</p>' : ''}${!list.length ? `<p class="muted">${f.status === 'archived' ? 'Nobody is archived.' : 'No players here yet. Add one, or import a CSV saved from Excel.'}</p>` : `<div class="table-wrap"><table class="rows"><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
+    ${list.map(p => `<tr><td class="muted no-sm">${p.order || ''}</td><td><div class="row" style="flex-wrap:nowrap">${avatar(p.photo, p.name)}<div><b>${esc(p.name)}</b>
       <div class="muted small">${esc([p.role, ...Object.values(p.extra || {}).filter(v => v && v !== 'None'), p.city, p.age ? p.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div>
-      ${statList(sp, p).length ? `<div class="small">${statList(sp, p).map(x => `${x.short} <b>${x.value}</b>`).join(' · ')}</div>` : ''}
       ${p.consent === true ? '' : `<div class="small ${p.consent === false ? 'c-no' : 'muted'}">${p.consent === false ? 'Consent: No (details hidden on screens)' : 'Consent not recorded'}</div>`}</div></div></td>
-      <td>${esc(catName[p.cat] || '-')}</td><td>${money(p.base)}</td>
+      <td${catName[p.cat] ? '' : ' class="no-sm"'}>${esc(catName[p.cat] || '-')}</td><td data-l="Base">${money(p.base)}</td>
       <td><span class="badge badge-${p.status}">${p.status}</span>${p.status === 'sold' ? `<div class="small">${esc(teamShort[p.team])} · ${money(p.price)}</div>` : ''}</td>
-      <td><div class="actions"><button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete</button>` : ''}</div></td></tr>`).join('')}</table></div>`}</div></div>
-  <div>${signupCard(t, sp)}<form class="card" id="pf"><h2>${ed ? 'Edit player' : 'Add player'}</h2>
-    <div class="field"><label>Name *</label><input type="text" name="name" value="${esc(ed?.name)}" required maxlength="120"></div>
-    <div class="field"><label>Category</label><select name="cat"><option value="">None</option>${t.cats.map(c => `<option value="${c.id}" ${ed?.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-    ${playerFieldsHTML(sp, ed || {})}
-    <div class="fields"><div class="field"><label>Base price</label><input type="text" name="base" data-amt value="${ed ? ed.base : ''}" placeholder="Default"></div><div class="field"><label>Auction order</label><input type="text" inputmode="numeric" name="order" data-num="6" value="${ed?.order || ''}" placeholder="Any"></div></div>
-    <div class="field"><label>Photo</label><input type="file" name="photo" accept="image/*"><div class="hint">A transparent PNG cut-out looks best on the big screen.</div></div>
-    <div class="row"><button class="btn">${ed ? 'Save player' : 'Add player'}</button>${ed ? '<button type="button" class="btn btn-ghost" id="cancel">Cancel</button>' : ''}</div></form>
+      <td><div class="actions">${p.status === 'archived' ? `<button class="btn btn-sm" data-back="${p.id}">Bring back</button><button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete for good</button>` : `<button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-arch="${p.id}">Archive</button>` : ''}`}</div></td></tr>`).join('')}</table></div>`}</div></div>
+  <div>${signupCard(t, sp)}
   <div class="card"><h2>Categories</h2><p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
     ${t.cats.map(c => `<div class="pool-item"><span class="grow"><b>${esc(c.name)}</b> <span class="muted small">${c.base ? money(c.base) : 'default base'}</span></span><button class="btn btn-sm btn-ghost" data-delcat="${c.id}">✕</button></div>`).join('')}
-    <form class="row" id="cf" style="margin-top:10px"><input type="text" name="name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required><input type="text" name="base" data-amt placeholder="Base price" style="flex:1"><button class="btn btn-sm">Add</button></form></div></div></div>`, t, 'players'));
+    <form class="row" id="cf" style="margin-top:10px"><input type="text" name="name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required><input type="text" name="base" data-amt placeholder="Base price" style="flex:1"><button class="btn btn-sm">Add</button></form></div></div></div><button class="btn fab" data-new>+ Add player</button>`, t, 'players'));
 
   const rerender = () => pagePlayers(t);
   $$('[data-st]').forEach(a => a.onclick = () => { f.status = a.dataset.st; rerender(); });
   $('#q').oninput = e => { f.q = e.target.value; const pos = e.target.selectionStart; rerender(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); };
   $('#catf').onchange = e => { f.cat = +e.target.value; rerender(); };
-  $$('[data-edit]').forEach(b => b.onclick = () => { ui.edit = +b.dataset.edit; rerender(); scrollTo(0, 0); });
+  $$('[data-new]').forEach(b => b.onclick = () => playerPop(t));
+  $$('[data-edit]').forEach(b => b.onclick = () => playerPop(t, +b.dataset.edit));
   $$('[data-del]').forEach(b => b.onclick = async () => {
-    const p = t.players.find(x => x.id === +b.dataset.del); if (t.cur.pid === p.id) return toast('This player is on stage. Clear the stage first.', true);
-    if (!await sure('The player is removed from this auction.', 'Delete player', { title: `Delete ${p.name}?`, bad: true })) return; t.players = t.players.filter(x => x.id !== p.id); t.bids = t.bids.filter(x => x.pid !== p.id); t.v++; save(); rerender();
+    const p = t.players.find(x => x.id === +b.dataset.del);
+    if (!await sure('All details and the photo are removed. This cannot be undone.', 'Delete for good', { title: `Delete ${p.name} for good?`, bad: true })) return; t.players = t.players.filter(x => x.id !== p.id); t.bids = t.bids.filter(x => x.pid !== p.id); t.v++; save(); rerender();
+  });
+  $$('[data-arch]').forEach(b => b.onclick = () => {
+    const p = t.players.find(x => x.id === +b.dataset.arch); if (t.cur.pid === p.id) return toast('This player is on stage. Clear the stage first.', true);
+    p.was = p.status; p.status = 'archived'; t.v++; save(); toast(`${p.name} is archived. Bring them back from the Archived tab.`); rerender();
+  });
+  $$('[data-back]').forEach(b => b.onclick = () => {
+    const p = t.players.find(x => x.id === +b.dataset.back); p.status = p.was || 'available'; delete p.was; t.v++; save(); toast(`${p.name} is back in the list.`); rerender();
   });
   $$('[data-delcat]').forEach(b => b.onclick = async () => { const id = +b.dataset.delcat; if (!await sure('Its players stay in the auction, without a category.', 'Remove', { title: 'Remove this category?', bad: true })) return; t.cats = t.cats.filter(c => c.id !== id); t.players.forEach(p => { if (p.cat === id) p.cat = null; }); t.v++; save(); rerender(); });
-  if (ed) $('#cancel').onclick = () => { ui.edit = null; rerender(); };
   $('#cf').onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target); t.cats.push({ id: newId(), name: fd.get('name').trim(), base: parseAmount(fd.get('base')) || null }); t.v++; save(); rerender(); };
-  $('#pf').onsubmit = async e => {
-    e.preventDefault(); const fd = new FormData(e.target), name = fd.get('name').trim(); if (!name) return;
-    const cat = +fd.get('cat') || null, catObj = t.cats.find(c => c.id === cat);
-    const extra = {}; Object.keys(sp.fields).forEach(k => { const v = fd.get('x_' + k); if (v) extra[k] = v; });
-    const stats = {}; Object.entries(sp.stats || {}).forEach(([k, d]) => { const n = parseStat(fd.get('s_' + k), d.dec); if (n != null) stats[k] = n; });
-    const v = { name, cat, role: fd.get('role') || null, extra, stats, consent: parseConsent(fd.get('consent')), age: +fd.get('age') || null, city: fd.get('city').trim(), phone: fd.get('phone').trim(),
-      base: parseAmount(fd.get('base')) || (catObj && catObj.base) || t.base, order: +fd.get('order') || 0 };
-    try { const pf = e.target.photo.files[0]; if (pf) v.photo = await readImage(pf); } catch (ex) { return toast(ex.message, true); }
-    if (ed) Object.assign(ed, v); else t.players.push({ id: newId(), photo: null, status: 'available', team: null, price: null, ...v });
-    t.v++; save(); toast(ed ? 'Player updated.' : name + ' added to the pool.'); ui.edit = null; rerender();
-  };
-  const cols = ['Name', 'Category', 'Role', ...Object.values(sp.fields).map(x => x.label), 'Age', 'City', 'Phone', 'Base Price', 'Order No', ...Object.values(sp.stats || {}).map(x => x.label), 'Consent'];
-  $('#tpl').onclick = () => download('players-template.csv', '\uFEFF' + csvRow(cols) + '\n' + csvRow(['Rahul Patil', 'Marquee', sp.roles[0], ...Object.values(sp.fields).map(x => x.options[0]), 24, 'Pune', '9800000000', '', 1, ...Object.keys(sp.stats || {}).map(k => ({ matches: 42, runs: 1250, bat_avg: 31.25, strike_rate: 128.4, wickets: 18, bowl_avg: 22.1 }[k] ?? '')), 'Yes']) + '\n');
+  const cols = ['Name', 'Category', 'Role', ...Object.values(sp.fields).map(x => x.label), 'Age', 'City', 'Phone', 'Base Price', 'Order No', 'Consent'];
+  $('#tpl').onclick = () => download('players-template.csv', '\uFEFF' + csvRow(cols) + '\n' + csvRow(['Rahul Patil', 'Marquee', sp.roles[0], ...Object.values(sp.fields).map(x => x.options[0]), 24, 'Pune', '9800000000', '', 1, 'Yes']) + '\n');
   $('#csv').onchange = async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     try { const r = importPlayers(t, sp, parseCSV(await file.text())); save(); toast(r); rerender(); }
@@ -1725,7 +1848,7 @@ function signupCard(t, sp) {
     <div class="row" style="margin-top:12px"><button class="btn btn-sm" id="formCopy">📋 Copy link</button>
       <a class="btn btn-sm btn-wa" href="https://wa.me/?text=${encodeURIComponent(signupMessage(t))}" target="_blank" rel="noopener">Share on WhatsApp</a>
       <a class="btn btn-sm btn-ghost" href="${esc(t.formUrl)}" target="_blank" rel="noopener">Open form ↗</a></div>
-    <div class="hint" style="margin-top:12px"><b>Bring sign-ups in:</b> open the form's linked Google Sheet, choose <b>File → Download → CSV</b>, then click <b>📥 Import CSV</b> on this page. You can import the same file again any time: players already in the list are not added twice, but missing stats and consent are filled in.</div>`
+    <div class="hint" style="margin-top:12px"><b>Bring sign-ups in:</b> open the form's linked Google Sheet, choose <b>File → Download → CSV</b>, then click <b>📥 Import CSV</b> on this page. You can import the same file again any time: players already in the list are not added twice, but a missing consent answer is filled in.</div>`
   : `<p class="muted small">Players sign up on a free Google Form. Paste its link here to get a ready-to-send message.</p>
     <form id="formF" class="row"><input type="url" name="url" placeholder="https://forms.gle/…" value="${esc(t.formUrl || '')}" style="flex:1;min-width:180px" required><button class="btn btn-sm">Save link</button></form>`}
   <details class="howto"${t.formUrl ? '' : ' open'}><summary>How to make the Google Form (5 minutes)</summary><ol>
@@ -1734,9 +1857,8 @@ function signupCard(t, sp) {
       <li>${q('Full Name')}: Short answer, required</li><li>${q('Mobile Number')}: Short answer, required</li>
       <li>${q('Age')}: Short answer (or ${q('Date of Birth')}: Date)</li><li>${q('City / Village')}: Short answer</li>
       <li>${q('Playing Role')}: Multiple choice with ${esc(sp.roles.join(', '))}</li>${fieldQs}
-      ${sp.stats ? `<li>Stats, all optional short answers: ${Object.values(sp.stats).map(d => q(d.label)).join(' ')}</li>` : ''}
       <li>${q('Photo')}: File upload, 1 file, images only</li>
-      <li>${q('Consent')}: Multiple choice with Yes, No, required. Paste this as its description: <i>“Can we show your photo, age, city and playing stats on the auction screen and live stream? If you are under 18, please ask a parent or guardian to answer.”</i></li></ul></li>
+      <li>${q('Consent')}: Multiple choice with Yes, No, required. Paste this as its description: <i>“Can we show your photo, age and city on the auction screen and live stream? If you are under 18, please ask a parent or guardian to answer.”</i></li></ul></li>
     <li>In the <b>Responses</b> tab click <b>Link to Sheets</b>, so answers collect in a Google Sheet.</li>
     <li>Click <b>Send → 🔗 link</b>, tick <b>Shorten URL</b>, copy it and paste it above.</li>
     <li><b>Make photos visible:</b> in Google Drive, find the folder the form made for uploads (it ends in “(File responses)”). Click <b>Share → General access → Anyone with the link</b>. Without this, photos won't show in the auction.</li>
@@ -1769,9 +1891,8 @@ function photoFromLink(v) {
 function importPlayers(t, sp, rows) {
   rows = rows.filter(r => r.some(x => String(x).trim())); if (rows.length < 2) throw new Error('The file has no player rows.');
   const head = rows[0].map(h => h.trim().toLowerCase().replace(/\s+/g, ' '));
-  // Stats and consent columns are claimed first, so "Batting Average" is never read as "Batting Style".
-  const statIdx = {}, taken = new Set();
-  for (const [k, d] of Object.entries(sp.stats || {})) { statIdx[k] = head.findIndex(h => [norm(d.label), ...d.al].includes(norm(h))); if (statIdx[k] >= 0) taken.add(statIdx[k]); }
+  // Older sheets can have stats columns. They are left out, so "Batting Average" is never read as "Batting Style".
+  const taken = new Set(); head.forEach((h, n) => { if (/\b(average|avg|strike rate|runs|wickets|matches)\b/.test(h)) taken.add(n); });
   const consentIdx = head.findIndex(h => /\b(consent|permission|i agree)\b/.test(h)); if (consentIdx >= 0) taken.add(consentIdx);
   const find = (...al) => { for (const a of al) { const i = head.indexOf(a); if (i >= 0) return i; }
     for (const a of al) { const re = new RegExp('(^|[^a-z])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)'); const i = head.findIndex((h, n) => !taken.has(n) && re.test(h)); if (i >= 0) return i; } return -1; };
@@ -1788,12 +1909,11 @@ function importPlayers(t, sp, rows) {
   for (const r of rows.slice(1)) {
     const name = cell(r, I.name).replace(/\s+/g, ' '); if (!name) { noname++; continue; }
     const phone = cell(r, I.phone).replace(/[^\d+ ]/g, '').trim().slice(0, 20), k = key(name, phone);
-    const stats = {}; for (const [k2, d] of Object.entries(sp.stats || {})) { const n = parseStat(cell(r, statIdx[k2]), d.dec); if (n != null) stats[k2] = n; }
     const consent = parseConsent(cell(r, consentIdx)), old = seen.get(k);
     if (old) { // already in the list: fill in what is missing. A "No" always counts, even over an earlier "Yes".
-      dup++; const before = JSON.stringify([old.stats || {}, old.consent ?? null]);
-      old.stats = { ...stats, ...old.stats }; if (consent === false || old.consent == null) old.consent = consent;
-      if (JSON.stringify([old.stats, old.consent]) !== before) filled++;
+      dup++; const before = old.consent ?? null;
+      if (consent === false || old.consent == null) old.consent = consent;
+      if (old.consent !== before) filled++;
       continue;
     }
     let cat = null; const cn = cell(r, I.cat);
@@ -1803,7 +1923,7 @@ function importPlayers(t, sp, rows) {
     if (!age) { const y = (cell(r, I.dob).match(/(19|20)\d\d/) || [])[0]; if (y) age = new Date().getFullYear() - +y; }
     const pl = { id: newId(), name: name.slice(0, 120), cat: cat ? cat.id : null, role: matchOption(sp.roles, cell(r, I.role)), extra, age: age > 3 && age < 100 ? age : null,
       city: cell(r, I.city).slice(0, 100), phone, photo: photoFromLink(cell(r, I.photo)),
-      base: parseAmount(cell(r, I.base)) || (cat && cat.base) || t.base, order: parseInt(cell(r, I.order), 10) || 0, stats, consent, status: 'available', team: null, price: null };
+      base: parseAmount(cell(r, I.base)) || (cat && cat.base) || t.base, order: parseInt(cell(r, I.order), 10) || 0, consent, status: 'available', team: null, price: null };
     t.players.push(pl); seen.set(k, pl); added++;
   }
   t.v++;
@@ -1813,15 +1933,15 @@ function importPlayers(t, sp, rows) {
 /* ---------------- control room ---------------- */
 function pageControl(t) {
   render(shell(`
-  <div class="row between" style="margin-bottom:12px"><span class="muted">Choose a player. The bidding opens in a popup.</span><button class="btn btn-sm btn-ghost" id="openProj">📽️ Open big screen</button></div>
+  <div class="row between" style="margin-bottom:12px"><span class="muted" id="ctlHint">Choose a player. The bidding opens in a popup.</span><button class="btn btn-sm btn-ghost" id="openProj">📽️ Open big screen</button></div>
   <div class="cr"><div>
-    <div class="card"><div class="row between"><h2 style="margin:0">Choose a player <span class="muted small" id="poolCount"></span></h2><button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn">Bring back unsold</button></div>
+    <div class="card"><div class="row between" id="pickHead"><h2 style="margin:0">Choose a player <span class="muted small" id="poolCount"></span></h2><button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn">Bring back unsold</button></div>
       <div id="ready"></div>
       <div class="row pick-f"><input type="search" id="poolSearch" placeholder="Search player" aria-label="Search player"><select id="catFilter" aria-label="Category"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
       <div class="pool pick" id="pool"></div></div>
   </div><div>
-    <div class="card"><h2>Recently sold</h2><div id="recent"></div></div>
-    <div class="card"><h2>Finish</h2><p class="muted small">When every player is done, finish the auction. You can reopen it later.</p><div id="finishBox"></div></div>
+    <div class="card" id="recentCard"><h2>Recently sold</h2><div id="recent"></div></div>
+    <div class="card" id="finCard"><h2>Finish</h2><p class="muted small">When every player is done, finish the auction. You can reopen it later.</p><div id="finishBox"></div></div>
     <details class="card more"><summary>Sound, live stream and shortcuts</summary><div><div class="row"><label class="check"><input type="checkbox" id="snd"> Play sounds here</label>
       <button class="btn btn-sm btn-ghost" id="openOvl">🎥 Open stream overlay</button><button class="btn btn-ghost btn-sm" data-act="clear">Clear the big screen</button></div>
       <p class="muted small">Stream overlay: in OBS, add it with Window Capture and a green Chroma Key filter.</p>
@@ -1849,6 +1969,7 @@ function pageControl(t) {
   const nextBtns = s => { const left = s.counts.available, back = s.counts.unsold;
     return t.status === 'finished' ? '' : `<div class="big-next">${left ? '<button class="btn btn-lg" data-act="start" data-mode="next">▶ Next player</button><button class="btn btn-lg btn-ghost" data-act="start" data-mode="random">🎲 Random</button>'
       : `${back ? `<button class="btn btn-lg" data-act="requeue_unsold">Bring back ${back} unsold</button>` : ''}<button class="btn btn-lg ${back ? 'btn-ghost' : ''}" data-act="finish" data-confirm="No more bids can be placed. You can reopen it later.">Finish auction</button>`}</div>`; };
+  const needs = () => t.status !== 'finished' && !live() && (t.teams.length < 2 || !inList(t).length);
   function draw() {
     const s = stateOf(t), p = s.player, bidding = s.bidStatus === 'bidding', prev = last, done = DONE.includes(s.bidStatus), show = bidding || (box.open && done);
     if (last && $('#snd').checked) {
@@ -1858,9 +1979,12 @@ function pageControl(t) {
     last = s;
     $('#hdrBadge').className = 'badge badge-' + t.status; $('#hdrBadge').textContent = t.status;
     // the page behind the popup
-    const left = s.counts.available;
+    const left = s.counts.available, begun = s.counts.sold + s.counts.unsold > 0 || t.status === 'finished', need = needs();
+    const none = need || (!left && !s.counts.unsold); // nobody to choose
+    $$('#pickHead,.pick-f,#pool').forEach(x => { x.hidden = none; }); $('#ctlHint').textContent = none ? '' : 'Choose a player. The bidding opens in a popup.';
+    $('#recentCard').hidden = !begun; $('#finCard').hidden = !begun || (!left && t.status !== 'finished'); // at the end, the big button on the left finishes the auction
     $('#reUn').hidden = !s.counts.unsold || !left; $$('#app [data-act="clear"]').forEach(b => b.disabled = !p || bidding);
-    $('#ready').innerHTML = (left && t.status !== 'finished' ? '' : `<h3 style="margin:16px 0 4px">${t.status === 'finished' ? 'Auction finished' : t.players.length ? 'Every player has had a turn' : 'Add players first'}</h3>`)
+    $('#ready').innerHTML = need ? setupFirst(t.teams.length, inList(t).length, { teams: `#/t/${t.id}/teams`, players: `#/t/${t.id}/players`, link: `#/t/${t.id}/signups` }) : (left && t.status !== 'finished' ? '' : `<h3 style="margin:${none ? 0 : 16}px 0 4px">${t.status === 'finished' ? 'Auction finished' : 'Every player has had a turn'}</h3>`)
       + `<p class="muted small" style="margin:6px 0 0">${s.counts.available} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p>` + (show ? '' : nextBtns(s));
     $('#recent').innerHTML = s.recent.length ? s.recent.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.short)} · ${money(r.price)}</div></div><button class="btn btn-sm btn-ghost" data-undo="${r.id}">Undo</button></div>`).join('') : '<p class="muted small">No players sold yet.</p>';
     $('#finishBox').innerHTML = t.status === 'finished' ? '<button class="btn btn-ghost" data-act="reopen">Reopen auction</button>' : '<button class="btn btn-ghost" data-act="finish" data-confirm="No more bids can be placed. You can reopen it later.">Finish auction</button>';
@@ -1872,8 +1996,7 @@ function pageControl(t) {
     $('#bidT').className = 'badge badge-' + (bidding ? 'live' : s.bidStatus); $('#bidT').textContent = bidding ? 'Bidding' : s.bidStatus.toUpperCase(); $('#bidLeft').textContent = `${left - (bidding ? 1 : 0)} more to come`;
     $('#stage').innerHTML = `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
-        ${p.statList.length ? `<div class="stats">${p.statList.map(x => `<div><b>${x.value}</b><span>${x.short}</span></div>`).join('')}</div>` : ''}
-        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age, city and stats are hidden on the big screen</span>' : ''}</div></div></div>
+        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age and city are hidden on the big screen</span>' : ''}</div></div></div>
       ${s.bidStatus === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.bid)}</div>
       <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
       ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${esc(b.name)} ${money(b.amount)}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo="${p.id}">Undo ${s.bidStatus}</button></div></div>`}`;
@@ -1936,7 +2059,7 @@ function pageControl(t) {
     const cat = +$('#catFilter').value, k = e.key.toLowerCase(), m = { n: ['start', { mode: 'next', cat }], r: ['start', { mode: 'random', cat }], s: ['sold'], u: ['unsold'], z: ['undo_bid'] }[k];
     if (live() && k === 'a') { e.preventDefault(); return $('#customAmt').focus(); }
     if (live() && /^\d$/.test(k)) { const b = $$('#teamBids [data-team]')[(+k + 9) % 10]; if (b && !b.disabled) { e.preventDefault(); bid(+b.dataset.team); } return; }
-    if (!m || (m[0] === 'start') === live()) return; // N and R choose a player; the others belong to the open popup
+    if (!m || (m[0] === 'start') === live() || (!live() && needs())) return; // N and R choose a player; the others belong to the open popup
     e.preventDefault(); doAct(m[0], m[1] || {});
   };
   // Another window or device changed something: keep the popup open and up to date.
@@ -1948,9 +2071,9 @@ function pageControl(t) {
 function pageResults(t) {
   const teams = teamStats(t), cats = Object.fromEntries(t.cats.map(c => [c.id, c.name])), tname = Object.fromEntries(t.teams.map(x => [x.id, x.name]));
   const unsold = t.players.filter(p => p.status === 'unsold');
+  if (!teams.length) return render(shell(`<div class="card nextup"><div><h2>No results yet</h2><p class="muted">Each team's squad appears here once players are sold.</p></div><a class="btn btn-lg" href="#/t/${t.id}/teams">Add teams →</a></div>`, t, 'results'));
   render(shell(`<div class="row between noprint" style="margin-bottom:16px"><h2 style="margin:0">Squads</h2>
     <div class="row"><button class="btn btn-sm" id="exS">⬇ Download squads (Excel)</button><button class="btn btn-sm btn-ghost" id="exP">⬇ All players (Excel)</button><button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button></div></div>
-  ${!teams.length ? '<p class="muted">No teams yet.</p>' : ''}
   <div class="grid g3">${teams.map(tm => { const sq = t.players.filter(p => p.status === 'sold' && p.team === tm.id).sort((a, b) => b.price - a.price);
     return `<div class="card" style="border-top:4px solid ${esc(tm.color)}"><div class="row between"><h3 style="margin:0">${esc(tm.name)}</h3><span class="chip">${tm.count} players</span></div>
       <p class="muted small">Spent ${money(tm.spent)} · Left ${money(tm.remaining)}</p>
@@ -1964,9 +2087,8 @@ function pageResults(t) {
     download(fname('squads'), out);
   };
   $('#exP').onclick = () => {
-    const st = sport(t.sport).stats || {};
-    let out = '\uFEFF' + csvRow(['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price', ...Object.values(st).map(d => d.label), 'Consent']) + '\n';
-    t.players.forEach(p => out += csvRow([p.name, cats[p.cat], p.role, p.age, p.city, p.phone, p.base, p.status, tname[p.team], p.price, ...Object.keys(st).map(k => p.stats?.[k]), consentText(p)]) + '\n');
+    let out = '\uFEFF' + csvRow(['Player', 'Category', 'Role', 'Age', 'City', 'Phone', 'Base Price', 'Status', 'Team', 'Sold Price', 'Consent']) + '\n';
+    inList(t).forEach(p => out += csvRow([p.name, cats[p.cat], p.role, p.age, p.city, p.phone, p.base, p.status, tname[p.team], p.price, consentText(p)]) + '\n');
     download(fname('players'), out);
   };
 }
@@ -1995,7 +2117,6 @@ function pageProjector(t) {
       const L = s.leader;
       $('#pmain').innerHTML = `<div>${ph(p, 'pphoto')}</div><div><div class="pcat">${esc(p.category || 'Player')}</div><div class="pname">${esc(p.name)}</div>
         <div class="pchips">${[p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}<span>Base ${money(p.base)}</span></div>
-        ${p.statList.length ? `<div class="stats pstats">${p.statList.map(x => `<div><b>${x.value}</b><span>${x.short}</span></div>`).join('')}</div>` : ''}
         <div class="pbid"><div><div class="plbl">${L ? 'Current bid' : 'Starting at'}</div><div class="pamt" id="pamt">${money(s.bid)}</div></div>
         <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="--c:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;
     }
@@ -2027,8 +2148,7 @@ function pageOverlay(t) {
       bar.className = 'bar on ' + (s.bidStatus === 'sold' ? 'sold' : s.bidStatus === 'unsold' ? 'unsold' : '');
       $('#oph').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(initials(p.name));
       $('#ocat').textContent = p.category || 'On the block'; $('#onm').textContent = p.name;
-      // With stats, they replace playing style and city so the line still fits the bar.
-      $('#osub').textContent = [p.role, ...(p.statList.length ? p.statList.map(x => x.short + ' ' + x.value) : [...p.extras, p.city]), 'Base ' + money(p.base)].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ');
+      $('#osub').textContent = [p.role, ...p.extras, p.city, 'Base ' + money(p.base)].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ');
       $('#obl').textContent = s.bidStatus === 'sold' ? 'Sold to' : s.bidStatus === 'unsold' ? 'Result' : s.leader ? 'Current bid' : 'Starting at';
       $('#oamt').textContent = s.bidStatus === 'unsold' ? 'UNSOLD' : money(s.bid); $('#otm').textContent = s.bidStatus === 'unsold' ? '' : (s.leader ? s.leader.name : '');
     }
