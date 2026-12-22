@@ -1,4 +1,4 @@
--- BidArena - player auction platform schema (MySQL 5.7+ / MariaDB 10.3+)
+-- Matchstick Auctions - player auction platform schema (MySQL 5.7+ / MariaDB 10.3+)
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS users (

@@ -1,9 +1,9 @@
 <?php
 // ---- Edit these for your server ----
-define('APP_NAME', 'BidArena');          // Your brand name, shown everywhere
+define('APP_NAME', 'Matchstick Auctions'); // Your brand name, shown everywhere
 define('DB_HOST', '127.0.0.1');
 define('DB_PORT', 3306);
-define('DB_NAME', 'bidarena');
+define('DB_NAME', 'matchstick_auctions');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 

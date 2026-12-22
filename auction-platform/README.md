@@ -1,4 +1,4 @@
-# BidArena – live player auction platform (PHP + MySQL)
+# Matchstick Auctions – live player auction platform (PHP + MySQL)
 
 Organisers create a tournament auction, add teams and players, and run the auction live
 from a control room. Projector screen, OBS overlay and team-owner phone bidding update every second.

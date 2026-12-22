@@ -13,7 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     ]);
-    session_name('bidarena');
+    session_name('matchstick_auctions');
     session_start();
 }
 

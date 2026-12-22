@@ -7,7 +7,7 @@ There are two versions in this repo:
 | Folder | What it is |
 | --- | --- |
 | `auction-platform-html/` | **Standalone app.** One file, `MatchstickAuctions.html`. Open it in Chrome or Edge; no server or database needed. |
-| `auction-platform/` | **PHP + MySQL website.** Adds organiser accounts, phone bidding and player self-registration. See its own README for setup. Still uses the working name "BidArena" (change `APP_NAME` in `config.php`). |
+| `auction-platform/` | **PHP + MySQL website.** Adds organiser accounts, phone bidding and player self-registration. See its own README for setup. |
 
 ## Standalone app
 
