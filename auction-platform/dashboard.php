@@ -12,8 +12,8 @@ $list = $st->fetchAll();
 
 page_header('My auctions');
 ?>
-<div class="row between" style="margin-bottom:20px">
-  <div><h1 style="margin:0">My auctions</h1></div>
+<div class="row between banner" style="margin-bottom:20px">
+  <div><h1>My auctions</h1></div>
   <a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a>
 </div>
 

@@ -37,7 +37,7 @@ function toast(msg, isErr = false) {
 /* ---------- little animations (same as the standalone app) ---------- */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Pixel confetti flying out from the centre of an element (used on SOLD). */
+/** Confetti flying out from the centre of an element (used on SOLD). */
 function burst(host, n = 28, spread = 220) {
   if (!host || calm()) return;
   const r = host.getBoundingClientRect(), layer = document.createElement('div');
@@ -46,27 +46,53 @@ function burst(host, n = 28, spread = 220) {
   layer.style.top = r.top + r.height / 2 + 'px';
   for (let i = 0; i < n; i++) {
     const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = spread * (.35 + Math.random() * .65);
-    s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#C6FF3D', '#6D3BFF', '#FFFFFF', '#FF3D7F'][i % 4]}`;
+    s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#D7263D', '#FFE9A8', '#FFFFFF', '#349A56'][i % 4]}`;
     layer.appendChild(s);
   }
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 1500);
 }
 
-/** Small pixels drifting up behind the page. */
-function pixels() {
-  const box = document.createElement('div');
-  box.className = 'pixels';
-  box.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 14; i++) {
-    const e = document.createElement('i'), s = 3 + Math.random() * 5;
-    e.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--s:${s.toFixed(1)}px;--d:${(9 + Math.random() * 10).toFixed(1)}s;--w:${(-Math.random() * 18).toFixed(1)}s;--c:${i % 3 ? '#6D3BFF' : '#C6FF3D'}`;
-    box.appendChild(e);
-  }
-  document.body.prepend(box);
+const LOGO = document.querySelector('link[rel=icon]')?.href || '';
+/** A ball flies off an element, with an optional label such as "+₹ 10,000" (a new bid). */
+function hit(host, label = '', size = 1) {
+  if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = LOGO; b.alt = ''; b.className = 'fly';
+  b.style.cssText = `--s:${46 * size}px;--tx:${(innerWidth - r.left) * .7}px;--ty:${-r.top - 60}px;left:${r.left + 20}px;top:${r.top}px`;
+  document.body.appendChild(b); setTimeout(() => b.remove(), 900);
+  if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; document.body.appendChild(l); setTimeout(() => l.remove(), 1250); }
 }
+/** Camera flashes from the crowd (projector, on SOLD). */
+function flashes() {
+  if (calm()) return; const d = document.createElement('div'); d.className = 'flash';
+  d.innerHTML = Array.from({ length: 26 }, () => `<i style="left:${(Math.random() * 98).toFixed(1)}%;top:${(34 + Math.random() * 12).toFixed(1)}%;--w:${(Math.random() * 1.6).toFixed(2)}s"></i>`).join('');
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
+}
+/** Broken stumps; with go they are hit first. */
+const wicket = (go, w = 150) => `<svg class="wkt ${go && !calm() ? 'go' : ''}" viewBox="-50 -40 170 130" width="${w}" aria-hidden="true"><path d="M-50 88H120" stroke="#2C8A4B" stroke-width="5"/>${[0, 18, 36].map((x, i) => `<rect class="g s${i + 1}" x="${x + 6}" y="16" width="7" height="70" rx="3" fill="#E3BD83"/>`).join('')}<rect class="g b1" x="6" y="9" width="19" height="6" rx="3" fill="#C81F35"/><rect class="g b2" x="29" y="9" width="19" height="6" rx="3" fill="#C81F35"/><g class="ball"><circle cx="20" cy="74" r="9" fill="#D7263D"/><path d="M17 66Q23 74 17 82" fill="none" stroke="#FFF" stroke-width="1.6" stroke-dasharray="2 1.6"/></g></svg>`;
+/** The umpire's signal for a six. */
+const UMPIRE = '<svg class="ump" viewBox="0 0 160 170" width="132" aria-hidden="true"><path d="M50 92L30 20M110 92L130 20" stroke="#7F9A96" stroke-width="24" stroke-linecap="round"/><path d="M50 92L30 20M110 92L130 20" stroke="#F4F7F5" stroke-width="20" stroke-linecap="round"/><circle cx="29" cy="14" r="10" fill="#B9774C"/><circle cx="131" cy="14" r="10" fill="#B9774C"/><path d="M44 170V104Q44 84 64 84H96Q116 84 116 104V170Z" fill="#F4F7F5" stroke="#7F9A96" stroke-width="2"/><path d="M68 84L80 108L92 84Z" fill="#07292C"/><path d="M80 108V170" stroke="#7F9A96" stroke-width="2"/><circle cx="80" cy="60" r="22" fill="#B9774C"/><path d="M70 66Q80 76 90 66" fill="none" stroke="#5A2F17" stroke-width="3" stroke-linecap="round"/><circle cx="72" cy="58" r="2.500" fill="#2B1A14"/><circle cx="88" cy="58" r="2.500" fill="#2B1A14"/><path d="M58 46H102L96 28Q80 20 64 28Z" fill="#FFF" stroke="#7F9A96" stroke-width="2"/><path d="M48 48H112" stroke="#07292C" stroke-width="7" stroke-linecap="round"/></svg>';
+function sixer(line) {
+  if (calm()) return; const d = document.createElement('div'); d.className = 'six'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = `<img src="${LOGO}" alt=""><b>SIX!</b><span>${esc(line)}</span>`; document.body.appendChild(d);
+  setTimeout(() => { if (d.isConnected) burst(d.querySelector('b'), 60, Math.max(innerWidth, 500) * .6); }, 700); d.onclick = () => d.remove(); setTimeout(() => d.remove(), 3000);
+}
+/** The ball rolls down the pitch as the form is filled in: 4 runs for a needed answer, 1 for an extra one. */
+function formOver(form) {
+  const need = [...form.querySelectorAll('.field [required]')], all = [...form.querySelectorAll('.field input,.field select')], over = form.querySelector('.over'), good = el => (el.type === 'checkbox' ? el.checked : !!el.value.trim()) && el.checkValidity();
+  const pop = (el, text, four) => { if (calm()) return; const s = document.createElement('span'); s.className = 'run' + (four ? ' four' : ''); s.setAttribute('aria-hidden', 'true'); s.textContent = text; s.style.top = el.offsetTop - 16 + 'px'; el.closest('.field').appendChild(s); setTimeout(() => s.remove(), 1250); };
+  const scored = new Set(), draw = () => {
+    const n = need.filter(good).length, runs = all.filter(good).reduce((a, el) => a + (el.required ? 4 : 1), 0);
+    all.forEach(el => el.closest('.field').classList.toggle('done', good(el)));
+    over.style.setProperty('--g', n / need.length); over.classList.toggle('full', n === need.length);
+    over.querySelector('span').textContent = n === need.length ? 'All set. Play your shot!' : `${n} of ${need.length} needed answers done`; over.querySelector('b').textContent = runs + (runs === 1 ? ' run' : ' runs');
+  };
+  form.addEventListener('change', e => { draw(); const el = e.target; if (good(el) && !scored.has(el)) { scored.add(el); pop(el, el.required ? 'FOUR!' : '+1 run', el.required); } });
+  form.addEventListener('invalid', e => { const f = e.target.closest('.field'); if (!f || calm()) return; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }, true);
+  draw();
+}
+const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${LOGO}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#07292C"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
+
 document.addEventListener('DOMContentLoaded', () => {
-  if (!document.body.classList.contains('ovl')) pixels(); // never on the stream overlay
   setTimeout(() => document.body.classList.remove('enter'), 900);
 });
 

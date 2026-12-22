@@ -117,13 +117,13 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="flex:1;min-width:0">${badge}<div class="stage-name">${esc(p.name)}</div><div>${chips}</div>
           <div class="muted small" style="margin-top:6px">Base price ${money(p.base_price)}</div></div></div>
         <div class="stage-bid">${money(s.current_bid)}</div>
-        <div class="leader">${s.leader ? `Highest bid: <b style="color:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>
+        <div class="leader">${s.leader ? `Highest bid: <b class="tmc" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>
         ${s.bid_status === 'bidding' ? `<div class="muted small">Next bid: ${money(s.next_bid)}</div>` : ''}
         <div style="margin-top:10px">${history}</div>`;
     }
     if (p && prev) {
       if (!prev.player || prev.player.id !== p.id) $('.stage-player')?.classList.add('pop-in');
-      else if (s.current_bid !== prev.current_bid) $('.stage-bid')?.classList.add('bump');
+      else if (s.current_bid !== prev.current_bid) { $('.stage-bid')?.classList.add('bump'); if (s.current_bid > prev.current_bid) hit($('.stage-bid'), '+' + money(s.current_bid - prev.current_bid)); }
       if (s.bid_status === 'sold' && prev.bid_status !== 'sold') burst($('.stage-bid'), 34, 240);
     }
     // team buttons

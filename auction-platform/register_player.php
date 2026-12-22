@@ -87,16 +87,14 @@ if ($payOpen) {
 <meta name="referrer" content="no-referrer"><!-- the page address holds the player's private link -->
 </head>
 <body class="enter">
-<main class="wrap" style="max-width:560px">
-  <div class="card" style="text-align:center">
-    <div><img class="reg-logo" src="<?= e(asset('logo.svg')) ?>" alt=""></div>
-    <?php if ($t['logo']): ?><img src="<?= e(url($t['logo'])) ?>" alt="" style="height:70px;border-radius:12px"><?php else: ?><div style="font-size:44px"><?= $sport['icon'] ?></div><?php endif; ?>
-    <h1 style="font-size:1.5rem;margin-top:10px"><?= e($t['name']) ?></h1>
-    <p class="muted">Player registration<?= $t['auction_date'] ? ' · Auction on ' . e(date('d M Y', strtotime($t['auction_date']))) : '' ?><?= $t['venue'] ? ' · ' . e($t['venue']) : '' ?></p>
+<main class="wrap join">
+  <div class="card banner">
+    <h1><?= e($t['name']) ?></h1>
+    <p style="margin:8px 0 0">Player registration<?= $t['auction_date'] ? ' · Auction on ' . e(date('d M Y', strtotime($t['auction_date']))) : '' ?><?= $t['venue'] ? ' · ' . e($t['venue']) : '' ?></p>
   </div>
 
   <?php if ($payOpen): ?>
-    <?php if ($p['pay_status'] === 'rejected'): ?><div class="alert alert-err" role="alert" style="margin-top:16px"><b>Your payment was not approved.</b><br><?= e($p['pay_note']) ?><br>If you already paid, check the Payment ID and send it again below. Do not pay twice. Contact the organiser if you need help.</div><?php endif; ?>
+    <?php if ($p['pay_status'] === 'rejected'): ?><div class="alert alert-err" role="alert"><div id="wkt" style="float:right;margin:0 0 4px 10px"></div><b>Your payment was not approved.</b><br><?= e($p['pay_note']) ?><br>If you already paid, check the Payment ID and send it again below. Do not pay twice. Contact the organiser if you need help.</div><?php endif; ?>
     <div class="card paybox">
       <h2><?= $p['pay_status'] === 'rejected' ? 'Pay ' . money($p['fee_due']) . ' if you have not paid' : 'Pay ' . money($p['fee_due']) . ' to finish' ?></h2>
       <?php if ($p['pay_status'] === 'unpaid'): ?><p class="muted">Thanks, <?= e($p['name']) ?>. Your details are saved. You join the player list after the fee is paid.</p><?php endif; ?>
@@ -115,6 +113,7 @@ if ($payOpen) {
       <?php if ($err): ?><div class="alert alert-err" role="alert"><?= e($err) ?></div><?php endif; ?>
       <div class="field"><label for="ref">Payment ID after you pay *</label>
         <input type="text" id="ref" name="payment_ref" value="<?= e($_POST['payment_ref'] ?? $p['payment_ref'] ?? '') ?>" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="balls" id="jballs" aria-hidden="true"><?= str_repeat('<i></i>', 6) ?><span></span><?= str_repeat('<i></i>', 6) ?></div>
         <div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
       <?php if (!$p['fee_qr_id']): ?><div class="field"><label for="proof">Payment screenshot *</label>
         <input type="file" id="proof" name="proof" accept="image/*" required data-shrink="2200">
@@ -123,7 +122,7 @@ if ($payOpen) {
       <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you have paid. It is your private link back here.</p>
     </form>
   <?php elseif ($p): $in_pool = $p['status'] !== 'pending'; ?>
-    <div class="card" style="text-align:center"><div style="font-size:48px"><?= $in_pool ? '✅' : '⏳' ?></div>
+    <div class="card" style="text-align:center"><div id="art"><?php if (!$in_pool): ?><div class="bounce" aria-hidden="true"><img src="<?= e(asset('logo.svg')) ?>" alt=""></div><?php endif; ?></div>
       <h2><?= $in_pool ? "You're in!" : ($p['pay_status'] === 'submitted' ? 'Waiting for approval' : 'Details received') ?></h2>
       <p class="muted"><?= $p['pay_status'] === 'verified' ? 'Your payment is confirmed and you are on the player list.' : ($in_pool ? 'You are on the player list.'
         : ($p['pay_status'] === 'submitted' ? 'Your payment details were sent. The organiser will check your payment and then add you to the player list. This page updates by itself, and you can come back to it any time.' : 'The organiser will review your details and add you to the player list.')) ?></p>
@@ -135,13 +134,13 @@ if ($payOpen) {
       }, 20000);
     </script><?php endif; ?>
   <?php else: if ($mine): ?>
-    <div class="alert alert-ok" style="margin-top:16px"><?= e($mine['name']) ?> is already registered from this phone. <a href="<?= e($self . '&p=' . $mine['reg_token']) ?>"><b>See your status</b></a></div>
+    <div class="alert alert-ok"><?= e($mine['name']) ?> is already registered from this phone. <a href="<?= e($self . '&p=' . $mine['reg_token']) ?>"><b>See your status</b></a></div>
   <?php endif; if (!$t['reg_open']): ?>
     <div class="card" style="text-align:center"><h2>Registration is closed</h2><p class="muted">Please contact the organiser.</p></div>
   <?php else: ?>
-    <form method="post" enctype="multipart/form-data" class="card">
+    <form method="post" enctype="multipart/form-data" class="card" id="jf">
       <?= csrf_field() ?>
-      <?php if ($err): ?><div class="alert alert-err"><?= e($err) ?></div><?php endif; ?>
+      <?php if ($err): ?><div class="alert alert-err shake" role="alert"><?= e($err) ?></div><?php endif; ?>
       <div class="field"><label>Full name *</label><input type="text" name="name" value="<?= e($in['name'] ?? '') ?>" required maxlength="120"></div>
       <?php render_player_fields($sport, ['role' => $in['role'] ?? '', 'age' => $in['age'] ?? '', 'city' => $in['city'] ?? '', 'phone' => $in['phone'] ?? '',
           'extra' => json_encode(array_combine(array_keys($sport['fields']), array_map(fn($k) => $in['x_' . $k] ?? '', array_keys($sport['fields']))) ?: [])], true); ?>
@@ -150,5 +149,20 @@ if ($payOpen) {
     </form>
   <?php endif; endif; ?>
 </main>
+<script>
+// Cricket touches: the same ones as in the standalone app.
+document.addEventListener('DOMContentLoaded', () => {
+  const now = <?= json_encode($p ? $p['id'] . '-' . $state : '') ?>; let news = false; // play each result's effect once, not on every visit
+  if (now) try { news = localStorage.msaSeen !== now; localStorage.msaSeen = now; } catch { /* private window */ }
+  const form = $('#jf'), ref = $('#ref');
+  if (form) { form.insertAdjacentHTML('afterbegin', OVER); formOver(form); form.addEventListener('submit', () => { $('.over').classList.add('hit'); form.querySelector('button').classList.add('busy'); }); }
+  if ($('#wkt')) $('#wkt').innerHTML = wicket(news, 118);
+  if (ref) {
+    const dots = () => { const n = ref.value.replace(/\D/g, '').length; $$('#jballs i').forEach((b, i) => b.classList.toggle('on', i < n)); $('#jballs').classList.toggle('ok', /^\d{12}$/.test(ref.value.replace(/\s/g, ''))); };
+    ref.addEventListener('input', dots); dots();
+  }
+  <?php if ($p && !$payOpen && $p['status'] !== 'pending'): ?>$('#art').innerHTML = UMPIRE; if (news) sixer(<?= json_encode($p['pay_status'] === 'verified' ? 'Payment approved' : 'You are in') ?>);<?php endif; ?>
+});
+</script>
 </body>
 </html>

@@ -13,9 +13,9 @@ page_header('Live player auctions for your tournament');
   </div>
   </div>
   <div class="card stage demo" aria-hidden="true"><!-- sample only: shows what a live lot looks like -->
-    <div class="stage-photo">7</div><span class="badge badge-live">Bidding</span>
+    <div class="stage-photo"></div><span class="badge badge-live">Bidding</span>
     <div class="stage-name">Star All-Rounder</div>
-    <div class="stage-bid">₹ 85,000</div><div class="leader">Highest bid: <b style="color:#4ea1ff">Titans</b></div>
+    <div class="stage-bid">₹ 85,000</div><div class="leader">Highest bid: <b class="tmc" style="--c:#4ea1ff">Titans</b></div>
     <div class="team-bids"><?php foreach ([['Falcons', '#ff8a3d', 62], ['Titans', '#4ea1ff', 88], ['Royals', '#ff4d8d', 41]] as [$n, $c, $left]): ?>
       <div class="team-btn <?= $n === 'Titans' ? 'leading' : '' ?>" style="--c:<?= $c ?>"><b><?= $n ?></b><span class="hp" style="--p:<?= $left ?>%"><i></i></span></div><?php endforeach; ?></div>
   </div>

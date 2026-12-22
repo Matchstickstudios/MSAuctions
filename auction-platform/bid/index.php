@@ -51,7 +51,7 @@ $teams = $st->fetchAll();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#0B0916">
+<meta name="theme-color" content="#07292C">
 <title><?= e($team ? $team['name'] . ' · ' : '') . e($t['name']) ?> · Bidding Desk</title>
 <?php head_assets(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
@@ -105,7 +105,7 @@ $teams = $st->fetchAll();
   });
 
   function render(s) {
-    S = s;
+    const before = S; S = s;
     const me = s.teams.find(t => t.id === ME);
     if (!me) { location.reload(); return; }
     $('#rem').textContent = money(me.remaining);
@@ -124,6 +124,8 @@ $teams = $st->fetchAll();
       else if (s.leader) status = `<div class="status out">${esc(s.leader.name)} is leading</div>`;
       $('#pcard').innerHTML = `${avatar(p.photo, p.name, 'stage-photo')}<h2 style="margin:0">${esc(p.name)}</h2><div style="margin:6px 0">${chips}</div>
         <div class="muted small">Base ${money(p.base_price)}</div><div class="stage-bid">${money(s.current_bid)}</div>${status}`;
+      if (before?.player?.id === p.id && s.bid_status === 'sold' && before.bid_status === 'bidding' && leadMe) burst($('#pcard .stage-bid'), 40, 260);
+      else if (before?.player?.id === p.id && s.bid_status === 'bidding' && s.current_bid > before.current_bid) hit($('#pcard .stage-bid'), '+' + money(s.current_bid - before.current_bid));
     }
     // bid button
     const bidding = s.bid_status === 'bidding' && p;
