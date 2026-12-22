@@ -123,6 +123,7 @@ if ($payOpen) {
       <button class="btn btn-lg" style="width:100%"><?= $p['fee_qr_id'] ? 'Check payment' : 'Send for approval' ?></button>
       <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you have paid. It is your private link back here.</p>
     </form>
+  <?php elseif ($p && $p['status'] === 'archived'): ?><div class="card"><h2>Your registration is on hold</h2><p style="margin-bottom:0">Please contact the organiser. Your details are kept.</p></div>
   <?php elseif ($p): $in_pool = $p['status'] !== 'pending'; ?>
     <div class="card" style="text-align:center"><div id="art"><?php if (!$in_pool): ?><div class="bounce" aria-hidden="true"><img src="<?= e(asset('ball.svg')) ?>" alt=""></div><?php endif; ?></div>
       <h2><?= $in_pool ? "You're in!" : ($p['pay_status'] === 'submitted' ? 'Waiting for approval' : 'Details received') ?></h2>
@@ -163,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dots = () => { const n = ref.value.replace(/\D/g, '').length; $$('#jballs i').forEach((b, i) => b.classList.toggle('on', i < n)); $('#jballs').classList.toggle('ok', /^\d{12}$/.test(ref.value.replace(/\s/g, ''))); };
     ref.addEventListener('input', dots); dots();
   }
-  <?php if ($p && !$payOpen && $p['status'] !== 'pending'): ?>$('#art').innerHTML = UMPIRE; if (news) sixer(<?= json_encode($p['pay_status'] === 'verified' ? 'Payment approved' : 'You are in') ?>);<?php endif; ?>
+  <?php if ($p && !$payOpen && !in_array($p['status'], ['pending', 'archived'], true)): ?>$('#art').innerHTML = UMPIRE; if (news) sixer(<?= json_encode($p['pay_status'] === 'verified' ? 'Payment approved' : 'You are in') ?>);<?php endif; ?>
 });
 </script>
 <footer class="by" aria-label="Powered by Matchstick Studios"><span>Powered by</span><?php watermark(); ?></footer>

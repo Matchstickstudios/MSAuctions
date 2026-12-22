@@ -22,14 +22,73 @@ function watermark(): void { ?>
 <div class="wm" aria-hidden="true"><svg viewBox="0 0 60 104"><path d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path class="mt" d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="currentColor"/></svg><span><b>Matchstick</b><i>studios</i></span></div>
 <?php }
 
+/** The small pictures in the tab bar and menu (same as the standalone app). */
+function ico(string $k): string {
+    static $all = [
+        'overview' => '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+        'teams' => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+        'players' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
+        'control' => '<path d="M14.5 12.500l-8 8a2.12 2.12 0 1 1-3-3l8-8M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/>',
+        'results' => '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v1a4 4 0 0 0 3 4M17 5h3v1a4 4 0 0 1-3 4M12 14v7M8 21h8"/>',
+        'settings' => '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+        'all' => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+        'new' => '<path d="M12 5v14M5 12h14"/>',
+        'more' => '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>',
+        'install' => '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+        'links' => '<path d="M10 13a5 5 0 0 0 7.5.500l3-3a5 5 0 0 0-7-7l-1.7 1.700M14 11a5 5 0 0 0-7.5-.500l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    ];
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' . $all[$k] . '</svg>';
+}
+
+/** Pages of one auction: key => [file, label]. */
+const AUCTION_TABS = ['overview' => ['tournament.php', 'Overview'], 'teams' => ['teams.php', 'Teams'], 'players' => ['players.php', 'Players'],
+    'links' => ['links.php', 'Links'], 'control' => ['control.php', 'Live auction'], 'results' => ['results.php', 'Results'], 'settings' => ['tournament_edit.php', 'Settings']];
+
+/** Phones: the tab bar at the bottom, and the menu behind "More". */
+function phone_nav(?array $t, string $tab): void {
+    $a = function (string $path, string $icon, string $label, bool $on = false): void { ?>
+<a href="<?= e(url($path)) ?>" <?= $on ? 'class="active" aria-current="page"' : '' ?>><?= ico($icon) ?><?= e($label) ?></a><?php };
+    if (!$t) {
+        $here = basename($_SERVER['SCRIPT_NAME']); ?>
+<nav class="tabbar" aria-label="Main"><?php $a('dashboard.php', 'all', 'My auctions', $here === 'dashboard.php'); $a('tournament_new.php', 'new', 'New auction', $here === 'tournament_new.php'); ?></nav>
+<?php return;
+    }
+    $main = ['overview', 'teams', 'players', 'control'];
+    $rest = array_diff_key(AUCTION_TABS, array_flip($main));
+    $go = fn(string $k) => $a(AUCTION_TABS[$k][0] . '?t=' . (int)$t['id'], $k, $k === 'control' ? 'Live' : AUCTION_TABS[$k][1], $tab === $k); ?>
+<nav class="tabbar" aria-label="Auction pages"><?php foreach ($main as $k) $go($k); ?><button type="button" data-menu aria-haspopup="dialog" <?= isset($rest[$tab]) ? 'class="active" aria-current="page"' : '' ?>><?= ico('more') ?>More</button></nav>
+<dialog class="pop sheet" id="menu" aria-labelledby="menuT"><div class="bid-h"><h2 id="menuT">More</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+  <nav class="menu"><?php foreach (array_keys($rest) as $k) $go($k); ?><hr><?php $a('dashboard.php', 'all', 'My auctions'); $a('tournament_new.php', 'new', 'New auction'); $a('logout.php', 'players', 'Log out'); ?>
+    <button type="button" data-install hidden><?= ico('install') ?>Install app</button></nav></dialog>
+<?php }
+
+/** Popup with a form, for adding and editing. $back is the page behind it. Close the form with form_pop_end(). */
+function form_pop(string $title, string $back, string $error = ''): void { ?>
+<dialog class="pop form-pop" tabindex="-1" aria-labelledby="popT" data-back="<?= e($back) ?>"><form method="post" enctype="multipart/form-data">
+  <div class="bid-h"><h2 id="popT"><?= e($title) ?></h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pop-in"><?= csrf_field() ?><input type="hidden" name="do" value="save"><?php if ($error !== ''): ?><div class="alert alert-err" role="alert"><?= e($error) ?></div><?php endif; ?>
+<?php }
+function form_pop_end(string $save, bool $new): void { ?>
+  </div><div class="pop-b"><button class="btn"><?= e($save) ?></button><?php if ($new): ?><button class="btn btn-ghost" name="more" value="1">Save and add another</button><?php else: ?><button type="button" class="btn btn-ghost" data-close>Cancel</button><?php endif; ?></div></form></dialog>
+<?php }
+/** What was typed in a form the server could not save, so the popup opens again with it. Given back once. */
+function form_kept(string $form): ?array {
+    $k = $_SESSION['kept'][$form] ?? null;
+    unset($_SESSION['kept'][$form]);
+    return $k;
+}
+
 /** Page header. Pass $t (tournament row) and $tab to show the tournament sub-navigation. */
 function page_header(string $title, ?array $t = null, string $tab = ''): void {
     $u = current_user();
+    $GLOBALS['phone_nav'] = $u ? [$t, $tab] : null;
     ?><!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F1713">
+<link rel="manifest" href="<?= e(url('assets/app/manifest.json')) ?>"><link rel="apple-touch-icon" href="<?= e(url('assets/app/icon-180.png')) ?>">
 <title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
 <?php head_assets(); theme_start(); ?>
 <script>window.APP = {base: <?= json_encode(BASE_URL) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
@@ -42,7 +101,8 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
     <?php theme_switch(); if ($u): ?>
       <a href="<?= e(url('dashboard.php')) ?>">My Auctions</a>
       <span class="muted hide-sm"><?= e($u['name']) ?></span>
-      <a class="btn btn-ghost btn-sm" href="<?= e(url('logout.php')) ?>">Log out</a>
+      <button type="button" class="btn btn-ghost btn-sm" data-install hidden>Install app</button>
+      <a class="btn btn-ghost btn-sm <?= $t ? '' : 'keep' ?>" href="<?= e(url('logout.php')) ?>">Log out</a>
     <?php else: ?>
       <a class="btn btn-ghost btn-sm" href="<?= e(url('login.php')) ?>">Log in</a>
       <?php if (signup_open()): ?><a class="btn btn-sm" href="<?= e(url('register.php')) ?>">Create account</a><?php endif; ?>
@@ -57,9 +117,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
       <div><h1><?= e($t['name']) ?></h1><span class="badge badge-<?= e($t['status']) ?>"><?= e(ucfirst($t['status'])) ?></span></div>
     </div>
     <nav class="tabs">
-      <?php foreach (['overview' => ['tournament.php', 'Overview'], 'teams' => ['teams.php', 'Teams'],
-                      'players' => ['players.php', 'Players'], 'links' => ['links.php', 'Links'], 'control' => ['control.php', 'Live auction'],
-                      'results' => ['results.php', 'Results'], 'settings' => ['tournament_edit.php', 'Settings']] as $k => [$file, $label]): ?>
+      <?php foreach (AUCTION_TABS as $k => [$file, $label]): ?>
         <a class="<?= $tab === $k ? 'active' : '' ?>" href="<?= e(url("$file?t=$id")) ?>"><?= e($label) ?></a>
       <?php endforeach; ?>
     </nav>
@@ -75,7 +133,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 function page_footer(): void { ?>
 </main>
 <footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?> · Powered by Matchstick Studios</footer>
-<?php watermark(); ?>
+<?php watermark(); if ($GLOBALS['phone_nav'] ?? null) phone_nav(...$GLOBALS['phone_nav']); ?>
 </body>
 </html>
 <?php }

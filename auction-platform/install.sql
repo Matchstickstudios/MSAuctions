@@ -79,7 +79,8 @@ CREATE TABLE IF NOT EXISTS players (
   photo VARCHAR(255) NULL,
   base_price BIGINT UNSIGNED NOT NULL DEFAULT 0,
   order_no INT NOT NULL DEFAULT 0,
-  status ENUM('pending','available','sold','unsold') NOT NULL DEFAULT 'available',
+  status ENUM('pending','available','sold','unsold','archived') NOT NULL DEFAULT 'available',
+  archived_from VARCHAR(12) NULL,   -- status before archiving, given back by Bring back
   team_id INT UNSIGNED NULL,
   sold_price BIGINT UNSIGNED NULL,
   sold_at DATETIME NULL,

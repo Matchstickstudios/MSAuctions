@@ -154,10 +154,11 @@ function bidBar(stepAt, purse, paint) {
 // As soon as something is edited, the Save button stays in view at the bottom of the screen until it is saved or undone.
 let editing = null;
 const unsaved = () => editing?.on() ? editing : null;
-const leaveOk = () => sure('You changed the settings, but did not save them.', 'Leave without saving', { title: 'Leave without saving?', no: 'Stay here', bad: true });
+const leaveOk = (verb = 'Leave') => sure('What you changed is not saved yet.', verb + ' without saving', { title: verb + ' without saving?', no: verb === 'Leave' ? 'Stay here' : 'Keep editing', bad: true });
+const formState = f => JSON.stringify([...new FormData(f)].map(([k, v]) => [k, v instanceof File ? v.name : v]));
 /** failed: the server sent the form back with an error, so what it shows is not saved yet. */
 function saveBar(form, failed = false) {
-  const bar = $('.savebar', form), snap = () => JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v])), was = snap();
+  const bar = $('.savebar', form), snap = () => formState(form), was = snap();
   const me = editing = { at: location.hash, done: false, on: () => !me.done && form.isConnected && (failed || snap() !== was) };
   const look = () => { const on = me.on(); if (bar.classList.contains('on') === on) return; bar.classList.toggle('on', on); $('[role=status]', bar).textContent = on ? 'Changes not saved' : ''; };
   form.addEventListener('input', look); form.addEventListener('change', look); look();
@@ -167,6 +168,56 @@ function saveBar(form, failed = false) {
   };
 }
 addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); }); // closing the tab: the browser asks in its own words
+
+/* ---------------- add and edit in a popup ---------------- */
+/** Open a popup with a form in it. ✕, Cancel, Escape and a click beside it close it, and ask first when something was changed. */
+function formPop(d, closed = () => {}) {
+  const f = $('form', d), was = formState(f); let down = null;
+  const me = editing = { at: location.hash, done: false, on: () => !me.done && d.open && f.isConnected && formState(f) !== was };
+  const ask = async () => { if (me.on() && !await leaveOk('Close')) return; me.done = true; if (d.open) d.close(); };
+  d.addEventListener('cancel', e => { if (e.target === d) { e.preventDefault(); ask(); } }); // choosing no file also sends "cancel", from the file field
+  d.addEventListener('close', () => closed());
+  d.addEventListener('pointerdown', e => { down = e.target; }); d.addEventListener('click', e => { if (e.target === d && down === d) ask(); });
+  $$('[data-close]', d).forEach(b => b.onclick = ask);
+  d.showModal(); (matchMedia('(hover:hover) and (pointer:fine)').matches ? $('input:not([type=hidden])', f) : d).focus(); // on a phone the keyboard stays away until a field is tapped
+}
+/** Show the chosen picture beside its file field. */
+document.addEventListener('change', e => {
+  const pic = e.target.closest?.('.pic'), file = e.target.files?.[0]; if (!pic || !file || !/^image\//.test(file.type)) return;
+  const old = $('.avatar', pic), img = new Image(); img.className = old.className; img.alt = ''; img.src = URL.createObjectURL(file); old.replaceWith(img);
+});
+
+/* ---------------- like an app: menu, tabs that stay in view, install ---------------- */
+document.addEventListener('click', e => {
+  const m = $('#menu'); if (!m) return;
+  if (e.target.closest('[data-menu]')) return m.showModal();
+  if (m.open && (e.target === m || e.target.closest('#menu a,#menu .x'))) m.close();
+});
+let headEye = null;
+/** The auction's tabs stay under the top bar while the page scrolls; its picture and name scroll away. */
+function pinTabs() {
+  const on = $('main .tabs .active'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 40; // on a phone the filter row scrolls sideways
+  headEye?.disconnect(); const h = $('.t-head'), n = h && $('.tabs', h), b = $('.topbar'); if (!n || !b) return;
+  headEye = new ResizeObserver(() => { h.style.top = b.offsetHeight - h.offsetHeight + n.offsetHeight + 'px'; }); headEye.observe(h);
+}
+let installAsk = null;
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const canInstall = () => !!installAsk || isIos && location.protocol === 'https:' && !navigator.standalone;
+const showInstall = () => $$('[data-install]').forEach(b => { b.hidden = !canInstall(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; showInstall(); });
+addEventListener('appinstalled', () => { installAsk = null; showInstall(); toast('Installed. Open it from your home screen or apps.'); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-install]')) return; $('#menu')?.close();
+  if (installAsk) { const a = installAsk; installAsk = null; a.prompt(); a.userChoice.finally(showInstall); }
+  else sure('Tap the Share button in your browser, then choose “Add to Home Screen”.', 'OK', { title: 'Install on this device', no: 'Close' });
+});
+
+/** The live auction page before there is anything to auction: what is missing, and where to add it. */
+function setupFirst(teams, players, url) {
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, few = teams < 2;
+  return `<h2 style="margin:0">${few ? 'Add your teams first' : 'Add your players first'}</h2><p class="muted" style="margin:8px 0 0">You need at least 2 teams and 1 player to start. You have ${n(teams, 'team')} and ${n(players, 'player')}.</p>
+    <div class="big-next">${few ? `<a class="btn btn-lg" href="${url.teams}">Add teams →</a>` : ''}${players ? '' : `<a class="btn btn-lg ${few ? 'btn-ghost' : ''}" href="${url.players}">Add players${few ? '' : ' →'}</a>`}${few || players ? '' : `<a class="btn btn-lg btn-ghost" href="${url.link}">Share the sign-up link</a>`}</div>`;
+}
 function parseAmount(v) {
   v = String(v ?? '').toLowerCase().replace(/[,₹\s]/g, ''); if (!v) return 0; let m;
   if ((m = v.match(/^([\d.]+)(cr|crore)$/))) return Math.round(+m[1] * 1e7);
@@ -317,3 +368,21 @@ document.addEventListener('change', async e => {
 
 /* The watermark is faint over a long page and clear at its end. */
 document.addEventListener('DOMContentLoaded', () => { const f = $('.foot'), w = $('.wm'); if (f && w) new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)).observe(f); });
+
+// Add and edit open in a popup on the same page: <a data-pop href="players.php?t=1&edit=5">. The server draws the popup; opening the address itself works too.
+function openForm(d) {
+  formPop(d, () => { d.remove(); if (/[?&](add|edit)=/.test(location.search)) history.replaceState(null, '', d.dataset.back); });
+}
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a[data-pop]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); if (a.dataset.busy) return; a.dataset.busy = 1;
+  try {
+    const r = await fetch(a.href, { credentials: 'same-origin' }), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('dialog.form-pop');
+    if (!r.ok || !d) throw new Error('no form'); // logged out, or deleted meanwhile: the page itself explains it
+    if (!$('dialog[open]')) { $$('dialog.form-pop').forEach(x => x.remove()); document.body.append(d); openForm(d); }
+  } catch { location.assign(a.href); } finally { delete a.dataset.busy; }
+});
+document.addEventListener('DOMContentLoaded', () => {
+  pinTabs(); showInstall(); const d = $('dialog.form-pop'); if (!d) return;
+  openForm(d); const m = $('main .alert-ok'); if (m) toast(m.textContent.trim()); // the message on the page is behind the popup
+});

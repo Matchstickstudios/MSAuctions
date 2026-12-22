@@ -6,7 +6,7 @@ $pdo = db();
 $teams = team_stats($pdo, $t);
 
 $st = $pdo->prepare('SELECT p.*, c.name AS category FROM players p LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.tournament_id = ? AND p.status <> "pending" ORDER BY p.team_id IS NULL, p.team_id, p.sold_price DESC, p.name');
+    WHERE p.tournament_id = ? AND p.status NOT IN ("pending", "archived") ORDER BY p.team_id IS NULL, p.team_id, p.sold_price DESC, p.name');
 $st->execute([$id]);
 $players = $st->fetchAll();
 
@@ -43,6 +43,9 @@ foreach ($players as $p) {
     elseif ($p['status'] === 'unsold') $unsold[] = $p;
 }
 page_header('Results', $t, 'results');
+if (!$teams) { ?>
+<div class="card nextup"><div><h2>No results yet</h2><p class="muted">Each team's squad appears here once players are sold.</p></div><a class="btn btn-lg" href="<?= e(url("teams.php?t=$id")) ?>">Add teams →</a></div>
+<?php page_footer(); exit; }
 ?>
 <div class="row between noprint" style="margin-bottom:16px">
   <h2 style="margin:0">Squads</h2>
@@ -52,7 +55,6 @@ page_header('Results', $t, 'results');
     <button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button>
   </div>
 </div>
-<?php if (!$teams): ?><p class="muted">No teams yet.</p><?php endif; ?>
 <div class="grid g3">
 <?php foreach ($teams as $tm): ?>
   <div class="card" style="border-top:4px solid <?= e($tm['color']) ?>">

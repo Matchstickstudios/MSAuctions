@@ -13,6 +13,7 @@ function load_team(PDO $pdo, int $tid, $teamId): ?array {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $do = $_POST['do'] ?? '';
+    $back = "teams.php?t=$id";
     try {
         if ($do === 'save') {
             $team = !empty($_POST['id']) ? load_team($pdo, $id, $_POST['id']) : null;
@@ -33,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('INSERT INTO teams (tournament_id, name, short_name, owner_name, owner_phone, color, logo, pin) VALUES (?,?,?,?,?,?,?,?)')
                     ->execute([$id, $name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo, gen_pin()]);
                 flash('ok', "Team \"$name\" added.");
+                if (!empty($_POST['more'])) $back .= '&add=1';
             }
         } elseif ($do === 'pin' && ($team = load_team($pdo, $id, $_POST['id'] ?? 0))) {
             $pdo->prepare('UPDATE teams SET pin = ? WHERE id = ?')->execute([gen_pin(), $team['id']]);
@@ -47,12 +49,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $pdo->prepare('UPDATE tournaments SET state_version = state_version + 1 WHERE id = ?')->execute([$id]);
     } catch (RuntimeException $ex) {
-        flash('err', $ex->getMessage());
+        if ($do === 'save') { // open the popup again with what was typed
+            $_SESSION['kept']['team'] = ['error' => $ex->getMessage()] + array_map('strval', array_filter(array_intersect_key($_POST, array_flip(['name', 'short_name', 'color', 'owner_name', 'owner_phone'])), 'is_scalar'));
+            $back .= !empty($_POST['id']) ? '&edit=' . (int)$_POST['id'] : '&add=1';
+        } else flash('err', $ex->getMessage());
     }
-    redirect("teams.php?t=$id");
+    redirect($back);
 }
 
+$here = "teams.php?t=$id";
 $edit = isset($_GET['edit']) ? load_team($pdo, $id, $_GET['edit']) : null;
+$pop = $edit || isset($_GET['add']);
+$kept = $pop ? form_kept('team') : null;
 $stats = team_stats($pdo, $t);
 $st = $pdo->prepare('SELECT * FROM teams WHERE tournament_id = ? ORDER BY id');
 $st->execute([$id]);
@@ -61,13 +69,12 @@ $deskUrl = abs_url('bid/?k=' . $t['public_key']);
 
 page_header('Teams', $t, 'teams');
 ?>
-<div class="grid side">
   <div class="card">
-    <div class="row between"><h2>Teams (<?= count($teams) ?>)</h2>
-      <?php if ($t['mobile_bidding']): ?><span class="muted small">Bidding desk: <a href="<?= e($deskUrl) ?>" target="_blank"><?= e($deskUrl) ?></a></span><?php endif; ?>
+    <div class="row between"><h2 style="margin:0">Teams (<?= count($teams) ?>)</h2><a class="btn btn-sm not-sm" data-pop href="<?= e(url("$here&add=1")) ?>">+ Add team</a>
     </div>
-    <?php if (!$teams): ?><p class="muted">No teams yet. Add your first team using the form.</p><?php else: ?>
-    <div class="table-wrap"><table>
+    <?php if ($t['mobile_bidding']): ?><p class="muted small" style="overflow-wrap:anywhere">Bidding desk: <a href="<?= e($deskUrl) ?>" target="_blank"><?= e($deskUrl) ?></a></p><?php endif; ?>
+    <?php if (!$teams): ?><p class="muted">No teams yet. Add your first team.</p><?php else: ?>
+    <div class="table-wrap"><table class="rows">
       <tr><th>Team</th><th>Owner</th><th>Bidding PIN</th><th>Squad</th><th></th></tr>
       <?php foreach ($teams as $tm): $s = $stats[(int)$tm['id']];
         $wa = 'https://wa.me/' . preg_replace('/^(?=\d{10}$)/', '91', ten_digits($tm['owner_phone'] ?? '')) . '?text=' . rawurlencode("Hi! Bid live for {$tm['name']} in {$t['name']}.\nOpen: $deskUrl\nYour team PIN: {$tm['pin']}\nKeep this PIN private."); ?>
@@ -76,10 +83,10 @@ page_header('Teams', $t, 'teams');
             <?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e(url($tm['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000;font-size:.7rem"><?= e($tm['short_name']) ?></span><?php endif; ?>
             <div><b><?= e($tm['name']) ?></b><div class="muted small"><?= e($tm['short_name']) ?></div></div></div></td>
           <td><?= e($tm['owner_name']) ?><div class="muted small"><?= e($tm['owner_phone']) ?></div></td>
-          <td><span class="pin"><?= e($tm['pin']) ?></span></td>
-          <td><?= $s['cnt'] ?> · <?= money($s['remaining']) ?> left</td>
+          <td data-l="PIN"><span class="pin"><?= e($tm['pin']) ?></span></td>
+          <td data-l="Players"><?= $s['cnt'] ?> · <?= money($s['remaining']) ?> left</td>
           <td><div class="actions">
-            <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&edit=<?= (int)$tm['id'] ?>">Edit</a>
+            <a class="btn btn-sm btn-ghost" data-pop href="<?= e(url("$here&edit=" . (int)$tm['id'])) ?>">Edit</a>
             <a class="btn btn-sm btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Send PIN on WhatsApp">WhatsApp PIN</a>
             <form method="post" class="inline" data-title="Create a new PIN?" data-confirm="The old PIN of this team stops working." data-ok="New PIN"><?= csrf_field() ?><input type="hidden" name="do" value="pin"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">New PIN</button></form>
             <form method="post" class="inline" data-title="Delete <?= e($tm['name']) ?>?" data-confirm="The team is removed from this auction." data-ok="Delete team" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
@@ -89,20 +96,14 @@ page_header('Teams', $t, 'teams');
     </table></div>
     <?php endif; ?>
   </div>
-
-  <form method="post" enctype="multipart/form-data" class="card">
-    <?= csrf_field() ?><input type="hidden" name="do" value="save">
+<a class="btn fab" data-pop href="<?= e(url("$here&add=1")) ?>">+ Add team</a>
+<?php if ($pop): $v = ($kept ?? []) + ($edit ?? []); form_pop($edit ? 'Edit team' : 'Add team', url($here), $kept['error'] ?? ''); ?>
     <?php if ($edit): ?><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><?php endif; ?>
-    <h2><?= $edit ? 'Edit team' : 'Add team' ?></h2>
-    <div class="field"><label>Team name *</label><input type="text" name="name" value="<?= e($edit['name'] ?? '') ?>" required maxlength="100"></div>
-    <div class="fields">
-      <div class="field"><label>Short name</label><input type="text" name="short_name" value="<?= e($edit['short_name'] ?? '') ?>" maxlength="10" placeholder="Auto"></div>
-      <div class="field"><label>Colour</label><input type="color" name="color" value="<?= e($edit['color'] ?? sprintf('#%06x', random_int(0x404040, 0xffffff))) ?>"></div>
-    </div>
-    <div class="field"><label>Owner name</label><input type="text" name="owner_name" value="<?= e($edit['owner_name'] ?? '') ?>" maxlength="100"></div>
-    <div class="field"><label>Owner WhatsApp number</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="owner_phone" aria-label="Owner WhatsApp number" inputmode="numeric" data-num="10" data-kind="mobile" value="<?= e(ten_digits($edit['owner_phone'] ?? '')) ?>"></div><div class="hint">10 digits, so you can send the PIN on WhatsApp.</div></div>
-    <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*"></div>
-    <div class="row"><button class="btn"><?= $edit ? 'Save team' : 'Add team' ?></button><?php if ($edit): ?><a class="btn btn-ghost" href="?t=<?= $id ?>">Cancel</a><?php endif; ?></div>
-  </form>
-</div>
+    <div class="field wide"><label>Team name *</label><input type="text" name="name" value="<?= e($v['name'] ?? '') ?>" required maxlength="100" autocomplete="off"></div>
+    <div class="field"><label>Short name</label><input type="text" name="short_name" value="<?= e($v['short_name'] ?? '') ?>" maxlength="10" placeholder="Auto"></div>
+    <div class="field"><label>Colour</label><input type="color" name="color" value="<?= e($v['color'] ?? sprintf('#%06x', random_int(0x404040, 0xffffff))) ?>"></div>
+    <div class="field"><label>Owner name</label><input type="text" name="owner_name" value="<?= e($v['owner_name'] ?? '') ?>" maxlength="100" autocomplete="off"></div>
+    <div class="field"><label>Owner WhatsApp number</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="owner_phone" aria-label="Owner WhatsApp number" inputmode="numeric" autocomplete="off" data-num="10" data-kind="mobile" value="<?= e(ten_digits($v['owner_phone'] ?? '')) ?>"></div><div class="hint">10 digits, so you can send the PIN on WhatsApp.</div></div>
+    <div class="field wide"><label>Logo</label><div class="pic"><?php if (!empty($edit['logo'])): ?><img class="avatar avatar-sq" src="<?= e(url($edit['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq">🛡</span><?php endif; ?><input type="file" name="logo" aria-label="Logo" accept="image/*"></div></div>
+<?php form_pop_end($edit ? 'Save team' : 'Add team', !$edit); endif; ?>
 <?php page_footer();

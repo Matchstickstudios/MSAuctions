@@ -12,11 +12,14 @@ function upgrade_schema(PDO $pdo): int {
         ['pay_last_try', 'DATETIME NULL AFTER pay_tries'],
         ['pay_proof', 'VARCHAR(255) NULL AFTER pay_last_try'],
         ['pay_note', 'VARCHAR(200) NULL AFTER pay_proof'],
+        ['archived_from', 'VARCHAR(12) NULL AFTER status'],
     ] as [$col, $def]) {
         $has->execute(['players', $col]);
         if (!$has->fetchColumn()) { $pdo->exec("ALTER TABLE players ADD COLUMN $col $def"); $done++; }
     }
     $type = $pdo->query("SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'players' AND column_name = 'pay_status'")->fetchColumn();
     if (strpos((string)$type, 'rejected') === false) { $pdo->exec("ALTER TABLE players MODIFY pay_status ENUM('none','unpaid','submitted','verified','rejected') NOT NULL DEFAULT 'none'"); $done++; }
+    $type = $pdo->query("SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'players' AND column_name = 'status'")->fetchColumn();
+    if (strpos((string)$type, 'archived') === false) { $pdo->exec("ALTER TABLE players MODIFY status ENUM('pending','available','sold','unsold','archived') NOT NULL DEFAULT 'available'"); $done++; }
     return $done;
 }

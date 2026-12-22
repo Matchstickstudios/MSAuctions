@@ -12,7 +12,9 @@ There are two versions in this repo:
 ## Standalone app
 
 - Create auctions, teams, players and categories; import players from CSV or Google Form responses
-- Player stats (matches, runs, averages, strike rate, wickets) and a consent answer; a player who says No has their photo, age, city and stats kept off the big screen and overlay
+- Add and edit teams and players in a popup, with a consent answer; a player who says No has their photo, age and city kept off the big screen and overlay
+- Archive a player instead of deleting: they leave the auction but keep all their details in the **Archived** tab, and one click brings them back
+- Works like an app on a phone: tabs at the bottom, popups from the bottom, and **Install app** when it is opened from a web address
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely
 - **Try an IPL-style auction**: 13 teams (ten named, three for you to name), 195 made-up players in sets, ₹125 Cr per team and IPL-style bid steps; one button can auction everyone who is left. In the standalone app, a link ending in `#/ipl` opens it directly
 - Live auction page with bidding rules, SOLD / UNSOLD, undo and keyboard shortcuts
@@ -45,7 +47,7 @@ an optional Payment ID and screenshot, and approval in the **Sign-ups** tab. The
 5. Add a **Web** platform with the hostname of your site, for example `matchstickstudios.github.io` (needed for the organiser login).
 6. Copy the function's web address from its **Domains** tab into `CLOUD` near the top of the script in `MatchstickAuctions.html`.
    It is meant to be public. Never put an API key or password in that file.
-7. Publish the file, open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
+7. Publish the file as `index.html`, together with `manifest.webmanifest`, `sw.js` and the `icon-*.png` files beside it (they make the site installable). Open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
    The first login makes the tables and the picture storage.
 
 ### Online saving

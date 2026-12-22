@@ -5,7 +5,7 @@ $u = require_login();
 
 $st = db()->prepare('SELECT t.*,
     (SELECT COUNT(*) FROM teams WHERE tournament_id = t.id) AS n_teams,
-    (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status <> "pending") AS n_players,
+    (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status NOT IN ("pending", "archived")) AS n_players,
     (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status = "sold") AS n_sold
     FROM tournaments t WHERE t.user_id = ? ORDER BY t.id DESC');
 $st->execute([$u['id']]);

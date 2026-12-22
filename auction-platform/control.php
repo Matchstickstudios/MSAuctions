@@ -8,7 +8,7 @@ $cats = $st->fetchAll();
 page_header('Live auction', $t, 'control');
 ?>
 <div class="row between" style="margin-bottom:12px">
-  <span class="muted">Choose a player. The bidding opens in a popup.</span>
+  <span class="muted" id="ctlHint">Choose a player. The bidding opens in a popup.</span>
   <div class="row"><label class="check"><input type="checkbox" id="mobileToggle" <?= $t['mobile_bidding'] ? 'checked' : '' ?>> Teams bid from phones</label>
     <a class="btn btn-sm btn-ghost" href="<?= e(url('projector.php?k=' . $t['public_key'])) ?>" target="_blank">📽️ Open big screen</a></div>
 </div>
@@ -16,7 +16,7 @@ page_header('Live auction', $t, 'control');
 <div class="cr">
   <div>
     <div class="card">
-      <div class="row between"><h2 style="margin:0">Choose a player <span class="muted small" id="poolCount"></span></h2>
+      <div class="row between" id="pickHead"><h2 style="margin:0">Choose a player <span class="muted small" id="poolCount"></span></h2>
         <button class="btn btn-sm btn-ghost" data-act="requeue_unsold" id="reUn" hidden>Bring back unsold</button></div>
       <div id="ready"><p class="muted">Loading…</p></div>
       <div class="row pick-f"><input type="search" id="poolSearch" placeholder="Search player" aria-label="Search player">
@@ -27,12 +27,12 @@ page_header('Live auction', $t, 'control');
   </div>
 
   <div>
-    <div class="card">
+    <div class="card" id="recentCard">
       <h2>Recently sold</h2>
       <div id="recent"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="finCard">
       <h2>Finish</h2>
       <p class="muted small">When every player is done, finish the auction. You can reopen it later.</p>
       <?php if ($t['status'] === 'finished'): ?><button class="btn btn-ghost" data-act="reopen">Reopen auction</button>
@@ -105,13 +105,17 @@ document.addEventListener('DOMContentLoaded', () => {
     paint(prev);
   }
 
+  const total = s => s.counts.available + s.counts.sold + s.counts.unsold, needs = () => S.tournament.status !== 'finished' && !live() && (S.teams.length < 2 || !total(S));
   function paint(prev) {
     const s = S, p = s.player, bidding = live(), done = ['sold', 'unsold'].includes(s.bid_status), show = p && (bidding || (box.open && done));
     // the page behind the popup
-    const left = s.counts.available, finished = s.tournament.status === 'finished';
+    const left = s.counts.available, finished = s.tournament.status === 'finished', begun = s.counts.sold + s.counts.unsold > 0 || finished, need = needs();
+    const none = need || (!left && !s.counts.unsold); // nobody to choose
+    $$('#pickHead,.pick-f,#pool').forEach(x => { x.hidden = none; }); $('#ctlHint').textContent = none ? '' : 'Choose a player. The bidding opens in a popup.';
+    $('#recentCard').hidden = !begun; $('#finCard').hidden = !begun || (!left && !finished); // at the end, the big button on the left finishes the auction
     $('#reUn').hidden = !s.counts.unsold || !left;
     $('#clear').disabled = !p || bidding;
-    $('#ready').innerHTML = (left && !finished ? '' : `<h3 style="margin:16px 0 4px">${finished ? 'Auction finished' : s.counts.sold + s.counts.unsold ? 'Every player has had a turn' : 'Add players first'}</h3>`)
+    $('#ready').innerHTML = need ? setupFirst(s.teams.length, total(s), { teams: 'teams.php?t=' + T, players: 'players.php?t=' + T, link: 'links.php?t=' + T }) : (left && !finished ? '' : `<h3 style="margin:${none ? 0 : 16}px 0 4px">${finished ? 'Auction finished' : 'Every player has had a turn'}</h3>`)
       + `<p class="muted small" style="margin:6px 0 0">${left} available · ${s.counts.sold} sold · ${s.counts.unsold} unsold</p>` + (show ? '' : nextBtns(s));
     $('#mobileToggle').checked = s.tournament.mobile_bidding;
     const hb = $('.t-title .badge');
@@ -213,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (live() && k === 'a') { e.preventDefault(); return $('#customAmt').focus(); }
     if (live() && /^\d$/.test(k)) { const b = $$('#teamBids [data-team]')[(+k + 9) % 10]; if (b && !b.disabled) { e.preventDefault(); bid(b.dataset.team); } return; }
     const m = { n: ['start', { mode: 'next', category_id }], r: ['start', { mode: 'random', category_id }], s: ['sold'], u: ['unsold'], z: ['undo_bid'] }[k];
-    if (!m || (m[0] === 'start') === live()) return; // N and R choose a player; the others belong to the open popup
+    if (!m || (m[0] === 'start') === live() || !S || (!live() && needs())) return; // N and R choose a player; the others belong to the open popup
     e.preventDefault(); act(m[0], m[1] || {});
   });
 
