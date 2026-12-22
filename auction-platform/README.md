@@ -30,13 +30,13 @@ Make sure the `uploads/` folder is writable (permission 755).
 
 ### Player registration and fees
 In **Settings**, set a registration fee. In **Links**, open registration and share the link on WhatsApp.
-Players enter their details and photo, pay by QR code, and type the Payment ID (12-digit UTR).
+Players enter their details and photo, pay by QR code, and can add the Payment ID (12-digit UTR).
 
 - **Automatic checking:** put your Razorpay API keys in `config.php` (needs the PHP `curl` extension, and QR Codes enabled
   on your Razorpay account). The site asks Razorpay whether that payment reached this auction's QR code, for the exact fee,
   is not refunded and was not used before. Then the player joins the list. All fees on the site go to that one Razorpay account.
 - **Without Razorpay:** the QR code pays the organiser's UPI ID. UPI has no public way to check such payments, so players also
-  upload a payment screenshot and wait in Players → Waiting approval. There is no commission. Click **Approve**, or **Not received**
+  can add the Payment ID and a payment screenshot (both optional), and wait in Players → Waiting approval. There is no commission. Click **Approve**, or **Not received**
   with a reason: the player sees it on their page and can send the details again, and **Tell on WhatsApp** opens a ready message.
   A screenshot can be faked, so always look for the money in your bank. **Check payments with your bank statement** (Excel or CSV,
   with 12-digit UPI numbers) does that for everyone at once. Reading `.xlsx` needs the PHP `zip` and `dom` extensions.

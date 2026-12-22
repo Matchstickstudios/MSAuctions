@@ -107,6 +107,7 @@ function match_statement(array $rows, array $players): array {
     }
     $out = [];
     foreach ($players as $p) {
+        if (!$p['payment_ref']) { $out[$p['id']] = ['missing', 'No Payment ID: check your bank for the name']; continue; }
         $hits = $found[$p['payment_ref']] ?? [];
         $fee = (float)$p['fee_due'];
         if (!$hits) { $out[$p['id']] = ['missing', 'Not in this statement']; continue; }

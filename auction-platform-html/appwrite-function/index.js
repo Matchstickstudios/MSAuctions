@@ -143,13 +143,13 @@ module.exports = async ({ req, res, error }) => {
     },
     // Step 2: the payment details (or just finish, when there is no fee) for the organiser to check.
     async submit(q) {
-      const s = await signup(q.token), utr = s?.fee > 0 ? str(q.utr).replace(/\s/g, '') : null; let proof = null;
+      const s = await signup(q.token), utr = (s?.fee > 0 && str(q.utr).replace(/\s/g, '')) || null; let proof = s?.proof || null; // both are optional: the organiser checks the bank
       if (!s) throw new Stop('This registration was not found. Please contact the organiser.');
       if (!['started', 'rejected'].includes(s.status)) return true; // already sent
       if (s.tries >= 30) throw new Stop('Too many attempts. Please contact the organiser.');
-      if (s.fee > 0 && !/^\d{12}$/.test(utr)) throw new Stop('That does not look like a Payment ID. Enter the 12-digit UPI transaction ID (UTR) shown in your payment app.');
+      if (utr && !/^\d{12}$/.test(utr)) throw new Stop('A Payment ID has 12 digits. Correct it, or leave it empty.');
       await claimBoth(s, utr);
-      if (s.fee > 0) {
+      if (s.fee > 0 && q.proof) {
         proof = `${s.$id}-${s.tries}`;
         try { await savePic(proof, q.proof, 'a screenshot of your payment'); } catch (e) { await release('u', s, utr); await release('p', s, s.phone); throw e; }
       }

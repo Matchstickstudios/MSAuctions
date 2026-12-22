@@ -22,15 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $color = preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color'] ?? '') ? $_POST['color'] : '#f5b301';
             if ($name === '' || mb_strlen($name) > 100) throw new RuntimeException('Please enter the team name.');
             $short = mb_substr($short ?: 'TM', 0, 10);
+            $phone = phone_from_post('owner_phone');
             $logo = upload_image('logo', 'teams');
             if ($team) {
                 if ($logo) delete_upload($team['logo']);
                 $pdo->prepare('UPDATE teams SET name=?, short_name=?, owner_name=?, owner_phone=?, color=?, logo=? WHERE id=?')
-                    ->execute([$name, $short, trim($_POST['owner_name'] ?? '') ?: null, trim($_POST['owner_phone'] ?? '') ?: null, $color, $logo ?: $team['logo'], $team['id']]);
+                    ->execute([$name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo ?: $team['logo'], $team['id']]);
                 flash('ok', 'Team updated.');
             } else {
                 $pdo->prepare('INSERT INTO teams (tournament_id, name, short_name, owner_name, owner_phone, color, logo, pin) VALUES (?,?,?,?,?,?,?,?)')
-                    ->execute([$id, $name, $short, trim($_POST['owner_name'] ?? '') ?: null, trim($_POST['owner_phone'] ?? '') ?: null, $color, $logo, gen_pin()]);
+                    ->execute([$id, $name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo, gen_pin()]);
                 flash('ok', "Team \"$name\" added.");
             }
         } elseif ($do === 'pin' && ($team = load_team($pdo, $id, $_POST['id'] ?? 0))) {
@@ -69,7 +70,7 @@ page_header('Teams', $t, 'teams');
     <div class="table-wrap"><table>
       <tr><th>Team</th><th>Owner</th><th>Bidding PIN</th><th>Squad</th><th></th></tr>
       <?php foreach ($teams as $tm): $s = $stats[(int)$tm['id']];
-        $wa = 'https://wa.me/' . preg_replace('/\D/', '', $tm['owner_phone'] ?? '') . '?text=' . rawurlencode("Hi! Bid live for {$tm['name']} in {$t['name']}.\nOpen: $deskUrl\nYour team PIN: {$tm['pin']}\nKeep this PIN private."); ?>
+        $wa = 'https://wa.me/' . preg_replace('/^(?=\d{10}$)/', '91', ten_digits($tm['owner_phone'] ?? '')) . '?text=' . rawurlencode("Hi! Bid live for {$tm['name']} in {$t['name']}.\nOpen: $deskUrl\nYour team PIN: {$tm['pin']}\nKeep this PIN private."); ?>
         <tr>
           <td><div class="row" style="flex-wrap:nowrap">
             <?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e(url($tm['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000;font-size:.7rem"><?= e($tm['short_name']) ?></span><?php endif; ?>
@@ -80,8 +81,8 @@ page_header('Teams', $t, 'teams');
           <td><div class="actions">
             <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&edit=<?= (int)$tm['id'] ?>">Edit</a>
             <a class="btn btn-sm btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Send PIN on WhatsApp">WhatsApp PIN</a>
-            <form method="post" class="inline" data-confirm="Create a new PIN for this team? The old one will stop working."><?= csrf_field() ?><input type="hidden" name="do" value="pin"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">New PIN</button></form>
-            <form method="post" class="inline" data-confirm="Delete this team?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
+            <form method="post" class="inline" data-title="Create a new PIN?" data-confirm="The old PIN of this team stops working." data-ok="New PIN"><?= csrf_field() ?><input type="hidden" name="do" value="pin"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">New PIN</button></form>
+            <form method="post" class="inline" data-title="Delete <?= e($tm['name']) ?>?" data-confirm="The team is removed from this auction." data-ok="Delete team" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
           </div></td>
         </tr>
       <?php endforeach; ?>
@@ -99,7 +100,7 @@ page_header('Teams', $t, 'teams');
       <div class="field"><label>Colour</label><input type="color" name="color" value="<?= e($edit['color'] ?? sprintf('#%06x', random_int(0x404040, 0xffffff))) ?>"></div>
     </div>
     <div class="field"><label>Owner name</label><input type="text" name="owner_name" value="<?= e($edit['owner_name'] ?? '') ?>" maxlength="100"></div>
-    <div class="field"><label>Owner WhatsApp number</label><input type="tel" name="owner_phone" value="<?= e($edit['owner_phone'] ?? '') ?>" maxlength="20" placeholder="91XXXXXXXXXX"><div class="hint">With country code, so you can send the PIN on WhatsApp.</div></div>
+    <div class="field"><label>Owner WhatsApp number</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="owner_phone" aria-label="Owner WhatsApp number" inputmode="numeric" data-num="10" data-kind="mobile" value="<?= e(ten_digits($edit['owner_phone'] ?? '')) ?>"></div><div class="hint">10 digits, so you can send the PIN on WhatsApp.</div></div>
     <div class="field"><label>Logo</label><input type="file" name="logo" accept="image/*"></div>
     <div class="row"><button class="btn"><?= $edit ? 'Save team' : 'Add team' ?></button><?php if ($edit): ?><a class="btn btn-ghost" href="?t=<?= $id ?>">Cancel</a><?php endif; ?></div>
   </form>

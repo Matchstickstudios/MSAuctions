@@ -32,9 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $catId = isset($cats[(int)($_POST['category_id'] ?? 0)]) ? (int)$_POST['category_id'] : null;
             $base = parse_amount($_POST['base_price'] ?? '');
             if ($base <= 0) $base = (int)($catId && $cats[$catId]['base_price'] ? $cats[$catId]['base_price'] : $t['base_price']);
+            $phone = phone_from_post('phone');
             $photo = upload_image('photo', 'players');
             $vals = [$catId, $name, clean_role($sport, $_POST['role'] ?? ''), json_encode(player_extra_from_post($sport)), clean_age($_POST['age'] ?? ''),
-                trim($_POST['city'] ?? '') ?: null, trim($_POST['phone'] ?? '') ?: null, $base, (int)($_POST['order_no'] ?? 0)];
+                trim($_POST['city'] ?? '') ?: null, $phone, $base, (int)($_POST['order_no'] ?? 0)];
             if ($p) {
                 if ($photo) delete_upload($p['photo']);
                 $pdo->prepare('UPDATE players SET category_id=?, name=?, role=?, extra=?, age=?, city=?, phone=?, base_price=?, order_no=?, photo=? WHERE id=?')
@@ -136,25 +137,24 @@ page_header('Players', $t, 'players');
           <td><div class="row" style="flex-wrap:nowrap">
             <?php if ($p['photo']): ?><img class="avatar" src="<?= e(url($p['photo'])) ?>" alt=""><?php else: ?><span class="avatar"><?= e(initials($p['name'])) ?></span><?php endif; ?>
             <div><b><?= e($p['name']) ?></b><div class="muted small"><?= e(implode(' · ', array_filter([$p['role'], ...array_values($extra), $p['city'], $p['age'] ? $p['age'] . ' yrs' : null]))) ?></div>
-              <?php if ($p['payment_ref']): ?><div class="small">Payment ID: <b><?= e($p['payment_ref']) ?></b><?php if ($p['pay_status'] === 'verified'): ?> <span class="badge badge-sold">Paid <?= money($p['fee_due']) ?></span><?php elseif ($waiting): ?> <span class="badge badge-pending">Check <?= money($p['fee_due']) ?> in your bank</span><?php endif; ?></div><?php endif; ?>
+              <?php if ($p['payment_ref']): ?><div class="small">Payment ID: <b><?= e($p['payment_ref']) ?></b><?php if ($p['pay_status'] === 'verified'): ?> <span class="badge badge-sold">Paid <?= money($p['fee_due']) ?></span><?php elseif ($waiting): ?> <span class="badge badge-pending">Check <?= money($p['fee_due']) ?> in your bank</span><?php endif; ?></div><?php elseif ($waiting): ?><div class="small"><span class="badge badge-pending">No Payment ID<?= $p['pay_proof'] ? '' : ' or screenshot' ?>: check your bank for <?= money($p['fee_due']) ?> from this player</span></div><?php endif; ?>
               <?php if ($p['pay_status'] === 'rejected' && $p['status'] === 'pending'): ?><div class="small"><span class="badge badge-unsold">Payment not approved</span> <?= e($p['pay_note']) ?></div><?php endif; ?></div>
             <?php if ($p['pay_proof']): $src = url("payment_proof.php?t=$id&id=" . (int)$p['id']); ?><a class="proof" href="<?= e($src) ?>" target="_blank"><img src="<?= e($src) ?>" alt="Payment screenshot of <?= e($p['name']) ?>" loading="lazy"></a><?php endif; ?></div></td>
           <td><?= e($cats[(int)$p['category_id']]['name'] ?? '-') ?></td>
           <td><?= money($p['base_price']) ?></td>
           <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
           <td><div class="actions">
-            <?php if ($waiting): ?><button form="bulk" name="ids[]" value="<?= (int)$p['id'] ?>" class="btn btn-sm btn-ok" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=false)">Approve</button>
+            <?php if ($waiting): ?><button form="bulk" name="ids[]" value="<?= (int)$p['id'] ?>" class="btn btn-sm btn-ok" <?php if (!$p['payment_ref'] && !$p['pay_proof']): ?>data-title="Approve <?= e($p['name']) ?>?" data-confirm="This player sent no Payment ID and no screenshot. Approve only if <?= money($p['fee_due']) ?> is in your bank." data-ok="Approve" <?php endif; ?>onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=false)">Approve</button>
               <details class="reject"><summary class="btn btn-sm btn-ghost">Not received</summary>
                 <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="pay_reject"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>">
-                  <label class="small" for="n<?= (int)$p['id'] ?>">Reason the player will see</label><input type="text" id="n<?= (int)$p['id'] ?>" name="note" maxlength="200" list="reasons" value="We could not find this payment."><button class="btn btn-sm">Mark as not received</button></form></details><?php endif; ?>
+                  <label class="small" for="n<?= (int)$p['id'] ?>">Reason the player will see</label><input type="text" id="n<?= (int)$p['id'] ?>" name="note" maxlength="200" required value="We could not find this payment."><div class="whys"><?php foreach (['We could not find this payment.', 'The amount is not correct.', 'The Payment ID and screenshot do not match.', 'The screenshot is not clear.'] as $why): ?><button type="button" class="chip" onclick="this.form.note.value=this.textContent"><?= $why ?></button><?php endforeach; ?></div><button class="btn btn-sm">Mark as not received</button></form></details><?php endif; ?>
             <?php if ($wa): ?><a class="btn btn-sm <?= $p['pay_status'] === 'rejected' ? 'btn-wa' : 'btn-ghost' ?>" target="_blank" rel="noopener" href="<?= e($wa) ?>">Tell on WhatsApp</a><?php endif; ?>
             <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&status=<?= e($status) ?>&edit=<?= (int)$p['id'] ?>">Edit</a>
-            <?php if ($p['status'] !== 'sold'): ?><form method="post" class="inline" data-confirm="Delete <?= e($p['name']) ?>?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete</button></form><?php endif; ?>
+            <?php if ($p['status'] !== 'sold'): ?><form method="post" class="inline" data-title="Delete <?= e($p['name']) ?>?" data-confirm="The player is removed from this auction." data-ok="Delete player" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete</button></form><?php endif; ?>
           </div></td>
         </tr>
       <?php endforeach; ?>
     </table></div>
-    <datalist id="reasons"><option>We could not find this payment.</option><option>The amount is not correct.</option><option>The Payment ID and screenshot do not match.</option><option>The screenshot is not clear.</option></datalist>
     <?php endif; ?>
   </div>
 </div>
@@ -170,8 +170,8 @@ page_header('Players', $t, 'players');
       <?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)($edit['category_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
     <?php render_player_fields($sport, $edit ?? []); ?>
     <div class="fields">
-      <div class="field"><label>Base price</label><input type="text" name="base_price" value="<?= e($edit['base_price'] ?? '') ?>" placeholder="Default"></div>
-      <div class="field"><label>Auction order</label><input type="number" name="order_no" value="<?= e($edit['order_no'] ?? '') ?>" min="0" placeholder="Any"></div>
+      <div class="field"><label>Base price</label><input type="text" name="base_price" data-amt value="<?= e($edit['base_price'] ?? '') ?>" placeholder="Default"></div>
+      <div class="field"><label>Auction order</label><input type="text" inputmode="numeric" name="order_no" value="<?= e($edit['order_no'] ?? '') ?>" data-num="6" placeholder="Any"></div>
     </div>
     <div class="field"><label>Photo</label><input type="file" name="photo" accept="image/*"><div class="hint">Tip: a transparent PNG cut-out looks best on the big screen.</div></div>
     <div class="row"><button class="btn"><?= $edit ? 'Save player' : 'Add player' ?></button><?php if ($edit): ?><a class="btn btn-ghost" href="?t=<?= $id ?>&status=<?= e($status) ?>">Cancel</a><?php endif; ?></div>
@@ -182,7 +182,7 @@ page_header('Players', $t, 'players');
     <p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
     <?php foreach ($cats as $c): ?>
       <div class="pool-item"><span class="grow"><b><?= e($c['name']) ?></b> <span class="muted small"><?= $c['base_price'] ? money($c['base_price']) : 'default base' ?></span></span>
-        <form method="post" class="inline" data-confirm="Remove this category?"><?= csrf_field() ?><input type="hidden" name="do" value="cat_delete"><input type="hidden" name="cat_id" value="<?= (int)$c['id'] ?>"><button class="btn btn-sm btn-ghost">✕</button></form></div>
+        <form method="post" class="inline" data-title="Remove this category?" data-confirm="Its players stay in the auction, without a category." data-ok="Remove" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="cat_delete"><input type="hidden" name="cat_id" value="<?= (int)$c['id'] ?>"><button class="btn btn-sm btn-ghost">✕</button></form></div>
     <?php endforeach; ?>
     <form method="post" class="row" style="margin-top:10px"><?= csrf_field() ?><input type="hidden" name="do" value="cat_save">
       <input type="text" name="cat_name" placeholder="Name, e.g. Marquee" style="flex:2" maxlength="60" required>

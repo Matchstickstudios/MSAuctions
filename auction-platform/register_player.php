@@ -40,12 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $p) {
     csrf_check();
     $in = $_POST;
     $name = trim($_POST['name'] ?? '');
-    $phone = preg_replace('/[\s-]/', '', $_POST['phone'] ?? '');
+    $phone = ten_digits($_POST['phone'] ?? '');
     $role = clean_role($sport, $_POST['role'] ?? '');
     if (time() - ($_SESSION['reg_last'] ?? 0) < 20) $err = 'Please wait a few seconds before submitting again.';
     elseif ($name === '' || mb_strlen($name) > 120) $err = 'Please enter your full name.';
     elseif (!$role) $err = 'Please choose your role.';
-    elseif (!preg_match('/^\+?\d{10,13}$/', $phone)) $err = 'Please enter a valid mobile number.';
+    elseif (!preg_match('/^[6-9]\d{9}$/', $phone)) $err = 'Please enter a valid 10-digit mobile number.';
     elseif (phone_taken((int)$t['id'], $phone)) $err = 'This mobile number is already registered for this tournament.';
     elseif (empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) $err = 'Please add your photo.';
     if (!$err) {
@@ -95,7 +95,7 @@ if ($payOpen) {
   </div>
 
   <?php if ($payOpen): ?>
-    <?php if ($p['pay_status'] === 'rejected'): ?><div class="alert alert-err" role="alert"><div id="wkt" style="float:right;margin:0 0 4px 10px"></div><b>Your payment was not approved.</b><br><?= e($p['pay_note']) ?><br>If you already paid, check the Payment ID and send it again below. Do not pay twice. Contact the organiser if you need help.</div><?php endif; ?>
+    <?php if ($p['pay_status'] === 'rejected'): ?><div class="alert alert-err" role="alert"><div id="wkt" style="float:right;margin:0 0 4px 10px"></div><b>Your payment was not approved.</b><br><?= e($p['pay_note']) ?><br>If you already paid, <?= $p['fee_qr_id'] ? 'check the Payment ID' : 'add the Payment ID or a screenshot' ?> below and send it again. Do not pay twice. Contact the organiser if you need help.</div><?php endif; ?>
     <div class="card paybox">
       <h2><?= $p['pay_status'] === 'rejected' ? 'Pay ' . money($p['fee_due']) . ' if you have not paid' : 'Pay ' . money($p['fee_due']) . ' to finish' ?></h2>
       <?php if ($p['pay_status'] === 'unpaid'): ?><p class="muted">Thanks, <?= e($p['name']) ?>. Your details are saved. You join the player list after the fee is paid.</p><?php endif; ?>
@@ -112,12 +112,13 @@ if ($payOpen) {
     <form method="post" enctype="multipart/form-data" class="card">
       <?= csrf_field() ?>
       <?php if ($err): ?><div class="alert alert-err" role="alert"><?= e($err) ?></div><?php endif; ?>
-      <div class="field"><label for="ref">Payment ID after you pay *</label>
-        <input type="text" id="ref" name="payment_ref" value="<?= e($_POST['payment_ref'] ?? $p['payment_ref'] ?? '') ?>" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <?php if (!$p['fee_qr_id']): ?><p style="margin-top:0"><b>After you pay, press Send for approval.</b> The two answers below are optional, but they help the organiser find your payment faster.</p><?php endif; ?>
+      <div class="field"><label for="ref"><?= $p['fee_qr_id'] ? 'Payment ID after you pay *' : 'Payment ID (optional)' ?></label>
+        <input type="text" id="ref" name="payment_ref" value="<?= e($_POST['payment_ref'] ?? $p['payment_ref'] ?? '') ?>" <?= $p['fee_qr_id'] ? 'required maxlength="40" autocapitalize="off" spellcheck="false"' : 'inputmode="numeric" data-num="12" data-kind="utr"' ?> autocomplete="off">
         <div class="balls" id="jballs" aria-hidden="true"><?= str_repeat('<i></i>', 6) ?><span></span><?= str_repeat('<i></i>', 6) ?></div>
         <div class="hint">The 12-digit UPI transaction ID (UTR) in your payment app, under the payment's details.</div></div>
-      <?php if (!$p['fee_qr_id']): ?><div class="field"><label for="proof">Payment screenshot *</label>
-        <input type="file" id="proof" name="proof" accept="image/*" required data-shrink="2200">
+      <?php if (!$p['fee_qr_id']): ?><div class="field"><label for="proof">Payment screenshot (optional)</label>
+        <input type="file" id="proof" name="proof" accept="image/*" data-shrink="2200">
         <div class="hint">It should show the amount, the date and the Payment ID.</div></div><?php endif; ?>
       <button class="btn btn-lg" style="width:100%"><?= $p['fee_qr_id'] ? 'Check payment' : 'Send for approval' ?></button>
       <p class="muted small" style="margin-bottom:0">Keep this page open, or save its address, until you have paid. It is your private link back here.</p>
@@ -126,7 +127,7 @@ if ($payOpen) {
     <div class="card" style="text-align:center"><div id="art"><?php if (!$in_pool): ?><div class="bounce" aria-hidden="true"><img src="<?= e(asset('ball.svg')) ?>" alt=""></div><?php endif; ?></div>
       <h2><?= $in_pool ? "You're in!" : ($p['pay_status'] === 'submitted' ? 'Waiting for approval' : 'Details received') ?></h2>
       <p class="muted"><?= $p['pay_status'] === 'verified' ? 'Your payment is confirmed and you are on the player list.' : ($in_pool ? 'You are on the player list.'
-        : ($p['pay_status'] === 'submitted' ? 'Your payment details were sent. The organiser will check your payment and then add you to the player list. This page updates by itself, and you can come back to it any time.' : 'The organiser will review your details and add you to the player list.')) ?></p>
+        : ($p['pay_status'] === 'submitted' ? 'Your registration was sent. The organiser will check your payment and then add you to the player list. This page updates by itself, and you can come back to it any time.' : 'The organiser will review your details and add you to the player list.')) ?></p>
       <?php if ($p['payment_ref']): ?><p class="small">Payment ID: <b><?= e($p['payment_ref']) ?></b></p><?php endif; ?></div>
     <?php if (!$in_pool): ?><script>
       setInterval(async () => {
@@ -165,6 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
   <?php if ($p && !$payOpen && $p['status'] !== 'pending'): ?>$('#art').innerHTML = UMPIRE; if (news) sixer(<?= json_encode($p['pay_status'] === 'verified' ? 'Payment approved' : 'You are in') ?>);<?php endif; ?>
 });
 </script>
-<?php watermark(); ?>
+<footer class="by" aria-label="Powered by Matchstick Studios"><span>Powered by</span><?php watermark(); ?></footer>
 </body>
 </html>

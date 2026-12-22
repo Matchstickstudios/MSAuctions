@@ -36,15 +36,15 @@ page_header($t['name'], $t, 'overview');
   <ol class="try">
     <li>In <?= $link('control', 'Live auction') ?>, press Next player, click teams to bid, then press SOLD. Also try Undo bid and UNSOLD.</li>
     <li>There, press Open big screen and put that window beside this one. It follows every bid.</li>
-    <li>Type 50L in Custom amount and click a team. The bid is refused, because no team has that much.</li>
+    <li>Type 50L in Next bid. The team buttons turn grey, because no team has that much.</li>
     <li>Press Bring back unsold to auction the unsold players again.</li>
     <li>In <?= $link('teams', 'Teams') ?>, note a team's PIN. Open the bidding desk from <?= $link('links', 'Links') ?> on a phone, enter the PIN and bid.</li>
     <li>In <?= $link('pending', 'Players') ?>, approve one waiting payment and mark another as not received. Then open the sign-up link in <?= $link('links', 'Links') ?> and register as a player. It asks for no money.</li>
     <li>Finish the auction, then download or print the squads in <?= $link('results', 'Results') ?>.</li>
   </ol>
   <form method="post" action="<?= e(url('sample.php')) ?>" class="row" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="t" value="<?= $id ?>">
-    <button class="btn btn-sm btn-ghost" name="do" value="reset" onclick="return confirm('Start the sample again? Everything you did in the sample is cleared.')">Start the sample again</button>
-    <button class="btn btn-sm btn-ghost" name="do" value="delete" onclick="return confirm('Delete the sample auction? Your other auctions stay.')">Delete the sample</button></form>
+    <button class="btn btn-sm btn-ghost" name="do" value="reset" data-title="Start the sample again?" data-confirm="Everything you did in the sample is cleared." data-ok="Start again" data-bad>Start the sample again</button>
+    <button class="btn btn-sm btn-ghost" name="do" value="delete" data-title="Delete the sample auction?" data-confirm="Your other auctions stay." data-ok="Delete" data-bad>Delete the sample</button></form>
 </div>
 <?php endif; ?>
 
@@ -60,9 +60,9 @@ page_header($t['name'], $t, 'overview');
     <li>In a hurry? Auction the rest automatically, then see all the squads in <?= $link('results', 'Results') ?>.</li>
   </ol>
   <form method="post" action="<?= e(url('sample.php')) ?>" class="row" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="kind" value="league"><input type="hidden" name="t" value="<?= $id ?>">
-    <?php if ($c['available'] + $c['unsold'] && !$done): ?><button class="btn btn-sm" name="do" value="play" onclick="return confirm('Auction every player who is left with made-up bids? Players already sold stay with their teams.')">⚡ Auction the rest automatically</button><?php endif; ?>
-    <button class="btn btn-sm btn-ghost" name="do" value="reset" onclick="return confirm('Start this auction again? All bids are cleared. Your teams and players stay.')">Start the auction again</button>
-    <button class="btn btn-sm btn-ghost" name="do" value="delete" onclick="return confirm('Delete this practice auction? Your other auctions stay.')">Delete this auction</button></form>
+    <?php if ($c['available'] + $c['unsold'] && !$done): ?><button class="btn btn-sm" name="do" value="play" data-title="Auction everyone who is left?" data-confirm="Every player who is left is sold with made-up bids. Players already sold stay with their teams." data-ok="Auction the rest">⚡ Auction the rest automatically</button><?php endif; ?>
+    <button class="btn btn-sm btn-ghost" name="do" value="reset" data-title="Start this auction again?" data-confirm="All bids are cleared. Your teams and players stay." data-ok="Start again" data-bad>Start the auction again</button>
+    <button class="btn btn-sm btn-ghost" name="do" value="delete" data-title="Delete this practice auction?" data-confirm="Your other auctions stay." data-ok="Delete" data-bad>Delete this auction</button></form>
 </div>
 <?php endif; ?>
 

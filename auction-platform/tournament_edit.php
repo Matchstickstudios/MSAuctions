@@ -36,7 +36,7 @@ page_header('Settings', $t, 'settings');
 ?>
 <?php if ($err): ?><div class="alert alert-err"><?= e($err) ?></div><?php endif; ?>
 <?php if ($t['status'] !== 'setup'): ?><div class="alert alert-info">The auction has started. Changing the purse or squad rules now affects every team's remaining budget immediately.</div><?php endif; ?>
-<?php render_tournament_form($form, 'Save settings'); ?>
+<?php render_tournament_form($form, 'Save changes', $err ? 'failed' : 'edit'); ?>
 
 <form method="post" class="card" style="border-color:rgba(239,83,80,.5)">
   <?= csrf_field() ?><input type="hidden" name="do" value="delete">

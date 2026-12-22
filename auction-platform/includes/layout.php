@@ -74,7 +74,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 
 function page_footer(): void { ?>
 </main>
-<footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?></footer>
+<footer class="foot wrap muted">© <?= date('Y') ?> <?= e(APP_NAME) ?> · Powered by Matchstick Studios</footer>
 <?php watermark(); ?>
 </body>
 </html>

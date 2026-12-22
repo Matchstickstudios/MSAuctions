@@ -90,9 +90,9 @@ function phone_taken(int $tid, string $phone, int $exceptId = 0): bool {
 function submit_payment(array $t, array $p, string $ref): ?string {
     $ref = preg_replace('/\s+/', '', $ref);
     $auto = $p['fee_qr_id'] !== null;
-    if ($auto ? !preg_match('/^(pay_[A-Za-z0-9]{6,30}|\d{12})$/', $ref) : !preg_match('/^\d{12}$/', $ref))
-        return 'That does not look like a Payment ID. Enter the 12-digit UPI transaction ID (UTR) shown in your payment app' . ($auto ? ', or the ID starting with pay_.' : '.');
-    if (!$auto && ($_FILES['proof']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return 'Please add a screenshot of your payment.';
+    // Checked by hand, both answers are optional. The automatic check cannot work without the ID.
+    if ($auto && !preg_match('/^(pay_[A-Za-z0-9]{6,30}|\d{12})$/', $ref)) return 'That does not look like a Payment ID. Enter the 12-digit UPI transaction ID (UTR) shown in your payment app, or the ID starting with pay_.';
+    if (!$auto && $ref !== '' && !preg_match('/^\d{12}$/', $ref)) return 'A Payment ID has 12 digits. Correct it, or leave it empty.';
     // One check every 5 seconds, 30 in total, so nobody can guess their way in.
     $slot = db()->prepare("UPDATE players SET pay_tries = pay_tries + 1, pay_last_try = NOW() WHERE id = ? AND pay_status IN ('unpaid','rejected') AND pay_tries < 30 AND (pay_last_try IS NULL OR pay_last_try <= NOW() - INTERVAL 5 SECOND)");
     $slot->execute([$p['id']]);
@@ -110,7 +110,7 @@ function submit_payment(array $t, array $p, string $ref): ?string {
     }
 
     $proof = null;
-    if (!$auto) {
+    if (!$auto && ($_FILES['proof']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
         try { $proof = save_proof(); }
         catch (RuntimeException $ex) { return $ex->getMessage(); }
     }
@@ -125,13 +125,13 @@ function submit_payment(array $t, array $p, string $ref): ?string {
         if (!in_array($cur->fetchColumn(), ['unpaid', 'rejected'], true)) return $fail(null); // already done in another tab
         if (phone_taken((int)$t['id'], $p['phone'], (int)$p['id'])) return $fail('This mobile number is already registered. Please contact the organiser.');
         // The unique ID stops one payment being used twice, even after a player is deleted.
-        $pdo->prepare('INSERT INTO payments (provider_id, tournament_id, player_id, utr, amount) VALUES (?,?,?,?,?)')
+        if ($ref !== '') $pdo->prepare('INSERT INTO payments (provider_id, tournament_id, player_id, utr, amount) VALUES (?,?,?,?,?)')
             ->execute([$auto ? $pay['id'] : 'upi:' . $t['id'] . ':' . $ref, $t['id'], $p['id'], $auto ? ($pay['acquirer_data']['rrn'] ?? null) : $ref, $p['fee_due']]);
         $pdo->prepare('UPDATE players SET payment_ref = ?, pay_status = ?, status = ?, pay_proof = ?, pay_note = NULL WHERE id = ?')
-            ->execute([$ref, $auto ? 'verified' : 'submitted', $auto ? 'available' : 'pending', $proof, $p['id']]);
+            ->execute([$ref ?: null, $auto ? 'verified' : 'submitted', $auto ? 'available' : 'pending', $proof ?: $p['pay_proof'], $p['id']]);
         $pdo->prepare('UPDATE tournaments SET state_version = state_version + 1 WHERE id = ?')->execute([$t['id']]);
         $pdo->commit();
-        delete_upload($p['pay_proof']); // the screenshot from an earlier try
+        if ($proof) delete_upload($p['pay_proof']); // the screenshot from an earlier try
         return null;
     } catch (PDOException $ex) {
         $fail(null);
@@ -159,7 +159,8 @@ function approve_players(int $tid, array $ids): int {
             $get->execute([$id, $tid]);
             if (!($p = $get->fetch())) continue;
             $pay = ['submitted' => 'verified', 'unpaid' => 'none'][$p['pay_status']] ?? $p['pay_status'];
-            if ($p['pay_status'] === 'rejected') { // the organiser changed their mind: the payment counts if nobody else has used it since
+            if ($p['pay_status'] === 'rejected' && !$p['payment_ref']) $pay = 'none';
+            elseif ($p['pay_status'] === 'rejected') { // the organiser changed their mind: the payment counts if nobody else has used it since
                 $ins = $pdo->prepare('INSERT IGNORE INTO payments (provider_id, tournament_id, player_id, utr, amount) VALUES (?,?,?,?,?)');
                 $ins->execute(["upi:$tid:" . $p['payment_ref'], $tid, $id, $p['payment_ref'], $p['fee_due']]);
                 $pay = $ins->rowCount() ? 'verified' : 'none';

@@ -7,9 +7,10 @@ $err = '';
 $in = ['name' => '', 'email' => '', 'phone' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $in = ['name' => trim($_POST['name'] ?? ''), 'email' => strtolower(trim($_POST['email'] ?? '')), 'phone' => trim($_POST['phone'] ?? '')];
+    $in = ['name' => trim($_POST['name'] ?? ''), 'email' => strtolower(trim($_POST['email'] ?? '')), 'phone' => ten_digits($_POST['phone'] ?? '')];
     $pw = (string)($_POST['password'] ?? '');
-    if ($in['name'] === '' || mb_strlen($in['name']) > 100) $err = 'Please enter your name.';
+    if ($in['phone'] !== '' && !preg_match('/^[6-9]\d{9}$/', $in['phone'])) $err = 'Please enter a valid 10-digit mobile number.';
+    elseif ($in['name'] === '' || mb_strlen($in['name']) > 100) $err = 'Please enter your name.';
     elseif (!filter_var($in['email'], FILTER_VALIDATE_EMAIL)) $err = 'Please enter a valid email address.';
     elseif (strlen($pw) < 8) $err = 'Password must be at least 8 characters.';
     else {
@@ -35,7 +36,7 @@ page_header('Create account');
     <?= csrf_field() ?>
     <div class="field"><label>Your name</label><input type="text" name="name" value="<?= e($in['name']) ?>" required maxlength="100"></div>
     <div class="field"><label>Email</label><input type="email" name="email" value="<?= e($in['email']) ?>" required></div>
-    <div class="field"><label>Mobile (optional)</label><input type="tel" name="phone" value="<?= e($in['phone']) ?>" maxlength="20"></div>
+    <div class="field"><label>Mobile (optional)</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Mobile" inputmode="numeric" data-num="10" data-kind="mobile" value="<?= e(ten_digits($in['phone'])) ?>"></div></div>
     <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"><div class="hint">At least 8 characters.</div></div>
     <button class="btn" style="width:100%">Create account</button>
   </form>

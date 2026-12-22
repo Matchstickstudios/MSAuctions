@@ -23,15 +23,11 @@ function avatar(photo, name, cls = 'avatar') {
   return photo ? `<img class="${cls}" src="${esc(photo)}" alt="">` : `<span class="${cls}">${esc(initials(name))}</span>`;
 }
 
-function toast(msg, isErr = false) {
-  let t = document.querySelector('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
-  t.textContent = msg;
-  t.classList.toggle('err', isErr);
-  t.style.display = 'block';
-  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-  clearTimeout(t._h);
-  t._h = setTimeout(() => (t.style.display = 'none'), 3200);
+function toast(msg, err = false) {
+  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('popover', 'manual'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.toggle('err', err); t.style.display = 'block'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  try { t.hidePopover(); t.showPopover(); } catch { /* older browser: it still shows on the page */ } // brings it above an open popup
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 3200);
 }
 
 /* ---------- little animations (same as the standalone app) ---------- */
@@ -49,11 +45,136 @@ function burst(host, n = 28, spread = 220) {
     s.style.cssText = `--tx:${(Math.cos(a) * d).toFixed(0)}px;--ty:${(Math.sin(a) * d - spread * .15).toFixed(0)}px;--t:${(.7 + Math.random() * .6).toFixed(2)}s;--c:${['#F37021', '#FFE9A8', '#FFFFFF', '#349A56'][i % 4]}`;
     layer.appendChild(s);
   }
-  document.body.appendChild(layer);
+  topBox().appendChild(layer);
   setTimeout(() => layer.remove(), 1500);
 }
 
 const BALL = (document.querySelector('link[rel=icon]')?.href || '').replace('logo.svg', 'ball.svg');
+/* ---------------- popups in the site's own look ---------------- */
+// Little animations go inside the open popup, because a popup covers everything else on the page.
+const topBox = () => $$('dialog[open]').pop() || document.body;
+/** Ask before doing something. Gives true or false. With "word", that text must be typed first. */
+function sure(text, ok = 'Yes', { title = 'Are you sure?', no: cancel = 'Cancel', bad = false, word = '' } = {}) {
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.className = 'pop ask'; d.setAttribute('aria-labelledby', 'askT'); d.setAttribute('aria-describedby', 'askP');
+    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off"></div>` : ''}
+      <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>${esc(cancel)}</button><button class="btn ${bad ? 'btn-bad' : ''}" value="yes">${esc(ok)}</button></div></form>`;
+    document.body.appendChild(d);
+    const yes = d.querySelector('[value=yes]'), no = d.querySelector('[data-no]'), w = d.querySelector('#askW');
+    if (w) { yes.disabled = true; w.oninput = () => { yes.disabled = w.value.trim() !== word.trim(); }; }
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); };
+    no.onclick = () => end(false); d.onclick = e => { if (e.target === d) end(false); }; // a click beside the popup is a No
+    d.onclose = d.oncancel = () => end(false); d.querySelector('form').onsubmit = e => { e.preventDefault(); if (!yes.disabled) end(true); };
+    d.showModal(); (w || (bad ? no : yes)).focus();
+  });
+}
+window.addEventListener('hashchange', () => $$('dialog.ask').forEach(d => d.close()));
+
+/* ---------------- form fields: numbers only, and errors under the field ----------------
+   data-amt is an amount such as 500000, 5L or 1Cr. data-num="10" takes only digits, at most 10. data-kind="mobile" or "utr" needs the full length. data-min / data-max limit the number, data-dec allows a decimal point. */
+/** A mobile number without +91 or 0 in front. */
+const tenDigits = v => String(v ?? '').replace(/\D/g, '').replace(/^(?:0091|91|0)(?=\d{10}$)/, '');
+const strict = el => !!el.dataset && (!!el.dataset.num || el.dataset.amt != null);
+function numWhy(el) {
+  const v = el.value.trim(), n = v.length, d = el.dataset; if (!v) return '';
+  if (d.amt != null) return /^₹?\s*(\d[\d,]*\.?\d*|\.\d+)\s*(k|l|lakhs?|lac|cr|crore)?$/i.test(v) ? '' : 'Type an amount, like 500000, 5L or 1Cr.';
+  if (d.kind === 'mobile') return n < 10 ? `A mobile number has 10 digits. You entered ${n}.` : /^[6-9]/.test(v) ? '' : 'An Indian mobile number starts with 6, 7, 8 or 9.';
+  if (d.kind === 'utr') return n < 12 ? `The Payment ID has 12 digits. You entered ${n}.` : '';
+  if (d.min && +v < +d.min || d.max && +v > +d.max) return d.min && d.max ? `Enter a number from ${d.min} to ${d.max}.` : d.min ? `Enter ${d.min} or more.` : `Enter ${d.max} or less.`;
+  return '';
+}
+function fieldWhy(el) {
+  if (strict(el)) { const m = numWhy(el); if (m) return m; }
+  const v = el.validity; if (v.valid) return '';
+  if (v.valueMissing) return el.type === 'file' ? 'Please choose a picture.' : el.tagName === 'SELECT' ? 'Please choose one.' : 'Please fill this in.';
+  if (v.typeMismatch) return el.type === 'email' ? 'Enter a full email address, like name@example.com.' : 'Enter a full web address, starting with https://';
+  return v.patternMismatch && el.title ? el.title : v.tooShort ? `Enter at least ${el.minLength} characters.` : el.validationMessage;
+}
+let errNo = 0;
+function showWhy(el, text) {
+  const f = el.closest('.field') || el.parentElement; let m = f.querySelector('.ferr');
+  if (!text) { if (m) m.remove(); el.removeAttribute('aria-invalid'); if (m && el.getAttribute('aria-describedby') === m.id) el.removeAttribute('aria-describedby'); return; }
+  if (!m) { m = document.createElement('div'); m.className = 'ferr'; m.id = 'ferr' + ++errNo; m.setAttribute('role', 'alert'); f.appendChild(m); }
+  if (m.textContent !== text) m.textContent = text; el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', m.id);
+}
+document.addEventListener('input', e => {
+  const el = e.target, max = +el.dataset?.num, amt = el.dataset?.amt != null; if (!max && !amt) { if (el.getAttribute?.('aria-invalid')) showWhy(el, fieldWhy(el)); return; }
+  const was = el.value; let v = amt ? was.replace(/[^\d.,\sachkloresCHKLORESA₹]/g, '') : el.dataset.dec != null ? was.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d\d).+/, '$1') : was.replace(/\D/g, ''), note = v === was || !amt && v === was.replace(/\s/g, '') ? '' : amt ? 'Type an amount, like 500000, 5L or 1Cr.' : 'Only numbers can go here.';
+  if (el.dataset.kind === 'mobile' && v.length > 10) { const t = tenDigits(v); if (t.length === 10) { v = t; note = ''; } } // pasted or filled in with +91
+  if (max && v.length > max) { v = v.slice(0, max); note = el.dataset.kind === 'mobile' ? 'Only 10 digits, without +91 or 0.' : `At most ${max} digits.`; }
+  if (v !== was) { const at = Math.max(0, el.selectionStart - (was.length - v.length)); el.value = v; try { el.setSelectionRange(at, at); } catch { /* not a text field */ } }
+  const why = numWhy(el); el.setCustomValidity(why);
+  if (note) showWhy(el, note); else if (!why) showWhy(el, ''); else if (el.getAttribute('aria-invalid')) showWhy(el, why); // while typing, an unfinished number is not an error yet
+}, true);
+document.addEventListener('focusout', e => { const el = e.target; if (el.matches?.('input,select,textarea') && el.value && !el.closest('dialog.ask')) showWhy(el, fieldWhy(el)); });
+document.addEventListener('change', e => { const el = e.target; if (el.getAttribute?.('aria-invalid')) showWhy(el, fieldWhy(el)); });
+// The browser's own error bubbles are replaced by a line under the field. The first wrong field gets the cursor.
+let firstBad = null;
+function point(el) { showWhy(el, fieldWhy(el)); if (firstBad) return; firstBad = el; setTimeout(() => { firstBad = null; }); el.closest('details:not([open])')?.setAttribute('open', ''); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }
+document.addEventListener('invalid', e => { e.preventDefault(); point(e.target); }, true);
+document.addEventListener('submit', e => { const bad = [...e.target.elements].filter(el => strict(el) && numWhy(el)); if (!bad.length) return; e.preventDefault(); e.stopImmediatePropagation(); bad.forEach(point); }, true);
+
+/* ---------------- the "Next bid" bar in the bidding popup ---------------- */
+/** Shows the amount that the next click on a team will bid. It can be typed, or raised with the buttons.
+    stepAt(amount) gives the bid step, purse sizes the quick buttons, paint() redraws the team buttons. */
+function bidBar(stepAt, purse, paint) {
+  const c = $('#customAmt'), box = $('#nextBar'), say = n => parseAmount(money(n)) === n ? money(n) : '₹ ' + n.toLocaleString('en-IN');
+  const raw = Math.max(1, purse / 100), ten = 10 ** Math.floor(Math.log10(raw)), unit = Math.max(1, (raw >= 5 * ten ? 5 : raw >= 2 * ten ? 2 : 1) * ten);
+  let want = null, st = { next: 0, bid: 0, led: false, top: 0 }; // want: an amount the organiser chose; null means the normal next bid
+  const typing = () => document.activeElement === c, amount = () => want ?? st.next;
+  const low = () => want === null || want >= st.bid + (st.led ? 1 : 0) ? '' : st.led ? `The bid is already ${say(st.bid)}. Type more than that.` : `The base price is ${say(st.bid)}. Type that or more.`;
+  const why = () => (typing() || c.getAttribute('aria-invalid') ? numWhy(c) : '') || low();
+  function buttons() {
+    const now = Math.max(amount(), st.next), step = stepAt(now), adds = [1, 2, 5, 10].map(n => n * unit).filter(n => n > step).slice(0, 3);
+    box.classList.toggle('set', want !== null);
+    $('[data-less]', box).disabled = amount() <= st.next; $('[data-more]', box).disabled = now + step > st.top;
+    $$('[data-add]', box).forEach((b, i) => { b.hidden = !adds[i]; b.dataset.add = adds[i] || 0; b.textContent = '+' + say(adds[i] || 0); b.disabled = now + adds[i] > st.top; });
+  }
+  function set(n) { want = n === null || n === st.next ? null : n; c.value = say(amount()); c.setCustomValidity(''); showWhy(c, ''); buttons(); }
+  c.addEventListener('input', () => { const v = c.value.trim(); want = v ? parseAmount(v) : null; if (want === st.next) want = null; c.setCustomValidity(numWhy(c) || low()); buttons(); paint(); });
+  c.addEventListener('focus', () => c.select());
+  c.addEventListener('blur', () => { if (!why() && c.validity.valid) c.value = say(amount()); }); // the team buttons are not redrawn here, so a click on one is never lost
+  c.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') set(null); else if (why()) return showWhy(c, why());
+    $('#bidBox').focus({ preventScroll: true }); paint(); // now the number keys choose the team
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const now = Math.max(amount(), st.next);
+    set(b.dataset.less != null ? Math.max(st.next, now - stepAt(now - 1)) : now + (b.dataset.more != null ? stepAt(now) : +b.dataset.add)); paint();
+  });
+  return { amount, why, set,
+    /** New state: a new bid or player brings back the normal next bid, unless an amount is being typed. */
+    update(next, bid, led, top, fresh) { const moved = fresh || st.next !== next || st.bid !== bid || st.led !== led; st = { next, bid, led, top }; if (moved && (fresh || !typing())) set(null); else buttons(); } };
+}
+
+/* ---------------- settings: the Save bar ---------------- */
+// As soon as something is edited, the Save button stays in view at the bottom of the screen until it is saved or undone.
+let editing = null;
+const unsaved = () => editing?.on() ? editing : null;
+const leaveOk = () => sure('You changed the settings, but did not save them.', 'Leave without saving', { title: 'Leave without saving?', no: 'Stay here', bad: true });
+/** failed: the server sent the form back with an error, so what it shows is not saved yet. */
+function saveBar(form, failed = false) {
+  const bar = $('.savebar', form), snap = () => JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v])), was = snap();
+  const me = editing = { at: location.hash, done: false, on: () => !me.done && form.isConnected && (failed || snap() !== was) };
+  const look = () => { const on = me.on(); if (bar.classList.contains('on') === on) return; bar.classList.toggle('on', on); $('[role=status]', bar).textContent = on ? 'Changes not saved' : ''; };
+  form.addEventListener('input', look); form.addEventListener('change', look); look();
+  $('[data-undo-edit]', bar).onclick = () => {
+    if (failed) { me.done = true; return location.assign(location.href); }
+    form.reset(); [...form.elements].forEach(el => { el.setCustomValidity(''); if (el.getAttribute('aria-invalid')) showWhy(el, ''); }); look(); toast('Your changes were undone.');
+  };
+}
+addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); }); // closing the tab: the browser asks in its own words
+function parseAmount(v) {
+  v = String(v ?? '').toLowerCase().replace(/[,₹\s]/g, ''); if (!v) return 0; let m;
+  if ((m = v.match(/^([\d.]+)(cr|crore)$/))) return Math.round(+m[1] * 1e7);
+  if ((m = v.match(/^([\d.]+)(l|lakh|lac|lakhs)$/))) return Math.round(+m[1] * 1e5);
+  if ((m = v.match(/^([\d.]+)k$/))) return Math.round(+m[1] * 1e3);
+  return Math.round(+v) || 0;
+}
+
 /* ---- dark theme switch ---- */
 const isNight = () => document.documentElement.classList.contains('night');
 function setNight(on) { document.documentElement.classList.toggle('night', on); $$('[data-theme]').forEach(b => b.setAttribute('aria-checked', on)); }
@@ -63,8 +184,8 @@ window.addEventListener('storage', e => { if (e.key === 'msa_theme') setNight(e.
 function hit(host, label = '', size = 1) {
   if (!host || calm()) return; const r = host.getBoundingClientRect(), b = document.createElement('img'); b.src = BALL; b.alt = ''; b.className = 'fly';
   b.style.cssText = `--s:${46 * size}px;--tx:${(innerWidth - r.left) * .7}px;--ty:${-r.top - 60}px;left:${r.left + 20}px;top:${r.top}px`;
-  document.body.appendChild(b); setTimeout(() => b.remove(), 900);
-  if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; document.body.appendChild(l); setTimeout(() => l.remove(), 1250); }
+  topBox().appendChild(b); setTimeout(() => b.remove(), 900);
+  if (label) { const l = document.createElement('div'); l.className = 'plus'; l.textContent = label; l.style.cssText = `--s:${2.2 * size}rem;left:${r.left + r.width * .5}px;top:${r.top - 30 * size}px`; topBox().appendChild(l); setTimeout(() => l.remove(), 1250); }
 }
 /** Camera flashes from the crowd (projector, on SOLD). */
 function flashes() {
@@ -83,7 +204,7 @@ function sixer(line) {
 }
 /** The ball rolls down the pitch as the form is filled in: 4 runs for a needed answer, 1 for an extra one. */
 function formOver(form) {
-  const need = [...form.querySelectorAll('.field [required]')], all = [...form.querySelectorAll('.field input,.field select')], over = form.querySelector('.over'), good = el => (el.type === 'checkbox' ? el.checked : !!el.value.trim()) && el.checkValidity();
+  const need = [...form.querySelectorAll('.field [required]')], all = [...form.querySelectorAll('.field input,.field select')], over = form.querySelector('.over'), good = el => (el.type === 'checkbox' ? el.checked : !!el.value.trim()) && el.validity.valid && !(strict(el) && numWhy(el));
   const pop = (el, text, four) => { if (calm()) return; const s = document.createElement('span'); s.className = 'run' + (four ? ' four' : ''); s.setAttribute('aria-hidden', 'true'); s.textContent = text; s.style.top = el.offsetTop - 16 + 'px'; el.closest('.field').appendChild(s); setTimeout(() => s.remove(), 1250); };
   const scored = new Set(), draw = () => {
     const n = need.filter(good).length, runs = all.filter(good).reduce((a, el) => a + (el.required ? 4 : 1), 0);
@@ -158,10 +279,22 @@ document.addEventListener('click', e => {
   navigator.clipboard.writeText(el.value || el.textContent).then(() => toast('Copied!'));
 });
 
-// Confirm prompts: <form data-confirm="Are you sure?">
-document.addEventListener('submit', e => {
-  const m = e.target.dataset.confirm;
-  if (m && !confirm(m)) e.preventDefault();
+// The settings page: keep Save in view, and ask before leaving with unsaved changes.
+document.addEventListener('DOMContentLoaded', () => { const f = $('form[data-settings]'); if (f) saveBar(f, f.dataset.settings === 'failed'); });
+document.addEventListener('submit', e => { if (!e.defaultPrevented && editing) editing.done = true; });
+document.addEventListener('click', async e => {
+  const a = e.target.closest?.('a[href]'), me = unsaved();
+  if (!a || !me || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || a.getAttribute('href').startsWith('#')) return;
+  e.preventDefault(); if (await leaveOk()) { me.done = true; location.assign(a.href); }
+});
+
+// Ask first: data-confirm="What happens" on a form or on one of its buttons, with data-title, data-ok and data-bad for the popup.
+document.addEventListener('submit', async e => {
+  const form = e.target, b = e.submitter, d = b?.dataset.confirm ? b.dataset : form.dataset;
+  if (!d.confirm) return;
+  if (form.asked) { form.asked = false; return; }
+  e.preventDefault();
+  if (await sure(d.confirm, d.ok || 'Yes', { title: d.title || 'Are you sure?', bad: d.bad != null, word: d.word || '' })) { form.asked = true; form.requestSubmit(b); }
 });
 
 // <input type="file" data-shrink> (or data-shrink="longest side"): phone photos are often over the upload limit, so make them smaller first.

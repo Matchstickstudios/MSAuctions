@@ -28,7 +28,7 @@ Before putting it online, set your own database details in `auction-platform/con
 ## Online saving and player sign-up on GitHub Pages (free, with Appwrite Cloud)
 
 The standalone app can take player registrations: one link per auction, details and photo, a UPI QR code for the fee,
-Payment ID and screenshot, and approval in the **Sign-ups** tab. The data is stored in your own Appwrite project.
+an optional Payment ID and screenshot, and approval in the **Sign-ups** tab. The data is stored in your own Appwrite project.
 
 1. Create a project at cloud.appwrite.io.
 2. **Functions > Create function > Manual**: runtime **Node.js 22**, entrypoint `index.js`, no build command.

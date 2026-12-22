@@ -25,9 +25,9 @@ function render_player_fields(array $sport, array $p, bool $required = false): v
           <?php foreach ($f['options'] as $o): ?><option <?= ($extra[$key] ?? '') === $o ? 'selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
         </select></div>
     <?php endforeach; ?>
-    <div class="field"><label>Age</label><input type="number" name="age" min="5" max="99" value="<?= e($p['age'] ?? '') ?>"></div>
+    <div class="field"><label>Age</label><input type="text" inputmode="numeric" name="age" value="<?= e($p['age'] ?? '') ?>" data-num="2" data-min="5" data-max="99"></div>
     <div class="field"><label>City / Village</label><input type="text" name="city" maxlength="100" value="<?= e($p['city'] ?? '') ?>"></div>
-    <div class="field"><label>Mobile<?= $star ?></label><input type="tel" name="phone" <?= $req ?> maxlength="20" value="<?= e($p['phone'] ?? '') ?>"></div>
+    <div class="field"><label>Mobile<?= $star ?></label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Mobile number" inputmode="numeric" data-num="10" data-kind="mobile" <?= $req ?> value="<?= e(ten_digits($p['phone'] ?? '')) ?>"></div></div>
 <?php }
 
 /** Role must be one of the sport's roles (or empty). */

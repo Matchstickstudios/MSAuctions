@@ -3,8 +3,8 @@
 
 function tournament_defaults(): array {
     return ['name' => '', 'sport' => 'cricket', 'venue' => '', 'auction_date' => '', 'logo' => null,
-        'purse' => 1000000, 'base_price' => 10000, 'min_squad' => 11, 'max_squad' => 15,
-        'increments' => json_encode([['from' => 0, 'step' => 5000], ['from' => 50000, 'step' => 10000], ['from' => 200000, 'step' => 25000]]),
+        'purse' => 100000, 'base_price' => 1000, 'min_squad' => 11, 'max_squad' => 15,
+        'increments' => json_encode([['from' => 0, 'step' => 500], ['from' => 5000, 'step' => 1000], ['from' => 20000, 'step' => 2500]]),
         'reg_open' => 0, 'reg_fee' => 0, 'reg_upi' => '', 'mobile_bidding' => 0];
 }
 
@@ -51,11 +51,12 @@ function tournament_from_post(array $old): array {
     return [$d, null];
 }
 
-function render_tournament_form(array $t, string $submitLabel): void {
+/** $settings: '' for a new auction, 'edit' on the settings page, 'failed' when the form came back with an error. */
+function render_tournament_form(array $t, string $submitLabel, string $settings = ''): void {
     $slabs = json_decode($t['increments'] ?? '', true) ?: [];
     while (count($slabs) < 5) $slabs[] = ['from' => '', 'step' => ''];
     ?>
-<form method="post" enctype="multipart/form-data" class="card">
+<form method="post" enctype="multipart/form-data" class="card"<?= $settings ? ' data-settings="' . $settings . '"' : '' ?>>
   <?= csrf_field() ?>
   <fieldset>
     <legend>Tournament</legend>
@@ -69,10 +70,10 @@ function render_tournament_form(array $t, string $submitLabel): void {
   <fieldset>
     <legend>Money and squad size</legend>
     <div class="fields">
-      <div class="field"><label>Money each team can spend *</label><input type="text" name="purse" value="<?= e($t['purse']) ?>" required><div class="hint">You can type 1000000, 10L or 1Cr.</div></div>
-      <div class="field"><label>Starting price of a player *</label><input type="text" name="base_price" value="<?= e($t['base_price']) ?>" required><div class="hint">You can change it for one category or one player.</div></div>
-      <div class="field"><label>Fewest players in a team *</label><input type="number" name="min_squad" value="<?= e($t['min_squad']) ?>" min="1" max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
-      <div class="field"><label>Most players in a team *</label><input type="number" name="max_squad" value="<?= e($t['max_squad']) ?>" min="1" max="100" required></div>
+      <div class="field"><label>Money each team can spend *</label><input type="text" name="purse" data-amt value="<?= e($t['purse']) ?>" required><div class="hint">You can type 1000000, 10L or 1Cr.</div></div>
+      <div class="field"><label>Starting price of a player *</label><input type="text" name="base_price" data-amt value="<?= e($t['base_price']) ?>" required><div class="hint">You can change it for one category or one player.</div></div>
+      <div class="field"><label>Fewest players in a team *</label><input type="text" inputmode="numeric" name="min_squad" value="<?= e($t['min_squad']) ?>" data-num="3" data-min="1" data-max="100" required><div class="hint">Teams must keep enough money to reach this many players.</div></div>
+      <div class="field"><label>Most players in a team *</label><input type="text" inputmode="numeric" name="max_squad" value="<?= e($t['max_squad']) ?>" data-num="3" data-min="1" data-max="100" required></div>
     </div>
   </fieldset>
 
@@ -83,9 +84,9 @@ function render_tournament_form(array $t, string $submitLabel): void {
     <?php foreach ($slabs as $s): ?>
       <div class="row" style="margin-bottom:8px">
         <span class="muted small" style="width:110px">When bid reaches</span>
-        <input type="text" name="inc_from[]" value="<?= e($s['from']) ?>" style="max-width:160px" placeholder="0">
+        <input type="text" name="inc_from[]" data-amt value="<?= e($s['from']) ?>" style="max-width:160px" placeholder="0">
         <span class="muted small">add</span>
-        <input type="text" name="inc_step[]" value="<?= e($s['step']) ?>" style="max-width:160px" placeholder="5000">
+        <input type="text" name="inc_step[]" data-amt value="<?= e($s['step']) ?>" style="max-width:160px" placeholder="5000">
       </div>
     <?php endforeach; ?>
     <div class="hint">Leave a row empty to skip it.</div>
@@ -96,7 +97,7 @@ function render_tournament_form(array $t, string $submitLabel): void {
     <div class="field"><label class="check"><input type="checkbox" name="mobile_bidding" value="1" <?= !empty($t['mobile_bidding']) ? 'checked' : '' ?>> Allow team owners to bid from their phones</label></div>
     <div class="field"><label class="check"><input type="checkbox" name="reg_open" value="1" <?= !empty($t['reg_open']) ? 'checked' : '' ?>> Open player self-registration</label></div>
     <div class="fields">
-      <div class="field"><label>Registration fee (0 = free)</label><input type="text" name="reg_fee" value="<?= e($t['reg_fee']) ?>"></div>
+      <div class="field"><label>Registration fee (0 = free)</label><input type="text" name="reg_fee" inputmode="numeric" data-num="6" value="<?= e($t['reg_fee']) ?>"></div>
       <div class="field"><label>UPI ID for the fee</label><input type="text" name="reg_upi" value="<?= e($t['reg_upi']) ?>" maxlength="100" placeholder="name@upi"><div class="hint"><?= gateway_ready() ? 'Not needed: the fee is collected and checked through Razorpay.' : 'Players get a QR code for this UPI ID. You check each payment in your bank app and approve the player.' ?></div></div>
     </div>
   </fieldset>
@@ -112,6 +113,7 @@ function render_tournament_form(array $t, string $submitLabel): void {
       </div>
     </div>
   </div></details>
-  <button class="btn btn-lg"><?= e($submitLabel) ?></button>
+  <?php if ($settings): ?><div class="savebar"><span role="status"></span><button type="button" class="btn btn-lg btn-ghost" data-undo-edit>Undo changes</button><button class="btn btn-lg"><?= e($submitLabel) ?></button></div>
+  <?php else: ?><button class="btn btn-lg"><?= e($submitLabel) ?></button><?php endif; ?>
 </form>
 <?php }

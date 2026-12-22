@@ -70,7 +70,7 @@ $teams = $st->fetchAll();
     <form method="post"><?= csrf_field() ?>
       <div class="field"><label>Your team</label><select name="team_id" required><option value="">Choose team</option>
         <?php foreach ($teams as $tm): ?><option value="<?= (int)$tm['id'] ?>" <?= (int)($_POST['team_id'] ?? 0) === (int)$tm['id'] ? 'selected' : '' ?>><?= e($tm['name']) ?></option><?php endforeach; ?></select></div>
-      <div class="field"><label>6-digit team PIN</label><input type="tel" name="pin" inputmode="numeric" pattern="\d{6}" maxlength="6" required class="pin" style="text-align:center;font-size:1.6rem" autocomplete="one-time-code"></div>
+      <div class="field"><label>6-digit team PIN</label><input type="tel" name="pin" inputmode="numeric" pattern="\d{6}" title="The PIN has 6 digits." data-num="6" required class="pin" style="text-align:center;font-size:1.6rem" autocomplete="one-time-code"></div>
       <button class="btn btn-lg" style="width:100%">Enter bidding desk</button>
     </form>
     <p class="muted small" style="text-align:center">Your PIN was sent by the organiser. Don't share it.</p>

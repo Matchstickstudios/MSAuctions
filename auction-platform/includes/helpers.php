@@ -154,3 +154,16 @@ function parse_amount($v): int {
     if (preg_match('/^([\d.]+)k$/', $v, $m)) return (int)round((float)$m[1] * 1000);
     return (int)round((float)$v);
 }
+
+/** A mobile number without +91 or 0 in front. */
+function ten_digits($phone): string {
+    return preg_replace('/^(?:0091|91|0)(?=\d{10}$)/', '', preg_replace('/\D/', '', (string)$phone));
+}
+
+/** A mobile number from a form: 10 digits, or null when it was left empty. */
+function phone_from_post(string $name): ?string {
+    $p = ten_digits($_POST[$name] ?? '');
+    if ($p === '') return null;
+    if (!preg_match('/^[6-9]\d{9}$/', $p)) throw new RuntimeException('Please enter a valid 10-digit mobile number.');
+    return $p;
+}
