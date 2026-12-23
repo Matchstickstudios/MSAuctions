@@ -262,13 +262,17 @@ dialog.pop::backdrop { background:rgba(18,12,9,.7); } dialog.pop p { margin:0 0 
 dialog.bidbox { width:min(1240px,calc(100vw - 32px)); padding:0; overflow:hidden; } dialog.bidbox[open] { display:flex; flex-direction:column; }
 .bid-h { display:flex; align-items:center; gap:12px; padding:12px 14px 12px 22px; background:#1F1713; color:#FFF; } .bid-h .small { color:#EBDDD4; margin-right:auto; }
 .x { flex:none; width:44px; height:44px; border:1px solid #A88F80; border-radius:var(--r); background:none; color:#FFF; font:700 1.1rem/1 var(--ff-body); cursor:pointer; } .x:hover { background:#4A2C1A; } .x:focus-visible { outline-color:#FFF; }
-.bid-b { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.25fr); } .bidbox .stage { padding:22px; border:0; overflow:auto; } .bidbox .stage-player { gap:18px; } .bidbox .stage-photo { width:132px; height:150px; } .bidbox .stage-name { font-size:2.2rem; } .bidbox .stage-bid { font-size:4.4rem; margin:14px 0 4px; }
+.bid-b { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.25fr); } .bidbox .stage { padding:22px; border:0; overflow:auto; } .bidbox .stage-player { flex-direction:column; align-items:center; text-align:center; gap:12px; } .bidbox .stage-player > div { flex:none!important; width:100%; } .bidbox .stage-photo { width:auto; height:clamp(150px,36vh,300px); aspect-ratio:.9; } .bidbox.done .stage-photo { height:clamp(110px,19vh,240px); } @media (min-width:821px) and (max-height:740px){ .bidbox .stage { padding:14px 22px; } .bidbox:not(.done) .stage-photo { height:25vh; } } .bidbox .stage-name { font-size:2.2rem; } .ph-b { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px; }
+.pedit { text-align:center; } .pedit h2 { margin:0; } dialog.pedit p { margin:4px 0 12px; } .pedit canvas { display:block; margin:0 auto; height:min(300px,42vh); aspect-ratio:.9; border-radius:12px; background:repeating-conic-gradient(#D9CFC8 0 25%,#F6F1EC 0 50%) 0 0/20px 20px; cursor:grab; touch-action:none; } .pedit canvas:active { cursor:grabbing; }
+.pe-z { display:flex; align-items:center; gap:12px; margin:14px 0 10px; } .pe-z input { flex:1; accent-color:var(--accent); } .pe-t { justify-content:center; gap:8px; margin-bottom:18px; } .pe-t label { margin:0; }
+@media (max-width:820px){ .bidbox:not(.done) .ph-b { justify-content:flex-start; } }
+ .su-row:not(:has(.avatar img)) [data-save-photo] { display:none; } .bidbox .stage-bid { font-size:4.4rem; margin:14px 0 4px; }
 .bid-r { display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--line2); background:var(--bg); } .bid-t { flex:1 1 auto; min-height:0; overflow:auto; padding:18px 20px; } .bid-r .big-actions { margin:0; padding:14px 20px 16px; border-top:1px solid var(--line2); background:var(--panel); }
 .bid-r .team-bids { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:9px; margin-top:12px; } .bid-r .team-btn { position:relative; display:flex; flex-direction:column; align-items:stretch; padding:8px 11px 9px; line-height:1.4; } .bid-r .team-btn b { font-size:1.2rem; } .bid-r .team-btn .hp { height:5px; margin-top:auto; } .team-btn .go { font-weight:700; margin-bottom:auto; } .team-btn kbd { position:absolute; right:9px; top:9px; min-width:22px; padding:1px 5px; border:1px solid var(--field); border-radius:5px; font:600 .78rem/1.4 var(--ff-body); text-align:center; }
 @media (hover:none) { .team-btn kbd { display:none; } }
 dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-template-columns:minmax(0,1fr); } .done .bid-r { display:none; } .bid-done { display:grid; gap:10px; margin-top:22px; } .bid-done .row { justify-content:center; }
 .bid-result { font-family:var(--ff-display); font-weight:800; font-size:1.7rem; line-height:1.2; }
-@media (max-width:820px){ dialog.bidbox:not(.done) { width:100vw; height:100vh; height:100dvh; max-height:none; border:0; border-radius:0; } .bidbox:not(.done) .bid-b { display:block; overflow:auto; } .bidbox:not(.done) .stage { overflow:visible; padding:14px 16px; } .bidbox:not(.done) .stage-player { flex-direction:row; text-align:left; gap:14px; } .bidbox:not(.done) .stage-photo { width:84px; height:96px; } .bidbox:not(.done) .stage-name { font-size:1.7rem; } .bidbox:not(.done) .stage-bid { font-size:3.2rem; margin:8px 0 2px; }
+@media (max-width:820px){ dialog.bidbox:not(.done) { width:100vw; height:100vh; height:100dvh; max-height:none; border:0; border-radius:0; } .bidbox:not(.done) .bid-b { display:block; overflow:auto; } .bidbox:not(.done) .stage { overflow:visible; padding:14px 16px; } .bidbox:not(.done) .stage-player { flex-direction:row; text-align:left; gap:14px; } .bidbox:not(.done) .stage-player > div { flex:1!important; width:auto; } .bidbox:not(.done) .stage-photo { width:84px; height:96px; } .bidbox:not(.done) .stage-name { font-size:1.7rem; } .bidbox:not(.done) .stage-bid { font-size:3.2rem; margin:8px 0 2px; }
   .bid-r { display:block; border-left:0; } .bid-t { padding:14px 16px; overflow:visible; } .bid-r .team-bids { grid-template-columns:repeat(2,minmax(0,1fr)); } .bid-r .big-actions { position:sticky; bottom:0; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 12px; } .bid-r .big-actions .btn { padding:13px 6px; font-size:1rem; } }
 /* choosing a player: the whole tile is the button */
 .pick { display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:10px; max-height:64vh; padding:3px; } .pick > p { grid-column:1/-1; }
@@ -287,7 +291,7 @@ dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-
 } }
 .whys { margin:8px 0; } .whys .chip { border:1px solid var(--field); color:var(--text); font:inherit; font-size:.88rem; text-align:left; cursor:pointer; } .whys .chip:hover { border-color:var(--accent); }
 @media (hover:hover) { .team-btn:has(kbd) b { padding-right:22px; } }
-@media (max-width:820px){ .bidbox:not(.done) .bid-log { display:none; } .bidbox:not(.done) .chip { font-size:.82rem; padding:1px 7px; } .bidbox:not(.done) .stage-photo { width:72px; height:82px; } .bid-r h2 { font-size:1.3rem; } }
+@media (max-width:820px){ .bidbox:not(.done) .bid-log { display:none; } .bidbox:not(.done) .chip { font-size:.82rem; padding:1px 7px; } .bidbox:not(.done) .stage-photo { width:108px; height:120px; } .bid-r h2 { font-size:1.3rem; } }
 /* the Next bid bar */
 .nextbid { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:6px 12px; margin:0; } .nextbid label { margin:0; font:800 1.35rem/1.1 var(--ff-display); color:var(--text); } .nextbid .hint,.nextbid .ferr { grid-column:1/-1; margin:0; }
 .nb { display:flex; } .nb button { width:46px; border:1px solid var(--field); background:var(--panel); color:var(--text); font:700 1.4rem/1 var(--ff-body); cursor:pointer; } .nb button:first-child { border-radius:var(--r) 0 0 var(--r); } .nb button:last-child { border-radius:0 var(--r) var(--r) 0; } .nb button:hover:not(:disabled) { background:var(--panel2); } .nb button:disabled { opacity:.45; cursor:default; }
@@ -705,6 +709,57 @@ function intro() {
   document.body.appendChild(d); const end = () => { d.classList.add('out'); setTimeout(() => d.remove(), 600); };
   d.onclick = end; setTimeout(end, 1700);
 }
+/** Edit a photo: move, zoom, rotate or replace it. Gives the new picture as a blob, or null. max: longest side to keep. */
+async function editPhoto(src, name, max) {
+  const load = async blob => { const u = URL.createObjectURL(blob), i = new Image(); i.src = u; try { await i.decode(); } finally { URL.revokeObjectURL(u); } if (!i.naturalWidth) throw 0; return { img: i, jpg: blob.type === 'image/jpeg' }; };
+  let pic; try { pic = await load(await (await fetch(src)).blob()); } catch { toast('This photo is kept on another website, so it cannot be edited here. Press Edit and choose the photo file first.', true); return null; }
+  return new Promise(done => {
+    const W = 540, H = 600, d = document.createElement('dialog'); d.className = 'pop ask pedit'; d.setAttribute('aria-labelledby', 'peT');
+    d.innerHTML = `<h2 id="peT">Edit photo</h2><p class="muted small">${esc(name)}. Drag the photo to move it.</p><canvas width="${W}" height="${H}" tabindex="0" role="img" aria-label="Photo preview. Use the arrow keys to move the photo."></canvas>
+      <label class="pe-z"><span>Zoom</span><input type="range" min="1" max="4" step=".01" value="1"></label>
+      <div class="row pe-t"><button type="button" class="btn btn-sm btn-ghost" data-turn="3">↺ Turn left</button><button type="button" class="btn btn-sm btn-ghost" data-turn="1">↻ Turn right</button><label class="btn btn-sm btn-ghost">Choose another photo<input type="file" accept="image/*" hidden></label></div>
+      <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>Cancel</button><button type="button" class="btn" data-yes>Save photo</button></div>`;
+    document.body.appendChild(d);
+    const c = d.querySelector('canvas'), z = d.querySelector('[type=range]'); let turn = 0, x = 0, y = 0;
+    const scale = () => { const i = pic.img, w = turn % 2 ? i.naturalHeight : i.naturalWidth, h = turn % 2 ? i.naturalWidth : i.naturalHeight, s = Math.max(W / w, H / h) * z.value, mx = Math.max(0, (w * s - W) / 2), my = Math.max(0, (h * s - H) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); return s; };
+    const paint = (to = c, k = 1) => { const s = scale(), g = to.getContext('2d'), i = pic.img; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, to.width, to.height); g.setTransform(k, 0, 0, k, (W / 2 + x) * k, (H / 2 + y) * k); g.rotate(turn * Math.PI / 2); g.scale(s, s); g.imageSmoothingQuality = 'high'; g.drawImage(i, -i.naturalWidth / 2, -i.naturalHeight / 2, i.naturalWidth, i.naturalHeight); };
+    const zoom = v => { const old = +z.value; z.value = v; x *= z.value / old; y *= z.value / old; paint(); };
+    let at = 1; z.oninput = () => { x *= z.value / at; y *= z.value / at; at = +z.value; paint(); };
+    c.onwheel = e => { e.preventDefault(); zoom(+z.value * (e.deltaY < 0 ? 1.08 : .93)); at = +z.value; };
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); const k = W / c.clientWidth; let px = e.clientX, py = e.clientY; c.onpointermove = m => { x += (m.clientX - px) * k; y += (m.clientY - py) * k; px = m.clientX; py = m.clientY; paint(); }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; };
+    c.onkeydown = e => { const m = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key]; if (m) { e.preventDefault(); x += m[0]; y += m[1]; paint(); } };
+    d.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { turn = (turn + +b.dataset.turn) % 4; x = y = 0; paint(); });
+    d.querySelector('[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { pic = await load(f); turn = x = y = 0; z.value = at = 1; paint(); } catch { toast('That image could not be read.', true); } };
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); };
+    d.querySelector('[data-no]').onclick = () => end(null); d.onclose = d.oncancel = e => { if (e.target === d) end(null); };
+    d.querySelector('[data-yes]').onclick = () => { const k = Math.max(240 / H, Math.min(max / H, 1 / scale())), o = document.createElement('canvas'); o.width = Math.round(W * k); o.height = Math.round(H * k); paint(o, k); o.toBlob(end, pic.jpg ? 'image/jpeg' : 'image/webp', .86); };
+    paint(); d.showModal(); c.focus();
+  });
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-edit-photo]'); if (!b) return;
+  const src = b.closest('.stage-player,tr')?.querySelector('img.stage-photo,img.avatar')?.src, id = +b.dataset.editPhoto; if (!src) return;
+  const tid = +location.hash.split('/')[2], blob = await editPhoto(src, T(tid)?.players.find(p => p.id === id)?.name, 420); if (!blob) return;
+  const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  const t = T(tid), p = t?.players.find(x => x.id === id); if (!p) return toast('This player was deleted in another window.', true);
+  p.photo = url; t.v++; save(); toast('Photo saved.');
+  if ($('#bidBox')) return onExternalChange(); const y = scrollY; route(); scrollTo(0, y);
+});
+/** Download a player's photo, for <button data-save-photo="Name"> beside it. WEBP and drawings become PNG, which every app opens. */
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-save-photo]'); if (!b) return;
+  const src = b.closest('.stage-player,tr,.su-row')?.querySelector('img.stage-photo,img.avatar,.avatar img')?.src; if (!src) return toast('This player has no photo.', true);
+  const name = b.dataset.savePhoto.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'player';
+  try {
+    let blob = await (await fetch(src)).blob(); if (!blob.type.startsWith('image/')) throw 0;
+    if (!/jpeg|png/.test(blob.type)) {
+      const img = new Image(), u = URL.createObjectURL(blob); img.src = u; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(u);
+      blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + (blob.type === 'image/png' ? '.png' : '.jpg'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch { window.open(src, '_blank', 'noopener'); } // a photo kept on another website opens in a new tab, to save from there
+});
 function download(name, text, type = 'text/csv') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function csvRow(arr) { return arr.map(v => { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }
 function parseCSV(text) {
@@ -1417,7 +1472,7 @@ async function pageSignups(t) {
       ${s.proof ? `<button class="proof" data-proof="${esc(s.proof)}" data-pic="${esc(s.proof)}" aria-label="Open the payment screenshot of ${esc(s.name)}">Screenshot</button>` : ''}
       <div class="actions">${s.status !== 'approved' ? `<button class="btn btn-sm ${s.status === 'submitted' ? 'btn-ok' : 'btn-ghost'}" data-ok="${s.id}">Approve</button>` : ''}
         ${s.status === 'submitted' ? `<details class="reject"><summary class="btn btn-sm btn-ghost">${s.fee ? 'Not received' : 'Not approved'}</summary><form data-no="${s.id}"><label class="small" for="n${s.id}">Reason the player will see</label><input type="text" id="n${s.id}" name="note" maxlength="200" required value="${s.fee ? 'We could not find this payment.' : 'Some details are not correct.'}">${s.fee ? `<div class="whys">${['We could not find this payment.', 'The amount is not correct.', 'The Payment ID and screenshot do not match.', 'The screenshot is not clear.'].map(x => `<button type="button" class="chip" data-why>${x}</button>`).join('')}</div>` : ''}<button class="btn btn-sm">${s.fee ? 'Mark as not received' : 'Do not approve'}</button></form></details>` : ''}
-        ${wa(s) ? `<a class="btn btn-sm ${s.status === 'rejected' ? 'btn-wa' : 'btn-ghost'}" href="${esc(wa(s))}" target="_blank" rel="noopener">Tell on WhatsApp</a>` : ''}<button class="btn btn-sm btn-ghost" data-rm="${s.id}">Delete</button></div></div>`).join('') : '<p class="muted">Nobody here yet.</p>'}</div>` : ''}`);
+        ${wa(s) ? `<a class="btn btn-sm ${s.status === 'rejected' ? 'btn-wa' : 'btn-ghost'}" href="${esc(wa(s))}" target="_blank" rel="noopener">Tell on WhatsApp</a>` : ''}<button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(s.name)}">⬇ Download photo</button><button class="btn btn-sm btn-ghost" data-rm="${s.id}">Delete</button></div></div>`).join('') : '<p class="muted">Nobody here yet.</p>'}</div>` : ''}`);
 
   const act = (b, fn) => b && (b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } again(); });
   // The status we saw goes along, so two windows cannot overwrite each other's decision.
@@ -1904,7 +1959,7 @@ function pagePlayers(t) {
       ${p.consent === true ? '' : `<div class="small ${p.consent === false ? 'c-no' : 'muted'}">${p.consent === false ? 'Consent: No (details hidden on screens)' : 'Consent not recorded'}</div>`}</div></div></td>
       <td${catName[p.cat] ? '' : ' class="no-sm"'}>${esc(catName[p.cat] || '-')}</td><td data-l="Base">${money(p.base)}</td>
       <td><span class="badge badge-${p.status}">${p.status}</span>${p.status === 'sold' ? `<div class="small">${teamLogo(teamPics[p.team])}${esc(teamShort[p.team])} · ${money(p.price)}</div>` : ''}</td>
-      <td><div class="actions">${p.status === 'archived' ? `<button class="btn btn-sm" data-back="${p.id}">Bring back</button><button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete for good</button>` : `<button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-arch="${p.id}">Archive</button>` : ''}`}</div></td></tr>`).join('')}</table></div>`}</div></div>
+      <td><div class="actions">${p.status === 'archived' ? `<button class="btn btn-sm" data-back="${p.id}">Bring back</button><button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete for good</button>` : `<button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.photo ? `<button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button>` : ''}${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-arch="${p.id}">Archive</button>` : ''}`}</div></td></tr>`).join('')}</table></div>`}</div></div>
   <div>${signupCard(t, sp)}
   <div class="card"><h2>Categories</h2><p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
     ${t.cats.map(c => `<div class="pool-item"><span class="grow"><b>${esc(c.name)}</b> <span class="muted small">${c.base ? money(c.base) : 'default base'}</span></span><button class="btn btn-sm btn-ghost" data-delcat="${c.id}">✕</button></div>`).join('')}
@@ -2109,7 +2164,7 @@ function pageControl(t) {
     $('#bidT').className = 'badge badge-' + (bidding ? 'live' : s.bidStatus); $('#bidT').textContent = bidding ? 'Bidding' : s.bidStatus.toUpperCase(); $('#bidLeft').textContent = `${left - (bidding ? 1 : 0)} more to come`;
     $('#stage').innerHTML = `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
-        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age and city are hidden on the big screen</span>' : ''}</div></div></div>
+        <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age and city are hidden on the big screen</span>' : ''}</div>${p.photo ? `<div class="ph-b"><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button></div>` : ''}</div></div>
       ${s.bidStatus === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.bid)}</div>
       <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${teamLogo(s.leader.logo)}${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
       ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${teamLogo(b.logo)}${esc(b.name)} ${money(b.amount)}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo="${p.id}">Undo ${s.bidStatus}</button></div></div>`}`;

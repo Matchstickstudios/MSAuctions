@@ -345,6 +345,59 @@ const Sfx = {
   next() { this.tone(660, 0.1); this.tone(990, 0.15, 'sine', 0.1); },
 };
 
+/** Edit a photo: move, zoom, rotate or replace it. Gives the new picture as a blob, or null. max: longest side to keep. */
+async function editPhoto(src, name, max) {
+  const load = async blob => { const u = URL.createObjectURL(blob), i = new Image(); i.src = u; try { await i.decode(); } finally { URL.revokeObjectURL(u); } if (!i.naturalWidth) throw 0; return { img: i, jpg: blob.type === 'image/jpeg' }; };
+  let pic; try { pic = await load(await (await fetch(src)).blob()); } catch { toast('This photo is kept on another website, so it cannot be edited here. Press Edit and choose the photo file first.', true); return null; }
+  return new Promise(done => {
+    const W = 540, H = 600, d = document.createElement('dialog'); d.className = 'pop ask pedit'; d.setAttribute('aria-labelledby', 'peT');
+    d.innerHTML = `<h2 id="peT">Edit photo</h2><p class="muted small">${esc(name)}. Drag the photo to move it.</p><canvas width="${W}" height="${H}" tabindex="0" role="img" aria-label="Photo preview. Use the arrow keys to move the photo."></canvas>
+      <label class="pe-z"><span>Zoom</span><input type="range" min="1" max="4" step=".01" value="1"></label>
+      <div class="row pe-t"><button type="button" class="btn btn-sm btn-ghost" data-turn="3">↺ Turn left</button><button type="button" class="btn btn-sm btn-ghost" data-turn="1">↻ Turn right</button><label class="btn btn-sm btn-ghost">Choose another photo<input type="file" accept="image/*" hidden></label></div>
+      <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>Cancel</button><button type="button" class="btn" data-yes>Save photo</button></div>`;
+    document.body.appendChild(d);
+    const c = d.querySelector('canvas'), z = d.querySelector('[type=range]'); let turn = 0, x = 0, y = 0;
+    const scale = () => { const i = pic.img, w = turn % 2 ? i.naturalHeight : i.naturalWidth, h = turn % 2 ? i.naturalWidth : i.naturalHeight, s = Math.max(W / w, H / h) * z.value, mx = Math.max(0, (w * s - W) / 2), my = Math.max(0, (h * s - H) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); return s; };
+    const paint = (to = c, k = 1) => { const s = scale(), g = to.getContext('2d'), i = pic.img; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, to.width, to.height); g.setTransform(k, 0, 0, k, (W / 2 + x) * k, (H / 2 + y) * k); g.rotate(turn * Math.PI / 2); g.scale(s, s); g.imageSmoothingQuality = 'high'; g.drawImage(i, -i.naturalWidth / 2, -i.naturalHeight / 2, i.naturalWidth, i.naturalHeight); };
+    const zoom = v => { const old = +z.value; z.value = v; x *= z.value / old; y *= z.value / old; paint(); };
+    let at = 1; z.oninput = () => { x *= z.value / at; y *= z.value / at; at = +z.value; paint(); };
+    c.onwheel = e => { e.preventDefault(); zoom(+z.value * (e.deltaY < 0 ? 1.08 : .93)); at = +z.value; };
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); const k = W / c.clientWidth; let px = e.clientX, py = e.clientY; c.onpointermove = m => { x += (m.clientX - px) * k; y += (m.clientY - py) * k; px = m.clientX; py = m.clientY; paint(); }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; };
+    c.onkeydown = e => { const m = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key]; if (m) { e.preventDefault(); x += m[0]; y += m[1]; paint(); } };
+    d.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { turn = (turn + +b.dataset.turn) % 4; x = y = 0; paint(); });
+    d.querySelector('[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { pic = await load(f); turn = x = y = 0; z.value = at = 1; paint(); } catch { toast('That image could not be read.', true); } };
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); };
+    d.querySelector('[data-no]').onclick = () => end(null); d.onclose = d.oncancel = e => { if (e.target === d) end(null); };
+    d.querySelector('[data-yes]').onclick = () => { const k = Math.max(240 / H, Math.min(max / H, 1 / scale())), o = document.createElement('canvas'); o.width = Math.round(W * k); o.height = Math.round(H * k); paint(o, k); o.toBlob(end, pic.jpg ? 'image/jpeg' : 'image/webp', .86); };
+    paint(); d.showModal(); c.focus();
+  });
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-edit-photo]'); if (!b) return;
+  const src = b.closest('.stage-player,tr')?.querySelector('img.stage-photo,img.avatar')?.src, id = +b.dataset.editPhoto; if (!src) return;
+  const blob = await editPhoto(src, b.dataset.name, 900); if (!blob) return;
+  const f = new FormData(); f.append('csrf', window.APP.csrf); f.append('do', 'photo'); f.append('id', id); f.append('photo', blob, 'photo');
+  try {
+    const r = await (await fetch(window.APP.base + '/players.php?t=' + b.dataset.t, { method: 'POST', body: f, credentials: 'same-origin' })).json(); if (!r.ok) throw new Error(r.error);
+    if ($('#bidBox')) toast('Photo saved.'); else location.reload(); // the live page follows by itself
+  } catch (ex) { toast(ex instanceof SyntaxError ? 'The photo could not be saved. Load the page again and retry.' : ex.message, true); }
+});
+/** Download a player's photo, for <button data-save-photo="Name"> beside it. WEBP and drawings become PNG, which every app opens. */
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-save-photo]'); if (!b) return;
+  const src = b.closest('.stage-player,tr,.su-row')?.querySelector('img.stage-photo,img.avatar,.avatar img')?.src; if (!src) return toast('This player has no photo.', true);
+  const name = b.dataset.savePhoto.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'player';
+  try {
+    let blob = await (await fetch(src)).blob(); if (!blob.type.startsWith('image/')) throw 0;
+    if (!/jpeg|png/.test(blob.type)) {
+      const img = new Image(), u = URL.createObjectURL(blob); img.src = u; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(u);
+      blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + (blob.type === 'image/png' ? '.png' : '.jpg'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch { window.open(src, '_blank', 'noopener'); } // a photo kept on another website opens in a new tab, to save from there
+});
+
 // Copy buttons: <button data-copy="#inputId">
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]');

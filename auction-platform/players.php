@@ -23,6 +23,16 @@ $cats = load_categories($pdo, $id);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $do = $_POST['do'] ?? '';
+    if ($do === 'photo') { // from the photo editor
+        $p = load_player($pdo, $id, $_POST['id'] ?? 0);
+        if (!$p) json_out(['ok' => false, 'error' => 'This player was deleted in another window.']);
+        try { $photo = upload_image('photo', 'players'); } catch (RuntimeException $ex) { json_out(['ok' => false, 'error' => $ex->getMessage()]); }
+        if (!$photo) json_out(['ok' => false, 'error' => 'No photo was sent.']);
+        $pdo->prepare('UPDATE players SET photo = ? WHERE id = ?')->execute([$photo, $p['id']]);
+        $pdo->prepare('UPDATE tournaments SET state_version = state_version + 1 WHERE id = ?')->execute([$id]);
+        delete_upload($p['photo']);
+        json_out(['ok' => true]);
+    }
     $back = "players.php?t=$id" . (!empty($_POST['back_status']) ? '&status=' . urlencode($_POST['back_status']) : '');
     try {
         if ($do === 'save') {
@@ -167,6 +177,7 @@ page_header('Players', $t, 'players');
                 <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="pay_reject"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>">
                   <label class="small" for="n<?= (int)$p['id'] ?>">Reason the player will see</label><input type="text" id="n<?= (int)$p['id'] ?>" name="note" maxlength="200" required value="We could not find this payment."><div class="whys"><?php foreach (['We could not find this payment.', 'The amount is not correct.', 'The Payment ID and screenshot do not match.', 'The screenshot is not clear.'] as $why): ?><button type="button" class="chip" onclick="this.form.note.value=this.textContent"><?= $why ?></button><?php endforeach; ?></div><button class="btn btn-sm">Mark as not received</button></form></details><?php endif; ?>
             <?php if ($wa): ?><a class="btn btn-sm <?= $p['pay_status'] === 'rejected' ? 'btn-wa' : 'btn-ghost' ?>" target="_blank" rel="noopener" href="<?= e($wa) ?>">Tell on WhatsApp</a><?php endif; ?>
+            <?php if ($p['photo']): ?><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="<?= (int)$p['id'] ?>" data-t="<?= $id ?>" data-name="<?= e($p['name']) ?>">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="<?= e($p['name']) ?>">⬇ Download photo</button><?php endif; ?>
             <?php if ($p['status'] === 'archived'): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="do" value="unarchive"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm">Bring back</button></form>
               <form method="post" class="inline" data-title="Delete <?= e($p['name']) ?> for good?" data-confirm="All details and pictures are removed. This cannot be undone." data-ok="Delete for good" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete for good</button></form>
             <?php else: ?>
