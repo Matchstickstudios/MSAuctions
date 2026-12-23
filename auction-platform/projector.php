@@ -24,14 +24,15 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
 </div>
 <div class="stamp" id="stamp"><div></div></div>
 <script>
-  let last = null, sound = false;
-  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; if (!calm()) { const d = document.createElement('div'); d.className = 'dark'; document.body.appendChild(d); setTimeout(() => d.remove(), 1200); } };
+  let last = null, sound = false, brand = null;
+  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
   document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } });
 
   function photo(p, cls) { return p.photo ? `<img class="${cls}" src="${esc(p.photo)}" alt="">` : `<div class="${cls}">${esc(initials(p.name))}</div>`; }
 
   function render(s) {
     const p = s.player;
+    brand?.now(); // a bid is never hidden behind the loader
     // Entrance animation only when the player changes, not on every bid.
     $('#main').classList.toggle('enter', !last || (last.player?.id ?? null) !== (p?.id ?? null) || (last.bid_status === 'idle') !== (s.bid_status === 'idle'));
     if (!p || s.bid_status === 'idle') {
@@ -49,6 +50,7 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
         <div class="pbid"><div><div class="plbl">${L ? 'Current bid' : 'Starting at'}</div><div class="pamt" id="amt">${money(s.current_bid)}</div></div>
           <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="--c:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;
     }
+    if (last && p && s.bid_status === 'bidding' && last.player?.id !== p.id) { $('#stamp').className = 'stamp'; brand = loader(1200); brand.gone.then(() => { const m = $('#main'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }); }
     $('#ticker').innerHTML = s.teams.map(tm => `<div class="tk" style="--c:${esc(tm.color)}"><b>${esc(tm.short_name)}</b><span>${money(tm.remaining)} · ${tm.count}/${s.tournament.max_squad}</span><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></div>`).join('');
 
     // effects

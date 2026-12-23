@@ -7,6 +7,7 @@ $st->execute([$id]);
 $cats = $st->fetchAll();
 page_header('Live auction', $t, 'control');
 ?>
+<?php if (empty($_SESSION['brand_live'])) { $_SESSION['brand_live'] = 1; if ($t['bid_status'] !== 'bidding') brand_loader(); } ?>
 <div class="row between" style="margin-bottom:12px">
   <span class="muted" id="ctlHint">Choose a player. The bidding opens in a popup.</span>
   <div class="row"><label class="check"><input type="checkbox" id="mobileToggle" <?= $t['mobile_bidding'] ? 'checked' : '' ?>> Teams bid from phones</label>

@@ -87,6 +87,7 @@ if ($payOpen) {
 <meta name="referrer" content="no-referrer"><!-- the page address holds the player's private link -->
 </head>
 <body class="enter">
+<?php if (!$p && $_SERVER['REQUEST_METHOD'] === 'GET') brand_loader(); // when the group link is opened ?>
 <main class="wrap join">
   <div class="card banner">
     <h1><?= e($t['name']) ?></h1>
@@ -159,6 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (now) try { news = localStorage.msaSeen !== now; localStorage.msaSeen = now; } catch { /* private window */ }
   const form = $('#jf'), ref = $('#ref');
   if (form) { form.insertAdjacentHTML('afterbegin', OVER); formOver(form); form.addEventListener('submit', () => { $('.over').classList.add('hit'); form.querySelector('button').classList.add('busy'); }); }
+  // Sending: the ball is hit first, then the loader covers the wait. Coming back with the Back button removes it.
+  let h = 0; document.addEventListener('submit', e => { if (!e.defaultPrevented) h = setTimeout(() => loader(0, 'Sending…'), 450); });
+  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(h); $$('.ld').forEach(x => x.remove()); } });
   if ($('#wkt')) $('#wkt').innerHTML = wicket(news, 118);
   if (ref) {
     const dots = () => { const n = ref.value.replace(/\D/g, '').length; $$('#jballs i').forEach((b, i) => b.classList.toggle('on', i < n)); $('#jballs').classList.toggle('ok', /^\d{12}$/.test(ref.value.replace(/\s/g, ''))); };

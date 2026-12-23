@@ -18,6 +18,7 @@ $leagueBtn = function (string $cls): void { ?><form method="post" action="<?= e(
 
 page_header('My auctions');
 ?>
+<?php if (empty($_SESSION['brand_home'])) { $_SESSION['brand_home'] = 1; brand_loader(); } ?>
 <div class="row between banner" style="margin-bottom:20px">
   <div><h1>My auctions</h1></div>
   <div class="row"><?php if ($list && !$hasSample) $sampleBtn(''); if ($list && !$hasLeague) $leagueBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
