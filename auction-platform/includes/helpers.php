@@ -147,6 +147,15 @@ function delete_upload(?string $rel): void {
     }
 }
 
+/** Delete a tournament with everything in it, pictures too. Check first that it belongs to the user. */
+function delete_tournament(array $t): void {
+    $files = db()->prepare('SELECT photo AS f FROM players WHERE tournament_id = ? UNION ALL SELECT pay_proof FROM players WHERE tournament_id = ? UNION ALL SELECT logo FROM teams WHERE tournament_id = ?');
+    $files->execute([$t['id'], $t['id'], $t['id']]);
+    foreach ($files->fetchAll(PDO::FETCH_COLUMN) as $f) delete_upload($f);
+    delete_upload($t['logo']);
+    db()->prepare('DELETE FROM tournaments WHERE id = ?')->execute([$t['id']]);
+}
+
 /** Parse "50,00,000" / "50L" / "1.5Cr" / "25000" into an integer rupee amount. */
 function parse_amount($v): int {
     $v = strtolower(trim(str_replace([',', '₹', ' '], '', (string)$v)));

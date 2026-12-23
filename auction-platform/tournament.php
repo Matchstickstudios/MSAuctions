@@ -72,7 +72,7 @@ page_header($t['name'], $t, 'overview');
   <div class="table-wrap"><table>
     <tr><th>Team</th><th>Players</th><th>Spent</th><th>Left</th><th>Highest bid allowed</th></tr>
     <?php foreach ($state['teams'] as $tm): ?>
-      <tr><td><span class="chip" style="background:<?= e($tm['color']) ?>;color:#000"><?= e($tm['short_name']) ?></span> <?= e($tm['name']) ?></td>
+      <tr><td><div class="row" style="flex-wrap:nowrap"><?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e($tm['logo']) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000;font-size:.7rem"><?= e($tm['short_name']) ?></span><?php endif; ?><b><?= e($tm['name']) ?></b></div></td>
         <td><?= $tm['count'] ?> / <?= (int)$t['max_squad'] ?></td><td><?= money($tm['spent']) ?></td><td><?= money($tm['remaining']) ?></td><td><?= money($tm['max_bid']) ?></td></tr>
     <?php endforeach; ?>
   </table></div>

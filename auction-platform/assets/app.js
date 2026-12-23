@@ -57,7 +57,7 @@ const topBox = () => $$('dialog[open]').pop() || document.body;
 function sure(text, ok = 'Yes', { title = 'Are you sure?', no: cancel = 'Cancel', bad = false, word = '' } = {}) {
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'pop ask'; d.setAttribute('aria-labelledby', 'askT'); d.setAttribute('aria-describedby', 'askP');
-    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off"></div>` : ''}
+    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off" autocapitalize="none"></div>` : ''}
       <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>${esc(cancel)}</button><button class="btn ${bad ? 'btn-bad' : ''}" value="yes">${esc(ok)}</button></div></form>`;
     document.body.appendChild(d);
     const yes = d.querySelector('[value=yes]'), no = d.querySelector('[data-no]'), w = d.querySelector('#askW');
@@ -386,9 +386,6 @@ document.addEventListener('change', async e => {
   } catch { /* the browser could not read it: send the original and let the server decide */ }
   if (btn) btn.disabled = false;
 });
-
-/* The watermark is faint over a long page and clear at its end. */
-document.addEventListener('DOMContentLoaded', () => { const f = $('.foot'), w = $('.wm'); if (f && w) new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)).observe(f); });
 
 // Add and edit open in a popup on the same page: <a data-pop href="players.php?t=1&edit=5">. The server draws the popup; opening the address itself works too.
 function openForm(d) {

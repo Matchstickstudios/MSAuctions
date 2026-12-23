@@ -49,7 +49,7 @@ page_header('Live auction', $t, 'control');
 </div>
 
 <dialog class="pop bidbox" id="bidBox" aria-labelledby="bidT" closedby="none" tabindex="-1">
-  <div class="bid-h"><span class="badge" id="bidT"></span><span class="small" id="bidLeft"></span><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="bid-h"><span class="badge" id="bidT"></span><span class="small" id="bidLeft"></span><?php watermark(); ?><button type="button" class="x" data-close aria-label="Close">✕</button></div>
   <div class="bid-b"><div class="stage" id="stage"></div>
     <div class="bid-r"><div class="bid-t"><div class="field nextbid" id="nextBar"><label for="customAmt">Next bid</label>
           <div class="nb"><button type="button" data-less aria-label="Lower the next bid">−</button><input type="text" id="customAmt" data-amt autocomplete="off" enterkeyhint="done" aria-describedby="nbHint"><button type="button" data-more aria-label="Raise the next bid">+</button></div>
