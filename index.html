@@ -64,6 +64,12 @@ main.wrap { padding-top:28px; padding-bottom:48px; min-height:70vh; }
 .stat b { display:block; font-family:var(--ff-display); font-weight:800; font-size:3rem; line-height:1.05; color:var(--text); }
 .stat span { color:var(--muted); font-size:.95rem; font-weight:600; }
 .t-card { display:block; color:var(--text)!important; border-bottom:6px solid var(--grass); transition:transform .3s var(--ease), box-shadow .3s; }
+/* My auctions: choose auctions to delete */
+.t-wrap { position:relative; display:grid; } .t-pick { display:none; } .picking .t-pick { display:block; position:absolute; inset:0; margin:0; cursor:pointer; border-radius:14px; }
+.picking .t-pick input { position:absolute; right:16px; bottom:22px; width:26px; height:26px; margin:0; accent-color:var(--bad); cursor:pointer; } .picking .t-pick:has(:checked) { box-shadow:inset 0 0 0 3px var(--bad); } .picking .t-pick:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px; }
+.pickbar { position:sticky; bottom:calc(var(--bar) + 12px); z-index:26; display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:18px; padding:12px 16px; background:var(--panel); border:1px solid var(--line2); border-radius:14px; box-shadow:0 8px 30px rgba(18,12,9,.25); } .pickbar[hidden] { display:none; } .pickbar b { margin-right:auto; }
+body:has(.pickbar:not([hidden])) .toast { inset:84px auto auto 50%; }
+@media (max-width:640px){ .pickbar b { flex-basis:100%; } .pickbar .btn { flex:1; } }
 .t-card:hover { transform:translateY(-4px); box-shadow:0 12px 0 -4px rgba(31,107,57,.22); } .t-card:hover:nth-child(n) { border-bottom-color:var(--accent); }
 
 /* buttons */
@@ -208,16 +214,18 @@ body.ovl { overflow:hidden; }
 @media (max-width:389px){ .brand { gap:5px; } .brand img { height:36px; width:36px; } .word b { font-size:1.3rem; } .word i { font-size:.8rem; } .topbar nav { gap:8px; } }
 
 /* ---- Matchstick Studios watermark, bottom right of every page. It never blocks a click. ---- */
-.wm { position:fixed; right:18px; bottom:14px; z-index:15; pointer-events:none; opacity:.32; transition:opacity .3s; display:flex; align-items:center; gap:7px; font-family:Jost,Futura,sans-serif; line-height:1; color:var(--text); font-size:17px; }
+.wm { position:fixed; right:18px; bottom:14px; z-index:15; pointer-events:none; opacity:.92; display:flex; align-items:center; gap:7px; font-family:Jost,Futura,sans-serif; line-height:1; color:var(--text); font-size:17px; padding:7px 13px 7px 9px; background:var(--panel); border:1px solid var(--line2); border-radius:12px; }
 .wm svg { height:2.5em; width:auto; flex:none; } .wm b { display:block; font-weight:700; color:#D9581C; } .wm i { display:block; font-style:normal; font-weight:500; font-size:.72em; letter-spacing:.28em; margin:.2em 0 0 .1em; } .night .wm b { color:#F9762E; }
-.wm.clear,.join ~ .wm { opacity:.8; } /* faint while it lies over a list, clear once the end of the page is in view */
-@media (max-width:640px){ .wm,.wm.clear { position:static; justify-content:flex-end; font-size:13px; padding:0 14px 18px; opacity:.8; } .foot { padding-bottom:16px; } }
+@media (max-width:640px){ .wm { position:static; justify-content:flex-end; font-size:13px; padding:0 14px 18px; background:none; border:0; }
+  .foot ~ .wm { position:fixed; right:auto; left:10px; bottom:calc(var(--bar) + 10px); font-size:12px; padding:5px 10px 5px 7px; background:var(--panel); border:1px solid var(--line2); } .foot { padding-bottom:64px; } }
+.bid-h .wm { position:static; flex:none; opacity:1; padding:0; background:none; border:0; color:#FFF; font-size:14px; } .bid-h .wm b { color:#F9762E; } .bid-h .badge { flex:none; white-space:nowrap; }
+@media (max-width:480px){ .bid-h .wm { font-size:12px; gap:5px; } .bid-h { padding-left:14px; gap:10px; } }
 .pfoot { display:flex; align-items:center; gap:1.4vw; min-width:0; } .pfoot .ticker { flex:1; min-width:0; }
 /* nine teams or more: two rows of smaller team boxes, so every team stays readable */
 .ticker:has(.tk:nth-child(9)) { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.7vh .6vw; } .ticker:has(.tk:nth-child(9)) .tk { border-bottom-width:.5vh; padding:.4vh .7vw .5vh; } .ticker:has(.tk:nth-child(9)) .tk b { font-size:min(2.3vh,1.5vw); line-height:1.1; } .ticker:has(.tk:nth-child(9)) .tk > span { font-size:min(1.8vh,1.05vw); display:block; line-height:1.25; } .ticker:has(.tk:nth-child(9)) .tk .hp { height:.5vh; margin-top:.3vh; }
-.proj .wm,.ovl .wm { opacity:1; color:#FFF; background:#1F1713; border-radius:1.2vh; } .proj .wm b,.ovl .wm b { color:#F9762E; }
+.proj .wm,.ovl .wm { opacity:1; border:0; color:#FFF; background:#1F1713; border-radius:1.2vh; } .proj .wm b,.ovl .wm b { color:#F9762E; }
 .proj .wm { position:static; font-size:2.7vh; padding:1.2vh 1.1vw; } .ovl .wm { right:4vw; bottom:2.2vh; font-size:2.2vh; padding:.6vh 1vw; }
-.deskpage .wm { position:static; justify-content:flex-end; padding:14px 16px; font-size:13px; }
+.deskpage .wm { position:static; background:none; border:0; justify-content:flex-end; padding:14px 16px; font-size:13px; }
 @media print { .wm { opacity:1; } }
 
 /* ---- simple pages: extra choices stay folded away until someone needs them ---- */
@@ -268,7 +276,7 @@ dialog.bidbox.done { width:min(620px,calc(100vw - 32px)); } .done .bid-b { grid-
 .ferr { margin-top:6px; color:var(--bad); font-weight:600; font-size:.92rem; } input[aria-invalid=true],select[aria-invalid=true] { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
 .tel { display:flex; } .tel span { display:grid; place-items:center; padding:0 12px; border:1px solid var(--field); border-right:0; border-radius:8px 0 0 8px; background:var(--panel2); font-weight:600; } .tel input { border-radius:0 8px 8px 0!important; }
 .toast { inset:auto auto 22px 50%; margin:0; } body:has(dialog.bidbox[open]) .toast { inset:12px auto auto 50%; } /* over the bidding popup it sits at the top, away from the buttons */
-.by { display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 0 26px; font-size:.95rem; color:var(--muted); } .by .wm.wm { position:static; opacity:1; padding:0; font-size:15px; }
+.by { display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 0 26px; font-size:.95rem; color:var(--muted); } .by .wm.wm { position:static; opacity:1; padding:0; background:none; border:0; font-size:15px; }
 /* open lists in the site's own look, on computers whose browser can do it. Phones keep their own picker, which is easier to use there. */
 @supports (appearance:base-select) { @media (hover:hover) and (pointer:fine) {
   select:not([multiple]),::picker(select) { appearance:base-select; } select:not([multiple]) { align-items:center; } select::picker-icon { color:var(--muted); }
@@ -484,7 +492,7 @@ const topBox = () => $$('dialog[open]').pop() || document.body;
 function sure(text, ok = 'Yes', { title = 'Are you sure?', no: cancel = 'Cancel', bad = false, word = '' } = {}) {
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'pop ask'; d.setAttribute('aria-labelledby', 'askT'); d.setAttribute('aria-describedby', 'askP');
-    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off"></div>` : ''}
+    d.innerHTML = `<form method="dialog" novalidate><h2 id="askT">${esc(title)}</h2><p id="askP">${esc(text)}</p>${word ? `<div class="field"><label for="askW">Type <b>${esc(word)}</b> to continue</label><input type="text" id="askW" autocomplete="off" autocapitalize="none"></div>` : ''}
       <div class="pop-b"><button type="button" class="btn btn-ghost" data-no>${esc(cancel)}</button><button class="btn ${bad ? 'btn-bad' : ''}" value="yes">${esc(ok)}</button></div></form>`;
     document.body.appendChild(d);
     const yes = d.querySelector('[value=yes]'), no = d.querySelector('[data-no]'), w = d.querySelector('#askW');
@@ -762,6 +770,8 @@ const inList = t => t.players.filter(p => p.status !== 'archived');
 function slabs(t) { const s = (t.slabs || []).filter(r => r.step > 0).sort((a, b) => a.from - b.from); return s.length ? s : [{ from: 0, step: Math.max(1, Math.round(t.base / 10)) }]; }
 function stepFor(t, amt) { let step = 0; for (const r of slabs(t)) if (amt >= r.from) step = r.step; return step || slabs(t)[0].step; }
 function nextBid(t) { return t.cur.team ? t.cur.bid + stepFor(t, t.cur.bid) : t.cur.bid; }
+/** The team's logo, or its short name on its colour. */
+const teamPic = tm => tm.logo ? `<img class="avatar avatar-sq" src="${esc(tm.logo)}" alt="">` : `<span class="avatar avatar-sq" style="background:${esc(tm.color)};color:#000">${esc(tm.short)}</span>`;
 function teamStats(t) {
   return t.teams.map(tm => {
     const sold = t.players.filter(p => p.status === 'sold' && p.team === tm.id);
@@ -1611,10 +1621,7 @@ function openPage() {
   pageDashboard();
 }
 /** Screens for the venue and the stream place the watermark themselves. */
-function render(html, own) { $('#app').innerHTML = html + (own ? '' : WM); clearWm(); pinTabs(); }
-/** The watermark is faint over a long page and clear at its end. */
-let wmEye = null;
-function clearWm() { wmEye?.disconnect(); const f = $('.foot'), w = $('.wm'); if (!f || !w) return; wmEye = new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)); wmEye.observe(f); }
+function render(html, own) { $('#app').innerHTML = html + (own ? '' : WM); pinTabs(); }
 const ICONS = {
   overview: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   teams: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
@@ -1652,20 +1659,44 @@ function shell(body, t = null, tab = '') {
 }
 
 /* ---------------- dashboard ---------------- */
+let picked = null; // the auctions ticked for deleting, or null when not choosing
+window.addEventListener('hashchange', () => { picked = null; });
 function pageDashboard() {
   const list = [...DB.tournaments].reverse(), old = list.find(t => t.sample), sampleBtn = old ? '' : '<button class="btn btn-ghost" data-sample>🏏 Try a sample auction</button>', leagueBtn = list.some(t => t.league) ? '' : '<button class="btn btn-ghost" data-league>🏆 Try an IPL-style auction</button>';
   render(shell(`
   <div class="row between banner" style="margin-bottom:22px"><div><h1>My auctions</h1></div>
-    <div class="row">${installBtn('btn btn-ghost')}${list.length ? sampleBtn + leagueBtn : ''}<a class="btn" href="#/new">+ Create new auction</a></div></div>
+    <div class="row">${installBtn('btn btn-ghost')}${list.length ? '<button class="btn btn-ghost" id="pickOn">Select</button>' : ''}${list.length ? sampleBtn + leagueBtn : ''}<a class="btn" href="#/new">+ Create new auction</a></div></div>
   ${!list.length ? `<div class="card" style="text-align:center;padding:50px 20px"><div style="font-size:48px">🏏</div><h2>No auctions yet</h2>
     <p class="muted">New here? Open the sample auction first. It is filled with made-up teams and players, so you can try everything safely.</p>
     <div class="row" style="justify-content:center"><a class="btn btn-lg" href="#/new">Create new auction</a><button class="btn btn-lg btn-ghost" data-sample>🏏 Try a sample auction</button><button class="btn btn-lg btn-ghost" data-league>🏆 Try an IPL-style auction</button></div></div>` :
-  `<div class="grid g3">${list.map(t => `<a class="card t-card" href="#/t/${t.id}/overview"><div class="row between"><span style="font-size:28px">${sport(t.sport).icon}</span><span class="badge badge-${t.status}">${t.status}</span></div>
+  `<div class="grid g3" id="tGrid">${list.map(t => `<div class="t-wrap"><a class="card t-card" href="#/t/${t.id}/overview"><div class="row between"><span style="font-size:28px">${sport(t.sport).icon}</span><span class="badge badge-${t.status}">${t.status}</span></div>
     <h3 style="margin:10px 0 4px">${esc(t.name)}</h3><div class="muted small">${t.date ? esc(new Date(t.date).toDateString()) : 'Date not set'}${t.venue ? ' · ' + esc(t.venue) : ''}</div>
-    <div class="row small" style="margin-top:12px"><span class="chip">${t.teams.length} teams</span><span class="chip">${inList(t).length} players</span><span class="chip">${t.players.filter(p => p.status === 'sold').length} sold</span></div></a>`).join('')}</div>`}
+    <div class="row small" style="margin-top:12px"><span class="chip">${t.teams.length} teams</span><span class="chip">${inList(t).length} players</span><span class="chip">${t.players.filter(p => p.status === 'sold').length} sold</span></div></a><label class="t-pick"><input type="checkbox" value="${t.id}" aria-label="Select ${esc(t.name)}"></label></div>`).join('')}</div>
+  <div class="pickbar" id="pickBar" hidden><b role="status"></b><button class="btn btn-ghost" id="pickAll">Select all</button><button class="btn btn-ghost" id="pickOff">Cancel</button><button class="btn btn-bad" id="pickDel">Delete</button></div>`}
   ${cloudOn() && !session ? `<div class="card nextup" style="margin-top:22px"><div><h2>Save your auctions online</h2><p class="muted">Log in once, and every auction saves by itself. Log in on another phone or computer to see the same auctions there.</p></div><a class="btn" href="#/login">Log in</a></div>` : ''}
   <details class="card more" style="margin-top:22px"><summary>Backup and restore</summary><div><p class="muted" style="margin-top:0">${session ? 'Your auctions are saved online. A backup file is an extra copy for the auction day.' : 'Your auctions are saved only in this browser. Download a backup before the auction day, or to move to another computer.'}</p>
     <div class="row"><button class="btn btn-sm" id="backup">⬇ Download backup</button><label class="btn btn-ghost btn-sm" style="margin:0">⬆ Restore a backup<input type="file" id="restore" accept=".json" hidden></label></div></div></details>`));
+  if (list.length) {
+    const boxes = $$('#tGrid .t-pick input');
+    const show = () => {
+      const on = !!picked, n = picked?.size || 0;
+      $('#tGrid').classList.toggle('picking', on); $$('#tGrid .t-card').forEach(a => { a.inert = on; }); $('#pickBar').hidden = !on; $('#pickOn').hidden = on;
+      boxes.forEach(b => { b.checked = on && picked.has(+b.value); });
+      $('#pickBar b').textContent = n ? `${n} selected` : 'Tap the auctions you want to delete'; $('#pickDel').disabled = !n; $('#pickDel').textContent = n ? `Delete ${n}` : 'Delete'; $('#pickAll').textContent = n === boxes.length ? 'Clear all' : 'Select all';
+    };
+    if (picked) picked = new Set([...picked].filter(id => T(id)));
+    boxes.forEach(b => b.onchange = () => { picked[b.checked ? 'add' : 'delete'](+b.value); show(); });
+    $('#pickOn').onclick = () => { picked = new Set(); show(); boxes[0].focus({ preventScroll: true }); };
+    $('#pickOff').onclick = () => { picked = null; show(); $('#pickOn').focus(); };
+    $('#pickAll').onclick = () => { picked = new Set(picked.size === boxes.length ? [] : boxes.map(b => +b.value)); show(); };
+    $('#pickDel').onclick = async () => {
+      const ids = [...picked], names = ids.map(id => T(id)?.name).filter(Boolean), n = ids.length, one = n === 1;
+      if (!await sure(`${names.join(', ')}. All ${one ? 'its' : 'their'} teams, players and bids are deleted${session ? ', here and online' : ''}. This cannot be undone.`, 'Delete forever', { title: one ? 'Delete this auction?' : `Delete these ${n} auctions?`, bad: true, word: 'delete' })) return;
+      DB.tournaments.filter(x => ids.includes(x.id)).forEach(x => Net.forget(x)); DB.tournaments = DB.tournaments.filter(x => !ids.includes(x.id));
+      picked = null; save(); toast(one ? 'Auction deleted.' : `${n} auctions deleted.`); route();
+    };
+    show();
+  }
   $$('[data-sample]').forEach(b => b.onclick = () => { try { const t = makeSample(); toast('Sample auction ready. Nothing in it is real.'); go(`#/t/${t.id}/overview`); } catch (e) { toast(e.message, true); } });
   $$('[data-league]').forEach(b => b.onclick = () => { try { const t = makeLeague(); toast('13 teams and 195 players are ready. Nobody in it is real.'); go(`#/t/${t.id}/overview`); } catch (e) { toast(e.message, true); } });
   $('#backup').onclick = () => download('strikebid-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(DB), 'application/json');
@@ -1759,7 +1790,7 @@ function pageOverview(t) {
     <li>In a hurry? Auction the rest automatically, then see all the squads in ${link('results', 'Results')}.</li></ol>
     <div class="row" style="margin-top:14px">${c.available + c.unsold && !done ? '<button class="btn btn-sm" id="lPlay">⚡ Auction the rest automatically</button>' : ''}<button class="btn btn-sm btn-ghost" id="lReset">Start the auction again</button><button class="btn btn-sm btn-ghost" id="lDel">Delete this auction</button></div></div>` : ''}
   ${st.teams.length ? `<div class="card"><h2>Money left</h2><div class="table-wrap"><table><tr><th>Team</th><th>Players</th><th>Spent</th><th>Left</th><th>Highest bid allowed</th></tr>
-    ${st.teams.map(tm => `<tr><td><span class="chip" style="background:${esc(tm.color)};color:#000">${esc(tm.short)}</span> ${esc(tm.name)}</td><td>${tm.count} / ${t.maxSquad}</td><td>${money(tm.spent)}</td><td>${money(tm.remaining)}</td><td>${money(tm.maxBid)}</td></tr>`).join('')}</table></div></div>` : ''}
+    ${st.teams.map(tm => `<tr><td><div class="row" style="flex-wrap:nowrap">${teamPic(tm)}<b>${esc(tm.name)}</b></div></td><td>${tm.count} / ${t.maxSquad}</td><td>${money(tm.spent)}</td><td>${money(tm.remaining)}</td><td>${money(tm.maxBid)}</td></tr>`).join('')}</table></div></div>` : ''}
   <details class="card more"><summary>Auction rules</summary><div><table>
     <tr><td class="muted">Money per team</td><td>${money(t.purse)}</td></tr><tr><td class="muted">Starting price</td><td>${money(t.base)}</td></tr><tr><td class="muted">Squad size</td><td>${t.minSquad} to ${t.maxSquad} players</td></tr>
     <tr><td class="muted">Bid steps</td><td>${slabs(t).map(s => `<span class="chip">from ${money(s.from)}: +${money(s.step)}</span>`).join('')}</td></tr></table>
@@ -1807,7 +1838,7 @@ function pageTeams(t) {
   const stats = teamStats(t);
   render(shell(`<div class="card"><div class="row between"><h2 style="margin:0">Teams (${t.teams.length})</h2><button class="btn btn-sm not-sm" data-new>+ Add team</button></div>${!t.teams.length ? '<p class="muted">No teams yet. Add your first team.</p>' :
     `<div class="table-wrap" style="margin-top:12px"><table class="rows"><tr><th>Team</th><th>Owner</th><th>Squad</th><th></th></tr>${stats.map(tm => `<tr>
-      <td><div class="row" style="flex-wrap:nowrap">${tm.logo ? `<img class="avatar avatar-sq" src="${esc(tm.logo)}">` : `<span class="avatar avatar-sq" style="background:${esc(tm.color)};color:#000">${esc(tm.short)}</span>`}<div><b>${esc(tm.name)}</b><div class="muted small">${esc(tm.short)}</div></div></div></td>
+      <td><div class="row" style="flex-wrap:nowrap">${teamPic(tm)}<div><b>${esc(tm.name)}</b><div class="muted small">${esc(tm.short)}</div></div></div></td>
       <td>${esc(tm.owner)}<div class="muted small">${esc(tm.phone)}</div></td><td data-l="Players">${tm.count} · ${money(tm.remaining)} left</td>
       <td><div class="actions"><button class="btn btn-sm btn-ghost" data-edit="${tm.id}">Edit</button><button class="btn btn-sm btn-ghost" data-del="${tm.id}">Delete</button></div></td></tr>`).join('')}</table></div>`}</div><button class="btn fab" data-new>+ Add team</button>`, t, 'teams'));
   $$('[data-new]').forEach(b => b.onclick = () => teamPop(t));
@@ -2026,7 +2057,7 @@ function pageControl(t) {
       <p class="muted small" style="margin-bottom:0">Keyboard: <b>N</b> next · <b>R</b> random. In the popup: <b>1</b> to <b>9</b> and <b>0</b> bid for a team · <b>A</b> type an amount · <b>S</b> sold · <b>U</b> unsold · <b>Z</b> undo bid · <b>Esc</b> close</p></div></details>
   </div></div>
   <dialog class="pop bidbox" id="bidBox" aria-labelledby="bidT" closedby="none" tabindex="-1">
-    <div class="bid-h"><span class="badge" id="bidT"></span><span class="small" id="bidLeft"></span><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="bid-h"><span class="badge" id="bidT"></span><span class="small" id="bidLeft"></span>${WM}<button type="button" class="x" data-close aria-label="Close">✕</button></div>
     <div class="bid-b"><div class="stage" id="stage"></div>
       <div class="bid-r"><div class="bid-t"><div class="field nextbid" id="nextBar"><label for="customAmt">Next bid</label>
           <div class="nb"><button type="button" data-less aria-label="Lower the next bid">−</button><input type="text" id="customAmt" data-amt autocomplete="off" enterkeyhint="done" aria-describedby="nbHint"><button type="button" data-more aria-label="Raise the next bid">+</button></div>
