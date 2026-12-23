@@ -27,9 +27,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($name === '' || mb_strlen($name) > 100) throw new RuntimeException('Please enter the team name.');
             $short = mb_substr($short ?: 'TM', 0, 10);
             $phone = phone_from_post('owner_phone');
-            $icons = $t['status'] === 'setup' && isset($_POST['icons']) ? check_icons($pdo, $t, $team ? (int)$team['id'] : null, icon_rows_from_post($sport)) : null;
-            $logo = upload_image('logo', 'teams');
             $pdo->beginTransaction();
+            $lock = $pdo->prepare('SELECT * FROM tournaments WHERE id = ? FOR UPDATE'); // bids wait until the icon players are saved
+            $lock->execute([$id]);
+            $t = $lock->fetch();
+            $icons = $t['status'] !== 'finished' && isset($_POST['icons']) ? check_icons($pdo, $t, $team ? (int)$team['id'] : null, icon_rows_from_post($sport)) : null;
+            $logo = upload_image('logo', 'teams');
             if ($team) {
                 $pdo->prepare('UPDATE teams SET name=?, short_name=?, owner_name=?, owner_phone=?, color=?, logo=? WHERE id=?')
                     ->execute([$name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo ?: $team['logo'], $team['id']]);
@@ -119,11 +122,11 @@ page_header('Teams', $t, 'teams');
     <div class="field wide"><label>Logo</label><div class="pic"><?php if (!empty($edit['logo'])): ?><img class="avatar avatar-sq" src="<?= e(url($edit['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq">🛡</span><?php endif; ?><input type="file" name="logo" aria-label="Logo" accept="image/*"></div></div>
     <?php $have = $edit ? array_map(fn($p) => $p + ['price' => $p['sold_price']], team_icons($pdo, (int)$edit['id'])) : []; ?>
     <div class="field wide icons"><b>⭐ Icon players</b>
-    <?php if ($t['status'] !== 'setup'): ?><div class="hint">These can only be changed before the auction starts.</div><?php foreach ($have as $p): ?><span class="chip"><?= e($p['name']) ?></span><?php endforeach; if (!$have): ?><span class="muted small">None</span><?php endif; ?>
+    <?php if ($t['status'] === 'finished'): ?><div class="hint">The auction is finished. Reopen it to change these.</div><?php foreach ($have as $p): ?><span class="chip"><?= e($p['name']) ?></span><?php endforeach; if (!$have): ?><span class="muted small">None</span><?php endif; ?>
     <?php else:
         if (isset($kept['icons'])) { $pics = array_column($have, 'photo', 'id'); $have = array_map(fn($r) => $r + ['photo' => $pics[$r['id']] ?? null], $kept['icons']); }
-        $st = $pdo->prepare('SELECT DISTINCT name FROM players WHERE tournament_id = ? AND status = "available" ORDER BY name'); $st->execute([$id]); ?>
-      <input type="hidden" name="icons" value="1"><div class="hint">Players this team already has before the auction, up to <?= MAX_ICONS ?>. They are not auctioned. A price is taken from the team's money. If the player is already in your player list, type the same name.</div>
+        $st = $pdo->prepare('SELECT DISTINCT name FROM players WHERE tournament_id = ? AND status IN ("available", "unsold") AND id <> ? ORDER BY name'); $st->execute([$id, $t['bid_status'] === 'bidding' ? (int)$t['current_player_id'] : 0]); ?>
+      <input type="hidden" name="icons" value="1"><div class="hint">Players this team has without bidding, up to <?= MAX_ICONS ?>. They are not auctioned. A price is taken from the team's money. If the player is already in your player list, type the same name.</div>
       <datalist id="icNames"><?php foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $n): ?><option value="<?= e($n) ?>"><?php endforeach; ?></datalist>
       <div class="ic-list"><?php foreach ($have as $p) icon_row($sport, $p); ?></div><template><?php icon_row($sport); ?></template>
       <button type="button" class="btn btn-sm btn-ghost" data-icadd <?= count($have) >= MAX_ICONS ? 'hidden' : '' ?>>+ Add icon player</button>

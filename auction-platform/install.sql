@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS players (
   order_no INT NOT NULL DEFAULT 0,
   status ENUM('pending','available','sold','unsold','archived') NOT NULL DEFAULT 'available',
   archived_from VARCHAR(12) NULL,   -- status before archiving, given back by Bring back
-  is_icon TINYINT(1) NOT NULL DEFAULT 0, -- with the team before the auction, never auctioned
+  is_icon TINYINT(1) NOT NULL DEFAULT 0, -- in a team without bidding, never auctioned
   team_id INT UNSIGNED NULL,
   sold_price BIGINT UNSIGNED NULL,
   sold_at DATETIME NULL,
