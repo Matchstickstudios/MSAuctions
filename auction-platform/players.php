@@ -67,12 +67,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('ok', 'Payment marked as not received. ' . $p['name'] . ' can see this on their page. Use the WhatsApp button below to tell them now.');
             $back = "players.php?t=$id&status=unpaid";
         } elseif ($do === 'delete' && ($p = load_player($pdo, $id, $_POST['id'] ?? 0))) {
-            if ($p['status'] !== 'archived') throw new RuntimeException('Archive this player first.');
+            $pdo->beginTransaction();
+            try { // lock the auction, so no bid or sale can happen in between
+                $st = $pdo->prepare('SELECT * FROM tournaments WHERE id = ? FOR UPDATE'); $st->execute([$id]); $now = $st->fetch();
+                $p = load_player($pdo, $id, $p['id']);
+                if (!$p) throw new RuntimeException('This player was deleted in another window.');
+                $onStage = (int)$now['current_player_id'] === (int)$p['id'];
+                if ($onStage && $now['bid_status'] === 'bidding') throw new RuntimeException($p['name'] . ' is up for bidding right now. Finish that player first.');
+                // The organiser must have seen that this player is in a team, and which one.
+                if ($p['status'] === 'sold' && ($_POST['seen'] ?? '') !== $p['team_id'] . ':' . $p['sold_price']) throw new RuntimeException($p['name'] . ' has just changed in another window. Check and try again.');
+                if ($onStage) $pdo->prepare('UPDATE tournaments SET bid_status = "idle", current_player_id = NULL, current_team_id = NULL, current_bid = 0 WHERE id = ?')->execute([$id]);
+                // A UTR nobody checked can be entered again. A verified payment stays used.
+                if ($p['pay_status'] !== 'verified') $pdo->prepare("DELETE FROM payments WHERE player_id = ? AND provider_id LIKE 'upi:%'")->execute([$p['id']]);
+                $pdo->prepare('DELETE FROM players WHERE id = ?')->execute([$p['id']]);
+                $pdo->commit();
+            } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
             delete_upload($p['photo']);
             delete_upload($p['pay_proof']);
-            // A UTR nobody checked can be entered again. A verified payment stays used.
-            if ($p['pay_status'] !== 'verified') $pdo->prepare("DELETE FROM payments WHERE player_id = ? AND provider_id LIKE 'upi:%'")->execute([$p['id']]);
-            $pdo->prepare('DELETE FROM players WHERE id = ?')->execute([$p['id']]);
             flash('ok', $p['name'] . ' is deleted for good.');
         } elseif ($do === 'archive' && ($p = load_player($pdo, $id, $_POST['id'] ?? 0))) {
             if ($p['status'] === 'sold' || (int)$t['current_player_id'] === (int)$p['id']) throw new RuntimeException('Sold players or the player on stage cannot be archived. Undo the sale or clear the stage in Live auction first.');
@@ -114,7 +125,7 @@ elseif (in_array($status, ['available', 'sold', 'unsold', 'archived'], true)) { 
 else $where .= " AND p.status NOT IN ('pending', 'archived')";
 if ($catFilter) { $where .= ' AND p.category_id = ?'; $args[] = $catFilter; }
 if ($q !== '') { $where .= ' AND (p.name LIKE ? OR p.city LIKE ? OR p.phone LIKE ?)'; $like = '%' . $q . '%'; array_push($args, $like, $like, $like); }
-$st = $pdo->prepare("SELECT p.*, tm.short_name AS team, tm.logo AS team_logo FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.pay_status <> 'rejected'), (p.order_no = 0), p.order_no, p.id");
+$st = $pdo->prepare("SELECT p.*, tm.short_name AS team, tm.name AS team_name, tm.logo AS team_logo FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.pay_status <> 'rejected'), (p.order_no = 0), p.order_no, p.id");
 $st->execute($args);
 $players = $st->fetchAll();
 
@@ -180,10 +191,10 @@ page_header('Players', $t, 'players');
             <?php if ($wa): ?><a class="btn btn-sm <?= $p['pay_status'] === 'rejected' ? 'btn-wa' : 'btn-ghost' ?>" target="_blank" rel="noopener" href="<?= e($wa) ?>">Tell on WhatsApp</a><?php endif; ?>
             <?php if ($p['photo']): ?><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="<?= (int)$p['id'] ?>" data-t="<?= $id ?>" data-name="<?= e($p['name']) ?>">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="<?= e($p['name']) ?>">⬇ Download photo</button><?php endif; ?>
             <?php if ($p['status'] === 'archived'): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="do" value="unarchive"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm">Bring back</button></form>
-              <form method="post" class="inline" data-title="Delete <?= e($p['name']) ?> for good?" data-confirm="All details and pictures are removed. This cannot be undone." data-ok="Delete for good" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Delete for good</button></form>
             <?php else: ?>
             <a class="btn btn-sm btn-ghost" data-pop href="<?= e(url("$here&edit=" . (int)$p['id'])) ?>">Edit</a>
             <?php if ($p['status'] !== 'sold'): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="do" value="archive"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost">Archive</button></form><?php endif; endif; ?>
+            <form method="post" class="inline" data-title="Delete <?= e($p['name']) ?> for good?" data-confirm="<?= $p['status'] === 'sold' ? e($p['name'] . ' leaves the squad of ' . $p['team_name'] . ($p['sold_price'] ? ', and ' . money($p['sold_price']) . ' goes back to the team' : '') . '. ') : '' ?>All details and pictures are removed. This cannot be undone." data-ok="Delete for good" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="seen" value="<?= e($p['team_id'] . ':' . $p['sold_price']) ?>"><input type="hidden" name="back_status" value="<?= e($status) ?>"><button class="btn btn-sm btn-ghost"><?= $p['status'] === 'archived' ? 'Delete for good' : '🗑 Delete' ?></button></form>
           </div></td>
         </tr>
       <?php endforeach; ?>

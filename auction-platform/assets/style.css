@@ -25,7 +25,7 @@ main.wrap { padding-top:28px; padding-bottom:48px; min-height:70vh; }
 .muted { color:var(--muted); } .small { font-size:.88rem; }
 .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
 .grid { display:grid; gap:18px; } .g2 { grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); } .g3 { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); } .g4 { grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); }
-.side { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); align-items:start; } @media (max-width:860px){ .side { grid-template-columns:minmax(0,1fr); } }
+.side { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); align-items:start; } @media (max-width:860px){ .side { grid-template-columns:minmax(0,1fr); } } @media (max-width:1180px){ .side:has(table.rows .actions) { grid-template-columns:minmax(0,1fr); } }
 
 /* header */
 .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 24px; background:var(--night); position:sticky; top:0; z-index:20; }

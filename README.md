@@ -15,6 +15,7 @@ There are two versions in this repo:
 - Add and edit teams and players in a popup, with a consent answer; a player who says No has their photo, age and city kept off the big screen and overlay
 - Give each team up to 5 **icon players**: they are in its squad and are not auctioned, and can be changed until the auction is finished
 - Archive a player instead of deleting: they leave the auction but keep all their details in the **Archived** tab, and one click brings them back
+- Delete a player for good with the **Delete** button in the Players section. If they are already in a team, they leave its squad and the money goes back to the team
 - Works like an app on a phone: tabs at the bottom, popups from the bottom, and **Install app** when it is opened from a web address
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely
 - **Try an IPL-style auction**: 13 teams (ten named, three for you to name), 195 made-up players in sets, ₹125 Cr per team and IPL-style bid steps; one button can auction everyone who is left. In the standalone app, a link ending in `#/ipl` opens it directly
