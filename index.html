@@ -36,7 +36,7 @@ main.wrap { padding-top:28px; padding-bottom:48px; min-height:70vh; }
 .muted { color:var(--muted); } .small { font-size:.88rem; }
 .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
 .grid { display:grid; gap:18px; } .g2 { grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); } .g3 { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); } .g4 { grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); }
-.side { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); align-items:start; } @media (max-width:860px){ .side { grid-template-columns:minmax(0,1fr); } }
+.side { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); align-items:start; } @media (max-width:860px){ .side { grid-template-columns:minmax(0,1fr); } } @media (max-width:1180px){ .side:has(table.rows .actions) { grid-template-columns:minmax(0,1fr); } }
 
 /* header */
 .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 24px; background:var(--night); position:sticky; top:0; z-index:20; }
@@ -2048,7 +2048,7 @@ function pagePlayers(t) {
       ${p.consent === true ? '' : `<div class="small ${p.consent === false ? 'c-no' : 'muted'}">${p.consent === false ? 'Consent: No (details hidden on screens)' : 'Consent not recorded'}</div>`}</div></div></td>
       <td${catName[p.cat] ? '' : ' class="no-sm"'}>${esc(catName[p.cat] || '-')}</td><td data-l="Base">${money(p.base)}</td>
       <td><span class="badge badge-${p.status}">${p.icon ? 'icon' : p.status}</span>${p.status === 'sold' ? `<div class="small">${teamLogo(teamPics[p.team])}${esc(teamShort[p.team])} · ${soldText(p)}</div>` : ''}</td>
-      <td><div class="actions">${p.status === 'archived' ? `<button class="btn btn-sm" data-back="${p.id}">Bring back</button><button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete for good</button>` : `<button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.photo ? `<button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button>` : ''}${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-arch="${p.id}">Archive</button>` : ''}`}</div></td></tr>`).join('')}</table></div>`}</div></div>
+      <td><div class="actions">${p.status === 'archived' ? `<button class="btn btn-sm" data-back="${p.id}">Bring back</button><button class="btn btn-sm btn-ghost" data-del="${p.id}">Delete for good</button>` : `<button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>${p.photo ? `<button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button>` : ''}${p.status !== 'sold' ? `<button class="btn btn-sm btn-ghost" data-arch="${p.id}">Archive</button>` : ''}<button class="btn btn-sm btn-ghost" data-del="${p.id}">🗑 Delete</button>`}</div></td></tr>`).join('')}</table></div>`}</div></div>
   <div>${signupCard(t, sp)}
   <div class="card"><h2>Categories</h2><p class="muted small" style="margin-top:0">Group players into sets like Marquee, Set A, Set B. Each can have its own base price.</p>
     ${t.cats.map(c => `<div class="pool-item"><span class="grow"><b>${esc(c.name)}</b> <span class="muted small">${c.base ? money(c.base) : 'default base'}</span></span><button class="btn btn-sm btn-ghost" data-delcat="${c.id}">✕</button></div>`).join('')}
@@ -2061,8 +2061,13 @@ function pagePlayers(t) {
   $$('[data-new]').forEach(b => b.onclick = () => playerPop(t));
   $$('[data-edit]').forEach(b => b.onclick = () => playerPop(t, +b.dataset.edit));
   $$('[data-del]').forEach(b => b.onclick = async () => {
-    const p = t.players.find(x => x.id === +b.dataset.del);
-    if (!await sure('All details and the photo are removed. This cannot be undone.', 'Delete for good', { title: `Delete ${p.name} for good?`, bad: true })) return; t.players = t.players.filter(x => x.id !== p.id); t.bids = t.bids.filter(x => x.pid !== p.id); t.v++; save(); rerender();
+    const id = +b.dataset.del, p = t.players.find(x => x.id === id), busy = () => toast(`${p.name} is up for bidding right now. Finish that player first.`, true); if (!p) return; if (onBlock(t, p)) return busy();
+    const from = p.status === 'sold' ? t.teams.find(x => x.id === p.team) : null, was = [p.status, p.team, p.price].join();
+    if (!await sure(`${from ? `${p.name} leaves the squad of ${from.name}${p.price ? `, and ${money(p.price)} goes back to the team` : ''}. ` : ''}All details and the photo are removed. This cannot be undone.`, 'Delete for good', { title: `Delete ${p.name} for good?`, bad: true })) return;
+    const now = T(t.id), q = now?.players.find(x => x.id === id); if (!q) return toast('This player was deleted in another window.', true); // the auction may have moved on there while the question was open
+    if (onBlock(now, q)) return busy(); if ([q.status, q.team, q.price].join() !== was) { pagePlayers(now); return toast(`${q.name} has just changed in another window. Check and try again.`, true); }
+    now.players = now.players.filter(x => x !== q); now.bids = now.bids.filter(x => x.pid !== id); if (now.cur.pid === id) now.cur = { pid: null, bid: 0, team: null, status: 'idle' };
+    now.v++; save(); toast(`${q.name} is deleted.`); pagePlayers(now);
   });
   $$('[data-arch]').forEach(b => b.onclick = () => {
     const p = t.players.find(x => x.id === +b.dataset.arch); if (t.cur.pid === p.id) return toast('This player is on stage. Clear the stage first.', true);
