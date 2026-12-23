@@ -118,10 +118,10 @@ $teams = $st->fetchAll();
     } else {
       const chips = [p.category, p.role, ...p.extra, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('');
       const leadMe = s.leader && s.leader.id === ME;
-      if (s.bid_status === 'sold') status = `<div class="status ${leadMe ? 'lead' : 'out'}">${leadMe ? '🎉 You bought this player!' : 'Sold to ' + esc(s.leader?.name || '')}</div>`;
+      if (s.bid_status === 'sold') status = `<div class="status ${leadMe ? 'lead' : 'out'}">${leadMe ? '🎉 You bought this player!' : 'Sold to ' + teamLogo(s.leader?.logo) + esc(s.leader?.name || '')}</div>`;
       else if (s.bid_status === 'unsold') status = '<div class="status out">Unsold</div>';
       else if (leadMe) status = '<div class="status lead">✅ You are the highest bidder</div>';
-      else if (s.leader) status = `<div class="status out">${esc(s.leader.name)} is leading</div>`;
+      else if (s.leader) status = `<div class="status out">${teamLogo(s.leader.logo)}${esc(s.leader.name)} is leading</div>`;
       $('#pcard').innerHTML = `${avatar(p.photo, p.name, 'stage-photo')}<h2 style="margin:0">${esc(p.name)}</h2><div style="margin:6px 0">${chips}</div>
         <div class="muted small">Base ${money(p.base_price)}</div><div class="stage-bid">${money(s.current_bid)}</div>${status}`;
       if (before?.player?.id === p.id && s.bid_status === 'sold' && before.bid_status === 'bidding' && leadMe) burst($('#pcard .stage-bid'), 40, 260);
@@ -139,7 +139,7 @@ $teams = $st->fetchAll();
     const sq = (s.me && s.me.squad) || [];
     $('#squad').innerHTML = sq.length ? sq.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.role || '')}</div></div><b>${money(r.price)}</b></div>`).join('')
       : '<p class="muted">No players bought yet.</p>';
-    $('#allteams').innerHTML = s.teams.map(t => `<div class="pool-item"><span class="chip" style="background:${esc(t.color)};color:#000">${esc(t.short_name)}</span><div class="grow">${esc(t.name)}<div class="muted small">${t.count} players</div></div><b>${money(t.remaining)}</b></div>`).join('');
+    $('#allteams').innerHTML = s.teams.map(t => `<div class="pool-item">${t.logo ? `<img class="avatar avatar-sq" src="${esc(t.logo)}" alt="">` : `<span class="chip" style="background:${esc(t.color)};color:#000">${esc(t.short_name)}</span>`}<div class="grow">${esc(t.name)}<div class="muted small">${t.count} players</div></div><b>${money(t.remaining)}</b></div>`).join('');
   }
 
   $('#bidBtn').onclick = async () => {

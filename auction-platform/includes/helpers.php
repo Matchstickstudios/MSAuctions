@@ -116,6 +116,9 @@ function initials(string $name): string {
 
 function img_url(?string $path): ?string { return $path ? url($path) : null; }
 
+/** A team's logo in front of its name. Nothing when the team has no logo. */
+function team_logo(?string $path): string { return $path ? '<img class="tl" src="' . e(img_url($path)) . '" alt="">' : ''; }
+
 // ---------- Uploads ----------
 /**
  * Save an uploaded image from $_FILES[$field]. Returns the relative path (e.g. uploads/players/ab12.jpg),

@@ -103,7 +103,7 @@ elseif (in_array($status, ['available', 'sold', 'unsold', 'archived'], true)) { 
 else $where .= " AND p.status NOT IN ('pending', 'archived')";
 if ($catFilter) { $where .= ' AND p.category_id = ?'; $args[] = $catFilter; }
 if ($q !== '') { $where .= ' AND (p.name LIKE ? OR p.city LIKE ? OR p.phone LIKE ?)'; $like = '%' . $q . '%'; array_push($args, $like, $like, $like); }
-$st = $pdo->prepare("SELECT p.*, tm.short_name AS team FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.pay_status <> 'rejected'), (p.order_no = 0), p.order_no, p.id");
+$st = $pdo->prepare("SELECT p.*, tm.short_name AS team, tm.logo AS team_logo FROM players p LEFT JOIN teams tm ON tm.id = p.team_id WHERE $where ORDER BY (p.pay_status <> 'rejected'), (p.order_no = 0), p.order_no, p.id");
 $st->execute($args);
 $players = $st->fetchAll();
 
@@ -160,7 +160,7 @@ page_header('Players', $t, 'players');
             <?php if ($p['pay_proof']): $src = url("payment_proof.php?t=$id&id=" . (int)$p['id']); ?><a class="proof" href="<?= e($src) ?>" target="_blank"><img src="<?= e($src) ?>" alt="Payment screenshot of <?= e($p['name']) ?>" loading="lazy"></a><?php endif; ?></div></td>
           <td<?= isset($cats[(int)$p['category_id']]) ? '' : ' class="no-sm"' ?>><?= e($cats[(int)$p['category_id']]['name'] ?? '-') ?></td>
           <td data-l="Base"><?= money($p['base_price']) ?></td>
-          <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
+          <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= team_logo($p['team_logo']) . e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
           <td><div class="actions">
             <?php if ($waiting): ?><button form="bulk" name="ids[]" value="<?= (int)$p['id'] ?>" class="btn btn-sm btn-ok" <?php if (!$p['payment_ref'] && !$p['pay_proof']): ?>data-title="Approve <?= e($p['name']) ?>?" data-confirm="This player sent no Payment ID and no screenshot. Approve only if <?= money($p['fee_due']) ?> is in your bank." data-ok="Approve" <?php endif; ?>onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=false)">Approve</button>
               <details class="reject"><summary class="btn btn-sm btn-ghost">Not received</summary>

@@ -30,9 +30,9 @@ if (!$t) stop_page(404, 'Clean bowled', 'There is no auction for this overlay', 
       $('#sub').textContent = [p.role, ...p.extra, p.city].filter(Boolean).join(' · ') + ' · Base ' + money(p.base_price);
       $('#bl').textContent = s.bid_status === 'sold' ? 'Sold to' : s.bid_status === 'unsold' ? 'Result' : s.leader ? 'Current bid' : 'Starting at';
       $('#amt').textContent = s.bid_status === 'unsold' ? 'UNSOLD' : money(s.current_bid);
-      $('#tm').textContent = s.bid_status === 'unsold' ? '' : (s.leader ? s.leader.name : '');
+      $('#tm').innerHTML = s.bid_status === 'unsold' || !s.leader ? '' : teamLogo(s.leader.logo) + esc(s.leader.name);
     }
-    $('#ticker').innerHTML = showTicker ? s.teams.map(tm => `<div class="tk2" style="--c:${esc(tm.color)}"><b>${esc(tm.short_name)}</b> ${money(tm.remaining)}</div>`).join('') : '';
+    $('#ticker').innerHTML = showTicker ? s.teams.map(tm => `<div class="tk2" style="--c:${esc(tm.color)}"><b>${teamLogo(tm.logo)}${esc(tm.short_name)}</b> ${money(tm.remaining)}</div>`).join('') : '';
   }, 800);
 </script>
 </body>

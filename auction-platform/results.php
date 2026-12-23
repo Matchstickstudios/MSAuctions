@@ -58,7 +58,7 @@ if (!$teams) { ?>
 <div class="grid g3">
 <?php foreach ($teams as $tm): ?>
   <div class="card" style="border-top:4px solid <?= e($tm['color']) ?>">
-    <div class="row between"><h3 style="margin:0"><?= e($tm['name']) ?></h3><span class="chip"><?= $tm['cnt'] ?> players</span></div>
+    <div class="row between" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;min-width:0"><?php if ($tm['logo']): ?><img class="avatar avatar-sq" src="<?= e(url($tm['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq" style="background:<?= e($tm['color']) ?>;color:#000;font-size:.7rem"><?= e($tm['short_name']) ?></span><?php endif; ?><h3 style="margin:0"><?= e($tm['name']) ?></h3></div><span class="chip"><?= $tm['cnt'] ?> players</span></div>
     <p class="muted small">Spent <?= money($tm['spent']) ?> · Left <?= money($tm['remaining']) ?></p>
     <?php foreach ($byTeam[(int)$tm['id']] ?? [] as $p): ?>
       <div class="pool-item">

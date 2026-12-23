@@ -40,7 +40,7 @@ $u = current_user();
       $('#main').innerHTML = `<div class="idle"><div style="font-size:10vh">${esc(s.tournament.icon)}</div>
         <h1>${s.tournament.status === 'finished' ? 'Auction complete' : 'Next player coming up…'}</h1>
         <div class="plbl" style="margin-top:2vh">${s.counts.sold} sold · ${s.counts.available} remaining</div>
-        <div class="sold-grid">${s.recent.slice(0, 8).map(r => `<div class="sg">${photo(r, 'ph')}<div><b>${esc(r.name)}</b><span>${esc(r.team)} · ${money(r.price)}</span></div></div>`).join('')}</div></div>`;
+        <div class="sold-grid">${s.recent.slice(0, 8).map(r => `<div class="sg">${photo(r, 'ph')}<div><b>${esc(r.name)}</b><span>${teamLogo(r.logo)}${esc(r.team)} · ${money(r.price)}</span></div></div>`).join('')}</div></div>`;
     } else {
       const chips = [p.role, ...p.extra, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
       const L = s.leader;
@@ -52,14 +52,14 @@ $u = current_user();
           <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="--c:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;
     }
     if (last && p && s.bid_status === 'bidding' && last.player?.id !== p.id) { $('#stamp').className = 'stamp'; brand = loader(1200); brand.gone.then(() => { const m = $('#main'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }); }
-    $('#ticker').innerHTML = s.teams.map(tm => `<div class="tk" style="--c:${esc(tm.color)}"><b>${esc(tm.short_name)}</b><span>${money(tm.remaining)} · ${tm.count}/${s.tournament.max_squad}</span><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></div>`).join('');
+    $('#ticker').innerHTML = s.teams.map(tm => `<div class="tk" style="--c:${esc(tm.color)}"><b>${teamLogo(tm.logo)}${esc(tm.short_name)}</b><span>${money(tm.remaining)} · ${tm.count}/${s.tournament.max_squad}</span><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></div>`).join('');
 
     // effects
     if (last) {
       if (s.bid_status !== last.bid_status && (s.bid_status === 'sold' || s.bid_status === 'unsold')) {
         const st = $('#stamp');
         st.className = 'stamp on ' + s.bid_status;
-        st.firstElementChild.innerHTML = s.bid_status === 'sold' ? `SOLD!<small>${esc(s.leader ? s.leader.name : '')} · ${money(s.current_bid)}</small>` : `<div style="all:unset;display:grid;place-items:center;margin-bottom:3vh">${wicket(true, innerHeight * .34)}</div>UNSOLD`;
+        st.firstElementChild.innerHTML = s.bid_status === 'sold' ? `SOLD!<small>${teamLogo(s.leader?.logo)}${esc(s.leader ? s.leader.name : '')} · ${money(s.current_bid)}</small>` : `<div style="all:unset;display:grid;place-items:center;margin-bottom:3vh">${wicket(true, innerHeight * .34)}</div>UNSOLD`;
         if (s.bid_status === 'sold') { flashes(); burst(st.firstElementChild, 60, innerWidth * .42); setTimeout(() => burst(st.firstElementChild, 30, innerWidth * .3), 260); }
         if (sound) s.bid_status === 'sold' ? Sfx.sold() : Sfx.unsold();
         clearTimeout(st._h); st._h = setTimeout(() => (st.className = 'stamp'), 3500);

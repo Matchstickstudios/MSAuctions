@@ -30,7 +30,7 @@ page_header('My auctions');
 <?php if (empty($_SESSION['brand_home'])) { $_SESSION['brand_home'] = 1; brand_loader(); } ?>
 <div class="row between banner" style="margin-bottom:20px">
   <div><h1>My auctions</h1></div>
-  <div class="row"><?php if ($list): ?><button type="button" class="btn btn-ghost" id="pickOn">Select</button><?php endif; if ($list && !$hasSample) $sampleBtn(''); if ($list && !$hasLeague) $leagueBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
+  <div class="row"><?php if ($list): ?><button type="button" class="btn btn-ghost" id="pickOn">🗑 Select and delete</button><?php endif; if ($list && !$hasSample) $sampleBtn(''); if ($list && !$hasLeague) $leagueBtn(''); ?><a class="btn" href="<?= e(url('tournament_new.php')) ?>">+ Create new auction</a></div>
 </div>
 
 <?php if (!$list): ?>

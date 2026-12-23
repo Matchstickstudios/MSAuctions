@@ -206,7 +206,7 @@ function auction_state(PDO $pdo, array $t): array {
     if ($t['current_player_id']) {
         $st = $pdo->prepare('SELECT b.amount, b.team_id, b.source FROM bids b WHERE b.player_id = ? ORDER BY b.id DESC LIMIT 6');
         $st->execute([$t['current_player_id']]);
-        foreach ($st->fetchAll() as $b) $bids[] = ['team_id' => (int)$b['team_id'], 'team' => $teams[(int)$b['team_id']]['name'] ?? '', 'amount' => (int)$b['amount'], 'source' => $b['source']];
+        foreach ($st->fetchAll() as $b) $bids[] = ['team_id' => (int)$b['team_id'], 'team' => $teams[(int)$b['team_id']]['name'] ?? '', 'logo' => img_url($teams[(int)$b['team_id']]['logo'] ?? null), 'amount' => (int)$b['amount'], 'source' => $b['source']];
     }
 
     $st = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? AND NOT (status = "pending" AND pay_status IN ("unpaid", "rejected")) GROUP BY status');
@@ -217,7 +217,7 @@ function auction_state(PDO $pdo, array $t): array {
     $st = $pdo->prepare('SELECT p.id, p.name, p.role, p.photo, p.sold_price, p.team_id FROM players p WHERE p.tournament_id = ? AND p.status = "sold" ORDER BY p.sold_at DESC, p.id DESC LIMIT 8');
     $st->execute([$t['id']]);
     $recent = [];
-    foreach ($st->fetchAll() as $r) $recent[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'role' => $r['role'], 'photo' => img_url($r['photo']), 'price' => (int)$r['sold_price'], 'team' => $teams[(int)$r['team_id']]['short_name'] ?? ''];
+    foreach ($st->fetchAll() as $r) $recent[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'role' => $r['role'], 'photo' => img_url($r['photo']), 'price' => (int)$r['sold_price'], 'team' => $teams[(int)$r['team_id']]['short_name'] ?? '', 'logo' => img_url($teams[(int)$r['team_id']]['logo'] ?? null)];
 
     return [
         'v' => (int)$t['state_version'],

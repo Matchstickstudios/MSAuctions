@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const hb = $('.t-title .badge');
     if (hb) { hb.className = 'badge badge-' + s.tournament.status; hb.textContent = s.tournament.status.charAt(0).toUpperCase() + s.tournament.status.slice(1); }
     $('#recent').innerHTML = s.recent.length ? s.recent.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}
-      <div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.team)} · ${money(r.price)}</div></div>
+      <div class="grow"><b>${esc(r.name)}</b><div class="muted small">${teamLogo(r.logo)}${esc(r.team)} · ${money(r.price)}</div></div>
       <button class="btn btn-sm btn-ghost" data-undo-sale="${r.id}" data-name="${esc(r.name)}" data-was="sold">Undo</button></div>`).join('') : '<p class="muted small">No players sold yet.</p>';
     if (pool.length) renderPool();
 
@@ -136,8 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extra, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">Base price ${money(p.base_price)}</div></div></div>
       ${s.bid_status === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.current_bid)}</div>
-      <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
-      ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${esc(b.team)} ${money(b.amount)}${b.source === 'mobile' ? ' 📱' : ''}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo-sale="${p.id}" data-name="${esc(p.name)}" data-was="${s.bid_status}">Undo ${s.bid_status}</button></div></div>`}`;
+      <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${teamLogo(s.leader.logo)}${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
+      ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${teamLogo(b.logo)}${esc(b.team)} ${money(b.amount)}${b.source === 'mobile' ? ' 📱' : ''}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo-sale="${p.id}" data-name="${esc(p.name)}" data-was="${s.bid_status}">Undo ${s.bid_status}</button></div></div>`}`;
     bar.update(s.next_bid, s.current_bid, !!s.leader, Math.max(0, ...s.teams.filter(x => x.id !== s.leader?.id).map(x => x.max_bid)), fresh); drawTeams();
     $$('[data-act="sold"]').forEach(b => b.disabled = !(bidding && s.leader));
     $$('[data-act="unsold"]').forEach(b => b.disabled = !(bidding && !s.leader));
@@ -158,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const s = S, bidding = live(), amt = bar.amount(), low = !!bar.why();
     $('#teamBids').innerHTML = s.teams.length ? s.teams.map((tm, i) => {
       const lead = s.leader && s.leader.id === tm.id, can = bidding && !lead && !low && tm.max_bid >= amt;
-      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slots_left <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slots_left}</small><small>Max bid ${money(tm.max_bid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></button>`;
+      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${teamLogo(tm.logo)}${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slots_left <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slots_left}</small><small>Max bid ${money(tm.max_bid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></button>`;
     }).join('') : '<p class="muted">Add teams first.</p>';
   }
 

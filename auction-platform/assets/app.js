@@ -19,6 +19,8 @@ function initials(name) {
   return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
 
+/** A team's logo in front of its name. Nothing when the team has no logo. */
+const teamLogo = src => src ? `<img class="tl" src="${esc(src)}" alt="">` : '';
 function avatar(photo, name, cls = 'avatar') {
   return photo ? `<img class="${cls}" src="${esc(photo)}" alt="">` : `<span class="${cls}">${esc(initials(name))}</span>`;
 }
