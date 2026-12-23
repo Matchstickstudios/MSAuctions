@@ -137,7 +137,7 @@ $teams = $st->fetchAll();
     else { btn.disabled = sending; btn.textContent = 'BID ' + money(s.next_bid); btn.dataset.expect = s.next_bid; }
 
     const sq = (s.me && s.me.squad) || [];
-    $('#squad').innerHTML = sq.length ? sq.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.role || '')}</div></div><b>${money(r.price)}</b></div>`).join('')
+    $('#squad').innerHTML = sq.length ? sq.map(r => `<div class="pool-item">${avatar(r.photo, r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="muted small">${esc(r.role || '')}</div></div><b>${r.icon ? '⭐ Icon' + (r.price ? ' · ' + money(r.price) : '') : money(r.price)}</b></div>`).join('')
       : '<p class="muted">No players bought yet.</p>';
     $('#allteams').innerHTML = s.teams.map(t => `<div class="pool-item">${t.logo ? `<img class="avatar avatar-sq" src="${esc(t.logo)}" alt="">` : `<span class="chip" style="background:${esc(t.color)};color:#000">${esc(t.short_name)}</span>`}<div class="grow">${esc(t.name)}<div class="muted small">${t.count} players</div></div><b>${money(t.remaining)}</b></div>`).join('');
   }

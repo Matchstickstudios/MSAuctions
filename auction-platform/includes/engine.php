@@ -163,6 +163,7 @@ function auction_do(PDO $pdo, array $t, string $action, array $p, string $source
             $pid = (int)($p['player_id'] ?? 0);
             $pl = $q('SELECT * FROM players WHERE id = ? AND tournament_id = ?', [$pid, $tid])->fetch();
             if (!$pl || !in_array($pl['status'], ['sold', 'unsold'], true)) throw new AuctionError('That player is not sold or unsold.');
+            if ($pl['is_icon']) throw new AuctionError($pl['name'] . ' is an icon player and was not auctioned.');
             $q('UPDATE players SET status = "available", team_id = NULL, sold_price = NULL, sold_at = NULL WHERE id = ?', [$pid]);
             $q('DELETE FROM bids WHERE player_id = ?', [$pid]);
             if ((int)$t['current_player_id'] === $pid) {
@@ -209,12 +210,12 @@ function auction_state(PDO $pdo, array $t): array {
         foreach ($st->fetchAll() as $b) $bids[] = ['team_id' => (int)$b['team_id'], 'team' => $teams[(int)$b['team_id']]['name'] ?? '', 'logo' => img_url($teams[(int)$b['team_id']]['logo'] ?? null), 'amount' => (int)$b['amount'], 'source' => $b['source']];
     }
 
-    $st = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? AND NOT (status = "pending" AND pay_status IN ("unpaid", "rejected")) GROUP BY status');
+    $st = $pdo->prepare('SELECT status, COUNT(*) n FROM players WHERE tournament_id = ? AND NOT (status = "pending" AND pay_status IN ("unpaid", "rejected")) AND is_icon = 0 GROUP BY status');
     $st->execute([$t['id']]);
     $counts = ['available' => 0, 'sold' => 0, 'unsold' => 0, 'pending' => 0];
     foreach ($st->fetchAll() as $r) $counts[$r['status']] = (int)$r['n'];
 
-    $st = $pdo->prepare('SELECT p.id, p.name, p.role, p.photo, p.sold_price, p.team_id FROM players p WHERE p.tournament_id = ? AND p.status = "sold" ORDER BY p.sold_at DESC, p.id DESC LIMIT 8');
+    $st = $pdo->prepare('SELECT p.id, p.name, p.role, p.photo, p.sold_price, p.team_id FROM players p WHERE p.tournament_id = ? AND p.status = "sold" AND p.is_icon = 0 ORDER BY p.sold_at DESC, p.id DESC LIMIT 8');
     $st->execute([$t['id']]);
     $recent = [];
     foreach ($st->fetchAll() as $r) $recent[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'role' => $r['role'], 'photo' => img_url($r['photo']), 'price' => (int)$r['sold_price'], 'team' => $teams[(int)$r['team_id']]['short_name'] ?? '', 'logo' => img_url($teams[(int)$r['team_id']]['logo'] ?? null)];

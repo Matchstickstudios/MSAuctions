@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 require __DIR__ . '/includes/player_fields.php';
+require __DIR__ . '/includes/icons.php';
 $t = own_tournament($_GET['t'] ?? 0);
 $id = (int)$t['id'];
 $pdo = db();
@@ -170,7 +171,7 @@ page_header('Players', $t, 'players');
             <?php if ($p['pay_proof']): $src = url("payment_proof.php?t=$id&id=" . (int)$p['id']); ?><a class="proof" href="<?= e($src) ?>" target="_blank"><img src="<?= e($src) ?>" alt="Payment screenshot of <?= e($p['name']) ?>" loading="lazy"></a><?php endif; ?></div></td>
           <td<?= isset($cats[(int)$p['category_id']]) ? '' : ' class="no-sm"' ?>><?= e($cats[(int)$p['category_id']]['name'] ?? '-') ?></td>
           <td data-l="Base"><?= money($p['base_price']) ?></td>
-          <td><span class="badge badge-<?= e($p['status']) ?>"><?= e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= team_logo($p['team_logo']) . e($p['team']) ?> · <?= money($p['sold_price']) ?></div><?php endif; ?></td>
+          <td><span class="badge badge-<?= e($p['status']) ?>"><?= $p['is_icon'] ? 'icon' : e($p['status']) ?></span><?php if ($p['status'] === 'sold'): ?><div class="small"><?= team_logo($p['team_logo']) . e($p['team']) ?> · <?= sold_text($p) ?></div><?php endif; ?></td>
           <td><div class="actions">
             <?php if ($waiting): ?><button form="bulk" name="ids[]" value="<?= (int)$p['id'] ?>" class="btn btn-sm btn-ok" <?php if (!$p['payment_ref'] && !$p['pay_proof']): ?>data-title="Approve <?= e($p['name']) ?>?" data-confirm="This player sent no Payment ID and no screenshot. Approve only if <?= money($p['fee_due']) ?> is in your bank." data-ok="Approve" <?php endif; ?>onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=false)">Approve</button>
               <details class="reject"><summary class="btn btn-sm btn-ghost">Not received</summary>

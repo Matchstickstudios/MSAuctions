@@ -1,12 +1,13 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/icons.php';
 $t = own_tournament($_GET['t'] ?? 0);
 $id = (int)$t['id'];
 $pdo = db();
 $teams = team_stats($pdo, $t);
 
 $st = $pdo->prepare('SELECT p.*, c.name AS category FROM players p LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.tournament_id = ? AND p.status NOT IN ("pending", "archived") ORDER BY p.team_id IS NULL, p.team_id, p.sold_price DESC, p.name');
+    WHERE p.tournament_id = ? AND p.status NOT IN ("pending", "archived") ORDER BY p.team_id IS NULL, p.team_id, p.is_icon DESC, p.sold_price DESC, p.name');
 $st->execute([$id]);
 $players = $st->fetchAll();
 
@@ -21,9 +22,9 @@ if ($export === 'squads' || $export === 'players') {
     // Prevent spreadsheet formula injection from player-entered text.
     $safe = fn($v) => is_string($v) && $v !== '' && strpbrk($v[0], '=+-@') !== false ? "'" . $v : $v;
     if ($export === 'squads') {
-        $put(['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price']);
+        $put(['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price', 'Icon Player']);
         foreach ($players as $p) if ($p['status'] === 'sold')
-            $put(array_map($safe, [$teams[(int)$p['team_id']]['name'] ?? '', $p['name'], $p['category'], $p['role'], $p['city'], $p['phone'], (int)$p['sold_price']]));
+            $put(array_map($safe, [$teams[(int)$p['team_id']]['name'] ?? '', $p['name'], $p['category'], $p['role'], $p['city'], $p['phone'], (int)$p['sold_price'], $p['is_icon'] ? 'Yes' : '']));
         $put([]);
         $put(['Team', 'Players', 'Spent', 'Remaining purse']);
         foreach ($teams as $tm) $put(array_map($safe, [$tm['name'], $tm['cnt'], $tm['spent'], $tm['remaining']]));
@@ -63,7 +64,7 @@ if (!$teams) { ?>
     <?php foreach ($byTeam[(int)$tm['id']] ?? [] as $p): ?>
       <div class="pool-item">
         <?php if ($p['photo']): ?><img class="avatar" src="<?= e(url($p['photo'])) ?>" alt=""><?php else: ?><span class="avatar"><?= e(initials($p['name'])) ?></span><?php endif; ?>
-        <div class="grow"><b><?= e($p['name']) ?></b><div class="muted small"><?= e($p['role']) ?></div></div><b><?= money($p['sold_price']) ?></b></div>
+        <div class="grow"><b><?= e($p['name']) ?></b><div class="muted small"><?= e($p['role']) ?></div></div><b><?= sold_text($p) ?></b></div>
     <?php endforeach; ?>
     <?php if (empty($byTeam[(int)$tm['id']])): ?><p class="muted small">No players yet.</p><?php endif; ?>
   </div>

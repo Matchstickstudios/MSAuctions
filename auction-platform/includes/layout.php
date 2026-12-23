@@ -19,7 +19,7 @@ function theme_start(): void { ?>
 
 /** Matchstick Studios watermark, bottom right. */
 function watermark(): void { ?>
-<div class="wm" aria-hidden="true"><img src="<?= e(asset('matchstick.webp')) ?>" alt=""></div>
+<div class="wm" aria-hidden="true"><svg viewBox="0 0 814 312"><image href="<?= e(asset('logo-flame.webp')) ?>" x="0" y="0" width="124" height="254"/><image class="mt" href="<?= e(asset('logo-stick.webp')) ?>" x="20" y="214" width="152" height="98"/><image class="mw" href="<?= e(asset('logo-stick-w.webp')) ?>" x="20" y="214" width="152" height="98"/><image href="<?= e(asset('logo-word.webp')) ?>" x="194" y="71" width="620" height="104"/><image class="mt" href="<?= e(asset('logo-studios.webp')) ?>" x="292" y="185" width="408" height="81"/><image class="mw" href="<?= e(asset('logo-studios-w.webp')) ?>" x="292" y="185" width="408" height="81"/></svg></div>
 <?php }
 
 /** The eye that shows or hides a password. Put it after the input, inside <span class="pw">. */
@@ -30,7 +30,7 @@ function password_eye(): string
 
 /** The "Powered by Matchstick Studios" loader while a page opens. It goes away by itself (the same look as loader() in app.js). */
 function brand_loader(int $ms = 1000): void { ?>
-<div class="ld auto" role="status" style="--d:<?= $ms ?>ms"><div><svg viewBox="0 0 60 104" aria-hidden="true"><path class="fl" d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="#FFF"/></svg><small>Powered by</small><b>Matchstick</b><i>studios</i><span class="burn"><u></u></span></div></div>
+<div class="ld auto" role="status" style="--d:<?= $ms ?>ms"><div><svg viewBox="0 0 172 312" aria-hidden="true"><image class="fl" href="<?= e(asset('logo-flame.webp')) ?>" x="0" y="0" width="124" height="254"/><image class="w" href="<?= e(asset('logo-stick-w.webp')) ?>" x="20" y="214" width="152" height="98"/></svg><small>Powered by</small><svg class="wdm" viewBox="194 71 620 196" role="img" aria-label="Matchstick Studios"><image href="<?= e(asset('logo-word.webp')) ?>" x="194" y="71" width="620" height="104"/><image class="w" href="<?= e(asset('logo-studios-w.webp')) ?>" x="292" y="185" width="408" height="81"/></svg><span class="burn"><u></u></span></div></div>
 <?php }
 
 /** One look for everything that can go wrong: a number, what happened, and a way on. $links: label => address. */

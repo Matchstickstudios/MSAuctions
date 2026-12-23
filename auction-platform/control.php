@@ -129,12 +129,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // the popup
     if (!show) { if (box.open) box.close(); $('#stage').innerHTML = ''; return; }
     const had = document.activeElement?.dataset?.team, fresh = !prev?.player || prev.player.id !== p.id || prev.bid_status !== s.bid_status;
-    box.classList.toggle('done', done);
+    const won = s.bid_status === 'sold' && s.leader; box.classList.toggle('done', done); box.classList.toggle('won', !!won);
+    if (won) { $('#stage').style.setProperty('--c', won.color); $('#stage').style.setProperty('--ink', inkOn(won.color)); }
     $('#bidT').className = 'badge badge-' + (bidding ? 'live' : s.bid_status); $('#bidT').textContent = bidding ? 'Bidding' : s.bid_status.toUpperCase();
     $('#bidLeft').textContent = `${left - (bidding ? 1 : 0)} more to come`;
-    $('#stage').innerHTML = `<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
+    $('#stage').innerHTML = `${won ? '<div class="congrats">🎉 Congratulations!</div>' : ''}<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extra, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
-        <div class="muted small" style="margin-top:6px">Base price ${money(p.base_price)}</div>${p.photo ? `<div class="ph-b"><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}" data-t="<?= $id ?>" data-name="${esc(p.name)}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button></div>` : ''}</div></div>
+        <div class="muted small" style="margin-top:6px">Base price ${money(p.base_price)}</div>${p.photo && !won ? `<div class="ph-b"><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}" data-t="<?= $id ?>" data-name="${esc(p.name)}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button></div>` : ''}</div></div>
       ${s.bid_status === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.current_bid)}</div>
       <div aria-live="polite">${s.leader ? `${bidding ? 'Highest bid' : 'Sold to'}: <b class="tmc ${bidding ? '' : 'bid-result'}" style="--c:${esc(s.leader.color)}">${teamLogo(s.leader.logo)}${esc(s.leader.name)}</b>` : '<span class="muted">No bids yet. Opening at base price.</span>'}</div>`}
       ${bidding ? `${s.bids.length ? `<div class="bid-log" style="margin-top:10px">${s.bids.map(b => `<span class="chip">${teamLogo(b.logo)}${esc(b.team)} ${money(b.amount)}${b.source === 'mobile' ? ' 📱' : ''}</span>`).join('')}</div>` : ''}` : `<div class="bid-done">${nextBtns(s)}<div class="row"><button class="btn btn-ghost" data-close>Choose another player</button><button class="btn btn-ghost" data-undo-sale="${p.id}" data-name="${esc(p.name)}" data-was="${s.bid_status}">Undo ${s.bid_status}</button></div></div>`}`;

@@ -13,6 +13,7 @@ function upgrade_schema(PDO $pdo): int {
         ['pay_proof', 'VARCHAR(255) NULL AFTER pay_last_try'],
         ['pay_note', 'VARCHAR(200) NULL AFTER pay_proof'],
         ['archived_from', 'VARCHAR(12) NULL AFTER status'],
+        ['is_icon', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER archived_from'],
     ] as [$col, $def]) {
         $has->execute(['players', $col]);
         if (!$has->fetchColumn()) { $pdo->exec("ALTER TABLE players ADD COLUMN $col $def"); $done++; }

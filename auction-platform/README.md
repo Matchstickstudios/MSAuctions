@@ -23,6 +23,7 @@ Make sure the `uploads/` folder is writable (permission 755).
 ## How an auction runs
 1. **Create new auction** – name, purse per team, base price, min/max squad, bid increments.
 2. **Teams** – add teams; each gets a 6-digit PIN. Send the desk link + PIN on WhatsApp.
+   A team can have up to 5 **icon players** before the auction starts. They are in its squad and are not auctioned.
 3. **Players** – add one by one, import a CSV from Excel, or share the registration link (see below).
 4. **Links** – open the projector on the venue screen; add the overlay to OBS.
 5. **Live auction** – pick the next player (in order or random), take bids by clicking a team

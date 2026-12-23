@@ -19,6 +19,8 @@ function initials(name) {
   return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
 
+/** Black or white, whichever is easier to read on this colour. */
+const inkOn = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), l = .2126 * r + .7152 * g + .0722 * b; return 1.05 / (l + .05) > (l + .05) / .059 ? '#FFF' : '#1F1713'; };
 /** A team's logo in front of its name. Nothing when the team has no logo. */
 const teamLogo = src => src ? `<img class="tl" src="${esc(src)}" alt="">` : '';
 function avatar(photo, name, cls = 'avatar') {
@@ -183,6 +185,13 @@ function formPop(d, closed = () => {}) {
   $$('[data-close]', d).forEach(b => b.onclick = ask);
   d.showModal(); (matchMedia('(hover:hover) and (pointer:fine)').matches ? $('input:not([type=hidden])', f) : d).focus(); // on a phone the keyboard stays away until a field is tapped
 }
+/* Icon players in the team form: add a row (at most 5) or take one away. */
+document.addEventListener('click', e => {
+  const add = e.target.closest?.('[data-icadd]'), del = e.target.closest?.('[data-icdel]'); if (!add && !del) return;
+  const box = (add || del).closest('.icons'), list = $('.ic-list', box);
+  if (add) { list.append($('template', box).content.cloneNode(true)); list.lastElementChild.querySelector('[name^=ic_name]').focus(); } else { del.closest('.ic-row').remove(); $('[data-icadd]', box).focus(); }
+  $('[data-icadd]', box).hidden = list.children.length >= 5;
+});
 /** Show the chosen picture beside its file field. */
 document.addEventListener('change', e => {
   const pic = e.target.closest?.('.pic'), file = e.target.files?.[0]; if (!pic || !file || !/^image\//.test(file.type)) return;
@@ -190,7 +199,8 @@ document.addEventListener('change', e => {
 });
 
 /* ---------------- the "Powered by Matchstick Studios" loader ---------------- */
-const LOADER = `<svg viewBox="0 0 60 104" aria-hidden="true"><path class="fl" d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="#FFF"/></svg><small>Powered by</small><b>Matchstick</b><i>studios</i><span class="burn"><u></u></span>`;
+const ASSETS = new URL('.', document.currentScript.src).href;
+const LOADER = `<svg viewBox="0 0 172 312" aria-hidden="true"><image class="fl" href="${ASSETS}logo-flame.webp" x="0" y="0" width="124" height="254"/><image class="w" href="${ASSETS}logo-stick-w.webp" x="20" y="214" width="152" height="98"/></svg><small>Powered by</small><svg class="wdm" viewBox="194 71 620 196" role="img" aria-label="Matchstick Studios"><image href="${ASSETS}logo-word.webp" x="194" y="71" width="620" height="104"/><image class="w" href="${ASSETS}logo-studios-w.webp" x="292" y="185" width="408" height="81"/></svg><span class="burn"><u></u></span>`;
 /** With ms it closes by itself, or with a click. Without ms it stays until the returned function is called, and shows for at least 0.9 s.
     Returns that function; .now() closes at once, .gone is a promise for the moment it closes. */
 function loader(ms = 0, text = '') {
@@ -441,6 +451,9 @@ document.addEventListener('change', async e => {
   } catch { /* the browser could not read it: send the original and let the server decide */ }
   if (btn) btn.disabled = false;
 });
+
+/* The watermark is faint over a long page and clear at its end. */
+document.addEventListener('DOMContentLoaded', () => { const f = $('.foot'), w = $('.wm'); if (f && w) new IntersectionObserver(es => w.classList.toggle('clear', es[es.length - 1].isIntersecting)).observe(f); });
 
 // Add and edit open in a popup on the same page: <a data-pop href="players.php?t=1&edit=5">. The server draws the popup; opening the address itself works too.
 function openForm(d) {

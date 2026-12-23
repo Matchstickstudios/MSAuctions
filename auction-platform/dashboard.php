@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // delete the ticked auctions, only
 $st = db()->prepare('SELECT t.*,
     (SELECT COUNT(*) FROM teams WHERE tournament_id = t.id) AS n_teams,
     (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status NOT IN ("pending", "archived")) AS n_players,
-    (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status = "sold") AS n_sold
+    (SELECT COUNT(*) FROM players WHERE tournament_id = t.id AND status = "sold" AND is_icon = 0) AS n_sold
     FROM tournaments t WHERE t.user_id = ? ORDER BY t.id DESC');
 $st->execute([$u['id']]);
 $list = $st->fetchAll();

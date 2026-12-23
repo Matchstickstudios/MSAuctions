@@ -13,6 +13,7 @@ There are two versions in this repo:
 
 - Create auctions, teams, players and categories; import players from CSV or Google Form responses
 - Add and edit teams and players in a popup, with a consent answer; a player who says No has their photo, age and city kept off the big screen and overlay
+- Give each team up to 5 **icon players** before the auction starts: they are in its squad and are not auctioned
 - Archive a player instead of deleting: they leave the auction but keep all their details in the **Archived** tab, and one click brings them back
 - Works like an app on a phone: tabs at the bottom, popups from the bottom, and **Install app** when it is opened from a web address
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely

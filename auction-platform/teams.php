@@ -1,8 +1,11 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/player_fields.php';
+require __DIR__ . '/includes/icons.php';
 $t = own_tournament($_GET['t'] ?? 0);
 $id = (int)$t['id'];
 $pdo = db();
+$sport = sport($t['sport']);
 
 function load_team(PDO $pdo, int $tid, $teamId): ?array {
     $st = $pdo->prepare('SELECT * FROM teams WHERE id = ? AND tournament_id = ?');
@@ -24,15 +27,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($name === '' || mb_strlen($name) > 100) throw new RuntimeException('Please enter the team name.');
             $short = mb_substr($short ?: 'TM', 0, 10);
             $phone = phone_from_post('owner_phone');
+            $icons = $t['status'] === 'setup' && isset($_POST['icons']) ? check_icons($pdo, $t, $team ? (int)$team['id'] : null, icon_rows_from_post($sport)) : null;
             $logo = upload_image('logo', 'teams');
+            $pdo->beginTransaction();
             if ($team) {
-                if ($logo) delete_upload($team['logo']);
                 $pdo->prepare('UPDATE teams SET name=?, short_name=?, owner_name=?, owner_phone=?, color=?, logo=? WHERE id=?')
                     ->execute([$name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo ?: $team['logo'], $team['id']]);
+                if ($icons !== null) save_icons($pdo, $t, (int)$team['id'], $icons);
+                $pdo->commit();
+                if ($logo) delete_upload($team['logo']);
                 flash('ok', 'Team updated.');
             } else {
                 $pdo->prepare('INSERT INTO teams (tournament_id, name, short_name, owner_name, owner_phone, color, logo, pin) VALUES (?,?,?,?,?,?,?,?)')
                     ->execute([$id, $name, $short, trim($_POST['owner_name'] ?? '') ?: null, $phone, $color, $logo, gen_pin()]);
+                if ($icons !== null) save_icons($pdo, $t, (int)$pdo->lastInsertId(), $icons);
+                $pdo->commit();
                 flash('ok', "Team \"$name\" added.");
                 if (!empty($_POST['more'])) $back .= '&add=1';
             }
@@ -40,17 +49,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE teams SET pin = ? WHERE id = ?')->execute([gen_pin(), $team['id']]);
             flash('ok', 'New PIN created for ' . $team['name'] . '. The old PIN no longer works.');
         } elseif ($do === 'delete' && ($team = load_team($pdo, $id, $_POST['id'] ?? 0))) {
-            $n = $pdo->prepare('SELECT COUNT(*) FROM players WHERE team_id = ?');
+            $n = $pdo->prepare('SELECT COUNT(*) FROM players WHERE team_id = ? AND is_icon = 0');
             $n->execute([$team['id']]);
             if ($n->fetchColumn() > 0 || (int)$t['current_team_id'] === (int)$team['id']) throw new RuntimeException('This team has bought players or holds a live bid, so it cannot be deleted.');
+            release_icons($pdo, (int)$team['id']);
             delete_upload($team['logo']);
             $pdo->prepare('DELETE FROM teams WHERE id = ?')->execute([$team['id']]);
             flash('ok', 'Team deleted.');
         }
         $pdo->prepare('UPDATE tournaments SET state_version = state_version + 1 WHERE id = ?')->execute([$id]);
     } catch (RuntimeException $ex) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         if ($do === 'save') { // open the popup again with what was typed
             $_SESSION['kept']['team'] = ['error' => $ex->getMessage()] + array_map('strval', array_filter(array_intersect_key($_POST, array_flip(['name', 'short_name', 'color', 'owner_name', 'owner_phone'])), 'is_scalar'));
+            if (isset($_POST['icons'])) $_SESSION['kept']['team']['icons'] = icon_rows_from_post($sport);
             $back .= !empty($_POST['id']) ? '&edit=' . (int)$_POST['id'] : '&add=1';
         } else flash('err', $ex->getMessage());
     }
@@ -84,12 +96,12 @@ page_header('Teams', $t, 'teams');
             <div><b><?= e($tm['name']) ?></b><div class="muted small"><?= e($tm['short_name']) ?></div></div></div></td>
           <td><?= e($tm['owner_name']) ?><div class="muted small"><?= e($tm['owner_phone']) ?></div></td>
           <td data-l="PIN"><span class="pin"><?= e($tm['pin']) ?></span></td>
-          <td data-l="Players"><?= $s['cnt'] ?> · <?= money($s['remaining']) ?> left</td>
+          <td data-l="Players"><?= $s['cnt'] ?> · <?= money($s['remaining']) ?> left<?php if ($ic = team_icons($pdo, (int)$tm['id'])): ?><div class="small">⭐ <?= e(implode(', ', array_column($ic, 'name'))) ?></div><?php endif; ?></td>
           <td><div class="actions">
             <a class="btn btn-sm btn-ghost" data-pop href="<?= e(url("$here&edit=" . (int)$tm['id'])) ?>">Edit</a>
             <a class="btn btn-sm btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Send PIN on WhatsApp">WhatsApp PIN</a>
             <form method="post" class="inline" data-title="Create a new PIN?" data-confirm="The old PIN of this team stops working." data-ok="New PIN"><?= csrf_field() ?><input type="hidden" name="do" value="pin"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">New PIN</button></form>
-            <form method="post" class="inline" data-title="Delete <?= e($tm['name']) ?>?" data-confirm="The team is removed from this auction." data-ok="Delete team" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
+            <form method="post" class="inline" data-title="Delete <?= e($tm['name']) ?>?" data-confirm="The team is removed from this auction. Any icon players go back to the player list." data-ok="Delete team" data-bad><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$tm['id'] ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
           </div></td>
         </tr>
       <?php endforeach; ?>
@@ -105,5 +117,16 @@ page_header('Teams', $t, 'teams');
     <div class="field"><label>Owner name</label><input type="text" name="owner_name" value="<?= e($v['owner_name'] ?? '') ?>" maxlength="100" autocomplete="off"></div>
     <div class="field"><label>Owner WhatsApp number</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="owner_phone" aria-label="Owner WhatsApp number" inputmode="numeric" autocomplete="off" data-num="10" data-kind="mobile" value="<?= e(ten_digits($v['owner_phone'] ?? '')) ?>"></div><div class="hint">10 digits, so you can send the PIN on WhatsApp.</div></div>
     <div class="field wide"><label>Logo</label><div class="pic"><?php if (!empty($edit['logo'])): ?><img class="avatar avatar-sq" src="<?= e(url($edit['logo'])) ?>" alt=""><?php else: ?><span class="avatar avatar-sq">🛡</span><?php endif; ?><input type="file" name="logo" aria-label="Logo" accept="image/*"></div></div>
+    <?php $have = $edit ? array_map(fn($p) => $p + ['price' => $p['sold_price']], team_icons($pdo, (int)$edit['id'])) : []; ?>
+    <div class="field wide icons"><b>⭐ Icon players</b>
+    <?php if ($t['status'] !== 'setup'): ?><div class="hint">These can only be changed before the auction starts.</div><?php foreach ($have as $p): ?><span class="chip"><?= e($p['name']) ?></span><?php endforeach; if (!$have): ?><span class="muted small">None</span><?php endif; ?>
+    <?php else:
+        if (isset($kept['icons'])) { $pics = array_column($have, 'photo', 'id'); $have = array_map(fn($r) => $r + ['photo' => $pics[$r['id']] ?? null], $kept['icons']); }
+        $st = $pdo->prepare('SELECT DISTINCT name FROM players WHERE tournament_id = ? AND status = "available" ORDER BY name'); $st->execute([$id]); ?>
+      <input type="hidden" name="icons" value="1"><div class="hint">Players this team already has before the auction, up to <?= MAX_ICONS ?>. They are not auctioned. A price is taken from the team's money. If the player is already in your player list, type the same name.</div>
+      <datalist id="icNames"><?php foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $n): ?><option value="<?= e($n) ?>"><?php endforeach; ?></datalist>
+      <div class="ic-list"><?php foreach ($have as $p) icon_row($sport, $p); ?></div><template><?php icon_row($sport); ?></template>
+      <button type="button" class="btn btn-sm btn-ghost" data-icadd <?= count($have) >= MAX_ICONS ? 'hidden' : '' ?>>+ Add icon player</button>
+    <?php endif; ?></div>
 <?php form_pop_end($edit ? 'Save team' : 'Add team', !$edit); endif; ?>
 <?php page_footer();

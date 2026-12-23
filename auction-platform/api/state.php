@@ -22,11 +22,11 @@ session_write_close();
 $state = auction_state($pdo, $t);
 
 if ($teamId) {
-    $st = $pdo->prepare('SELECT p.id, p.name, p.role, p.photo, p.sold_price FROM players p WHERE p.team_id = ? AND p.status = "sold" ORDER BY p.sold_at');
+    $st = $pdo->prepare('SELECT p.id, p.name, p.role, p.photo, p.sold_price, p.is_icon FROM players p WHERE p.team_id = ? AND p.status = "sold" ORDER BY p.sold_at');
     $st->execute([$teamId]);
     $state['me'] = [
         'team_id' => $teamId,
-        'squad' => array_map(fn($r) => ['name' => $r['name'], 'role' => $r['role'], 'photo' => img_url($r['photo']), 'price' => (int)$r['sold_price']], $st->fetchAll()),
+        'squad' => array_map(fn($r) => ['name' => $r['name'], 'role' => $r['role'], 'photo' => img_url($r['photo']), 'price' => (int)$r['sold_price'], 'icon' => (bool)$r['is_icon']], $st->fetchAll()),
     ];
 }
 json_out($state);

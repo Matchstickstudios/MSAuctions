@@ -27,7 +27,7 @@ function make_league(PDO $pdo, int $userId, callable $ins): int {
 function reset_league(PDO $pdo, int $id): void {
     $pdo->beginTransaction();
     $pdo->prepare('DELETE FROM bids WHERE tournament_id = ?')->execute([$id]);
-    $pdo->prepare('UPDATE players SET status = "available", team_id = NULL, sold_price = NULL, sold_at = NULL WHERE tournament_id = ? AND status IN ("sold", "unsold")')->execute([$id]);
+    $pdo->prepare('UPDATE players SET status = "available", team_id = NULL, sold_price = NULL, sold_at = NULL WHERE tournament_id = ? AND status IN ("sold", "unsold") AND is_icon = 0')->execute([$id]);
     $pdo->prepare('UPDATE tournaments SET status = "setup", bid_status = "idle", current_player_id = NULL, current_team_id = NULL, current_bid = 0, mobile_bidding = 1, state_version = state_version + 1 WHERE id = ?')->execute([$id]);
     $pdo->commit();
 }
