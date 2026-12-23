@@ -33,7 +33,7 @@ page_header('Log in');
   <form method="post">
     <?= csrf_field() ?>
     <div class="field"><label>Email</label><input type="email" name="email" value="<?= e($email) ?>" required autofocus></div>
-    <div class="field"><label>Password</label><input type="password" name="password" required></div>
+    <div class="field"><label for="pw">Password</label><span class="pw"><input type="password" id="pw" name="password" required autocomplete="current-password"><?= password_eye() ?></span></div>
     <button class="btn" style="width:100%">Log in</button>
   </form>
   <?php if (signup_open()): ?><p class="muted small">New organiser? <a href="<?= e(url('register.php')) ?>">Create a free account</a></p><?php endif; ?>

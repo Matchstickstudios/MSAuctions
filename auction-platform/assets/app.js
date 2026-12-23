@@ -226,6 +226,12 @@ document.addEventListener('click', e => {
   else sure('Tap the Share button in your browser, then choose “Add to Home Screen”.', 'OK', { title: 'Install on this device', no: 'Close' });
 });
 
+/* The eye in a password box: show what is typed, or hide it again. It is always hidden again when the form is sent. */
+function eye(b, on) { const i = b.parentElement.querySelector('input'); i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.title = on ? 'Hide password' : 'Show password'; }
+document.addEventListener('mousedown', e => { if (e.target.closest('.pw-eye')) e.preventDefault(); }); // the typing place stays where it was
+document.addEventListener('click', e => { const b = e.target.closest('.pw-eye'); if (b) eye(b, b.getAttribute('aria-pressed') !== 'true'); });
+document.addEventListener('submit', e => e.target.querySelectorAll('.pw-eye').forEach(b => eye(b, false)), true);
+
 /** The live auction page before there is anything to auction: what is missing, and where to add it. */
 function setupFirst(teams, players, url) {
   const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, few = teams < 2;

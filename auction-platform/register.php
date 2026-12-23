@@ -37,7 +37,7 @@ page_header('Create account');
     <div class="field"><label>Your name</label><input type="text" name="name" value="<?= e($in['name']) ?>" required maxlength="100"></div>
     <div class="field"><label>Email</label><input type="email" name="email" value="<?= e($in['email']) ?>" required></div>
     <div class="field"><label>Mobile (optional)</label><div class="tel"><span aria-hidden="true">+91</span><input type="tel" name="phone" aria-label="Mobile" inputmode="numeric" data-num="10" data-kind="mobile" value="<?= e(ten_digits($in['phone'])) ?>"></div></div>
-    <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"><div class="hint">At least 8 characters.</div></div>
+    <div class="field"><label for="pw">Password</label><span class="pw"><input type="password" id="pw" name="password" required minlength="8" autocomplete="new-password"><?= password_eye() ?></span><div class="hint">At least 8 characters.</div></div>
     <button class="btn" style="width:100%">Create account</button>
   </form>
   <p class="muted small">Already have an account? <a href="<?= e(url('login.php')) ?>">Log in</a></p>

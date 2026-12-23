@@ -22,6 +22,12 @@ function watermark(): void { ?>
 <div class="wm" aria-hidden="true"><svg viewBox="0 0 60 104"><path d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path class="mt" d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="currentColor"/></svg><span><b>Matchstick</b><i>studios</i></span></div>
 <?php }
 
+/** The eye that shows or hides a password. Put it after the input, inside <span class="pw">. */
+function password_eye(): string
+{
+    return '<button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="cut" d="M4 4l16 16"/></svg></button>';
+}
+
 /** The "Powered by Matchstick Studios" loader while a page opens. It goes away by itself (the same look as loader() in app.js). */
 function brand_loader(int $ms = 1000): void { ?>
 <div class="ld auto" role="status" style="--d:<?= $ms ?>ms"><div><svg viewBox="0 0 60 104" aria-hidden="true"><path class="fl" d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="#FFF"/></svg><small>Powered by</small><b>Matchstick</b><i>studios</i><span class="burn"><u></u></span></div></div>
