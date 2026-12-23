@@ -1900,7 +1900,7 @@ function formDialog(id, title, fields, save, more = '') {
   $('#app').append(d); return d;
 }
 const MAX_ICONS = 5;
-/** Icon players: up to 5 players a team already has before the auction. They are in the squad from the start and are never auctioned. */
+/** Icon players: up to 5 players a team has without bidding. They are in its squad and are never auctioned. They can be changed until the auction is finished. */
 const teamIcons = (t, id) => t.players.filter(p => p.icon && p.team === id);
 const soldText = p => p.icon ? '⭐ Icon' + (p.price ? ' · ' + money(p.price) : '') : money(p.price);
 const toPool = p => { Object.assign(p, { status: 'available', team: null, price: null }); delete p.icon; delete p.soldAt; };
@@ -1908,11 +1908,12 @@ const iconRow = (sp, p = {}) => `<div class="ic-row" data-id="${p.id || ''}"><la
   <input type="text" name="ic_name" value="${esc(p.name)}" placeholder="Player name" aria-label="Icon player name" maxlength="120" list="icNames" autocomplete="off">
   <select name="ic_role" aria-label="Role"><option value="">Role</option>${sp.roles.map(o => `<option ${p.role === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
   <input type="text" name="ic_price" value="${p.price || ''}" data-amt placeholder="Price: free" aria-label="Price"><button type="button" class="x" data-icdel aria-label="Remove this icon player">✕</button></div>`;
+const onBlock = (t, p) => t.cur.status === 'bidding' && t.cur.pid === p.id;
 function iconSection(t, id) {
   const have = id ? teamIcons(t, id) : [], sp = sport(t.sport);
-  if (t.status !== 'setup') return `<div class="field wide icons"><b>⭐ Icon players</b><div class="hint">These can only be changed before the auction starts.</div>${have.map(p => `<span class="chip">${esc(p.name)}</span>`).join('') || '<span class="muted small">None</span>'}</div>`;
-  return `<div class="field wide icons"><b>⭐ Icon players</b><div class="hint">Players this team already has before the auction, up to ${MAX_ICONS}. They are not auctioned. A price is taken from the team's money. If the player is already in your player list, type the same name.</div>
-    <datalist id="icNames">${t.players.filter(p => p.status === 'available').map(p => `<option value="${esc(p.name)}">`).join('')}</datalist><div class="ic-list">${have.map(p => iconRow(sp, p)).join('')}</div><template>${iconRow(sp)}</template>
+  if (t.status === 'finished') return `<div class="field wide icons"><b>⭐ Icon players</b><div class="hint">The auction is finished. Reopen it to change these.</div>${have.map(p => `<span class="chip">${esc(p.name)}</span>`).join('') || '<span class="muted small">None</span>'}</div>`;
+  return `<div class="field wide icons"><b>⭐ Icon players</b><div class="hint">Players this team has without bidding, up to ${MAX_ICONS}. They are not auctioned. A price is taken from the team's money. If the player is already in your player list, type the same name.</div>
+    <datalist id="icNames">${t.players.filter(p => ['available', 'unsold'].includes(p.status) && !onBlock(t, p)).map(p => `<option value="${esc(p.name)}">`).join('')}</datalist><div class="ic-list">${have.map(p => iconRow(sp, p)).join('')}</div><template>${iconRow(sp)}</template>
     <button type="button" class="btn btn-sm btn-ghost" data-icadd ${have.length >= MAX_ICONS ? 'hidden' : ''}>+ Add icon player</button></div>`;
 }
 /** What is in the icon rows of the form, with new photos read. */
@@ -1927,7 +1928,6 @@ async function readIcons(f) {
 /** Checks the rows against the auction rules and finds the player each one means. */
 function checkIcons(t, id, rows) {
   if (rows.length > MAX_ICONS) throw new Error(`A team can have at most ${MAX_ICONS} icon players.`);
-  if (rows.length > t.maxSquad) throw new Error(`The squad size is ${t.maxSquad}, so there is no place for that many icon players.`);
   const seen = new Set(), low = s => String(s).trim().toLowerCase();
   for (const r of rows) {
     if (!r.name) throw new Error('Please enter the name of every icon player.');
@@ -1936,17 +1936,27 @@ function checkIcons(t, id, rows) {
     if (!r.player) {
       const same = t.players.filter(p => low(p.name) === low(r.name)), other = same.find(p => p.icon && p.team !== id);
       if (other) throw new Error(`${other.name} is already an icon player of ${t.teams.find(x => x.id === other.team)?.name || 'another team'}.`);
-      r.player = same.find(p => p.icon) || same.find(p => p.status === 'available'); if (r.player) r.name = r.player.name; // already in the player list: that player joins the team
+      r.player = same.find(p => p.icon) || same.find(p => p.status === 'available') || same.find(p => p.status === 'unsold'); // already in the player list: that player joins the team
+      const sold = !r.player && same.find(p => p.status === 'sold'); if (sold) throw new Error(`${sold.name} is already sold to ${t.teams.find(x => x.id === sold.team)?.name || 'a team'}.`);
+      if (r.player && onBlock(t, r.player)) throw new Error(`${r.player.name} is up for bidding right now. Finish that player first.`);
+      if (r.player) r.name = r.player.name;
     }
   }
-  const keep = Math.max(0, t.minSquad - rows.length) * t.base;
-  if (rows.length && rows.reduce((a, r) => a + r.price, 0) > t.purse - keep) throw new Error(`The icon players cost too much. The team must keep ${money(keep)} to fill its smallest squad.`);
+  const sum = l => l.reduce((a, r) => a + r.price, 0), had = id ? teamIcons(t, id) : [];
+  if (rows.length === had.length && sum(rows) === sum(had)) return; // the squad size and money stay the same
+  // players already bought, and the bid this team is leading right now, count too
+  const bought = id ? t.players.filter(p => p.status === 'sold' && p.team === id && !p.icon) : [], leads = id && t.cur.status === 'bidding' && t.cur.team === id;
+  const n = rows.length + bought.length + (leads ? 1 : 0), spent = sum(rows) + sum(bought) + (leads ? t.cur.bid : 0), keep = Math.max(0, t.minSquad - n) * t.base;
+  if (rows.length && n > t.maxSquad) throw new Error(`The squad size is ${t.maxSquad}, so there is no place for that many icon players.`);
+  if (rows.length && spent > t.purse - keep) throw new Error('The icon players cost too much for the money this team has left.' + (keep ? ` It must keep ${money(keep)} to fill its smallest squad.` : ''));
 }
 /** Saves checked rows. A player taken off the list goes back to the players to be auctioned. */
 function saveIcons(t, id, rows) {
   const kept = rows.map(r => {
     let p = r.player; if (!p) t.players.push(p = { id: newId(), photo: null, cat: null, extra: {}, consent: null, age: null, city: '', phone: '', base: t.base, order: 0 });
-    Object.assign(p, { name: r.name, role: r.role || p.role || null, status: 'sold', icon: true, team: id, price: r.price }); if (r.photo) p.photo = r.photo; delete p.soldAt; return p;
+    Object.assign(p, { name: r.name, role: r.role || p.role || null, status: 'sold', icon: true, team: id, price: r.price }); if (r.photo) p.photo = r.photo; delete p.soldAt;
+    if (t.cur.pid === p.id) Object.assign(t.cur, { pid: null, bid: 0, team: null, status: 'idle' }); // was still shown as unsold
+    return p;
   });
   teamIcons(t, id).forEach(p => { if (!kept.includes(p)) toPool(p); });
 }
@@ -1965,9 +1975,9 @@ function teamPop(t, id = null) {
     let logo, rows; try { const lf = f.logo.files[0]; if (lf) logo = await readImage(lf, 200); rows = await readIcons(f); } catch (ex) { return toast(ex.message, true); }
     const now = T(t.id), old = ed && now?.teams.find(x => x.id === id); if (!now || ed && !old) return toast('This team was deleted in another window.', true); // the data may have been changed there while the popup was open
     const v = { name, short, color: fd.get('color'), owner: fd.get('owner').trim(), phone: fd.get('phone').trim() }; if (logo) v.logo = logo;
-    const setup = now.status === 'setup' && !!$('.ic-list', f); if (setup) try { checkIcons(now, old ? id : null, rows); } catch (ex) { return toast(ex.message, true); }
+    const icons = now.status !== 'finished' && !!$('.ic-list', f); if (icons) try { checkIcons(now, old ? id : null, rows); } catch (ex) { return toast(ex.message, true); }
     const tid = old ? id : newId(); if (old) Object.assign(old, v); else now.teams.push({ id: tid, logo: null, ...v });
-    if (setup) saveIcons(now, tid, rows);
+    if (icons) saveIcons(now, tid, rows);
     now.v++; save(); editing.done = true; toast(old ? 'Team updated.' : `Team "${name}" added.`); pageTeams(now); if (more) teamPop(now);
   };
   formPop(d, () => d.remove());
