@@ -329,6 +329,14 @@ dialog.sheet { padding:0; }
   .rows,.rows tbody { display:block; } .rows tr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:14px 0; border-bottom:1px solid var(--line2); } .rows tr:first-child,.rows .no-sm { display:none; } .rows td { border:0; padding:0; } .rows td:nth-child(1 of :not(.no-sm)) { flex:1 0 100%; } .rows td[data-l]::before { content:attr(data-l) " "; color:var(--muted); font-size:.88rem; } .rows td:has(.actions) { margin-left:auto; } .rows .actions .btn { min-height:40px; } .rows tr:hover td { background:none; }
 }
 @media (max-width:460px){ .pop-in { grid-template-columns:minmax(0,1fr); } }
+/* the "Powered by Matchstick Studios" loader: a match burns from left to right */
+.ld { position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(circle at 50% 42%,#6B3010,#1F1713 62%); color:#FFF; cursor:pointer; transition:opacity .3s, visibility .3s; } .ld.out { opacity:0; visibility:hidden; pointer-events:none; }
+.ld > div { display:grid; justify-items:center; font-family:Jost,Futura,sans-serif; font-size:clamp(17px,3.2vmin,46px); line-height:1; text-align:center; } .ld svg { height:5.6em; width:auto; overflow:visible; } .ld .fl { transform-box:fill-box; transform-origin:50% 100%; animation:flame .42s ease-in-out infinite alternate; filter:drop-shadow(0 0 14px rgba(243,106,33,.75)); }
+.ld small { margin:1.3em 0 .5em; font-size:.85em; color:#EBDDD4; } .ld b { font-size:2.5em; font-weight:700; color:#F9762E; } .ld i { margin:.35em 0 0 .3em; font-style:normal; font-weight:500; font-size:1.3em; letter-spacing:.3em; } .ld em { margin-top:1.1em; font:600 max(16px,.8em)/1.3 var(--ff-body); color:#EBDDD4; }
+.burn { width:12em; height:.28em; margin-top:1.7em; border-radius:9px; background:#E8C9A0; } .burn u { position:relative; display:block; height:100%; border-radius:9px; background:#6B3A1C; animation:burn var(--d,1s) linear both; } .burn u::after { content:""; position:absolute; right:-.45em; top:50%; width:.9em; height:.9em; margin-top:-.45em; border-radius:50%; background:radial-gradient(#FFF 15%,#FFE9A8 35%,#F37021 60%,transparent 72%); } .ld.wait .burn u { animation-iteration-count:infinite; }
+.intro .by { padding:10px 18px; border-radius:12px; background:#1F1713; } .intro .by .wm b { font:700 1em/1 Jost,Futura,sans-serif; color:#F9762E; animation:none; }
+@keyframes flame { from { transform:scale(1,.96) skewX(-2deg); } to { transform:scale(.97,1.05) skewX(2.5deg); } } @keyframes burn { from { width:0; } to { width:100%; } }
+.ld.auto { animation:ldOut .3s var(--d,1s) both!important; } @keyframes ldOut { to { opacity:0; visibility:hidden; } } @media print { .ld { display:none; } }
 @media print { .tabbar,.fab { display:none!important; } .t-head { position:static; } }
 
 /* ---- parts only the standalone app has ---- */
@@ -590,6 +598,20 @@ document.addEventListener('change', e => {
   const old = $('.avatar', pic), img = new Image(); img.className = old.className; img.alt = ''; img.src = URL.createObjectURL(file); old.replaceWith(img);
 });
 
+/* ---------------- the "Powered by Matchstick Studios" loader ---------------- */
+const LOADER = `<svg viewBox="0 0 60 104" aria-hidden="true"><path class="fl" d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="#FFF"/></svg><small>Powered by</small><b>Matchstick</b><i>studios</i><span class="burn"><u></u></span>`;
+/** With ms it closes by itself, or with a click. Without ms it stays until the returned function is called, and shows for at least 0.9 s.
+    Returns that function; .now() closes at once, .gone is a promise for the moment it closes. */
+function loader(ms = 0, text = '') {
+  $$('.ld').forEach(x => x._end ? x._end() : x.remove());
+  const d = document.createElement('div'), from = performance.now(); let over; const gone = new Promise(r => { over = r; });
+  d.className = 'ld' + (ms ? '' : ' wait'); d.setAttribute('role', 'status'); d.style.setProperty('--d', (ms || 1100) + 'ms');
+  d.innerHTML = `<div>${LOADER}${text ? `<em>${esc(text)}</em>` : ''}</div>`; document.body.append(d);
+  const now = d._end = () => { if (d.classList.contains('out')) return; d.classList.add('out'); setTimeout(() => d.remove(), 350); over(); };
+  if (ms) { d.onclick = now; setTimeout(now, ms); }
+  return Object.assign(() => { setTimeout(now, Math.max(0, 900 - (performance.now() - from))); return gone; }, { now, gone });
+}
+
 /* ---------------- like an app: menu, tabs that stay in view, install ---------------- */
 document.addEventListener('click', e => {
   const m = $('#menu'); if (!m) return;
@@ -647,7 +669,7 @@ const wicket = (go, w = 150) => `<svg class="wkt ${go && !calm() ? 'go' : ''}" v
 function intro() {
   try { if (sessionStorage.getItem('msa_intro') || calm()) return; sessionStorage.setItem('msa_intro', '1'); } catch { return; }
   const d = document.createElement('div'); d.className = 'intro';
-  d.innerHTML = `<div class="intro-in"><img src="${LOGO}" alt=""><b>${APP_NAME}</b></div>`;
+  d.innerHTML = `<div class="intro-in"><img src="${LOGO}" alt=""><b>${APP_NAME}</b><div class="by">Powered by ${WM}</div></div>`;
   document.body.appendChild(d); const end = () => { d.classList.add('out'); setTimeout(() => d.remove(), 600); };
   d.onclick = end; setTimeout(end, 1700);
 }
@@ -1160,16 +1182,18 @@ function formOver(form) {
 const OVER = `<div class="over"><div class="over-t"><span></span><b></b></div><div class="pitch" aria-hidden="true"><img src="${BALL}" alt=""><svg viewBox="0 0 40 50"><g fill="#F4F7F5"><rect x="22" y="14" width="3.500" height="32"/><rect x="28" y="14" width="3.500" height="32"/><rect x="34" y="14" width="3.500" height="32"/></g><g class="bat"><rect x="13" y="-6" width="4" height="16" rx="2" fill="#1F1713"/><rect x="10" y="9" width="10" height="36" rx="3" fill="#E3BD83" stroke="#8A5A22"/></g></svg></div></div>`;
 
 /* ---- the page players open from WhatsApp ---- */
+let joinSeen = false;
 async function pageJoin(id, token) {
   const here = location.hash, still = () => location.hash === here, saved = 'msa_join_' + id, trial = inPractice({ auction: id });
   const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}${themeSwitch()}</div>${trial ? '<div class="alert alert-info"><b>Practice form.</b> Use made-up details. Nothing is sent, and no money is taken.</div>' : ''}${body}</main><footer class="by" aria-label="Powered by Matchstick Studios"><span>Powered by</span>${WM}</footer>`, true);
   const say = (a, h, p, extra = '') => frame(a, `<div class="card" style="text-align:center"><h2>${h}</h2><p class="muted">${p}</p>${extra}</div>`);
   if (!cloudOn() && !inPractice({ auction: id })) return say(null, 'Sign-up is not ready', 'The organiser has not connected it yet.');
+  const open = joinSeen ? null : loader(); joinSeen = true; // only when the link is opened, not each time the status is looked up
   render('<main class="wrap join"><p class="muted" style="text-align:center">Loading…</p></main>');
   let a, s = null;
   try { [a, s] = await Promise.all([ask('info', { auction: id || '' }), token ? ask('status', { auction: id, token }) : null]); }
-  catch (e) { if (still()) { say(null, 'Could not load this page', esc(e.message), '<button class="btn" id="again">Try again</button>'); $('#again').onclick = () => pageJoin(id, token); } return; }
-  if (!still()) return;
+  catch (e) { await open?.(); if (still()) { say(null, 'Could not load this page', esc(e.message), '<button class="btn" id="again">Try again</button>'); $('#again').onclick = () => pageJoin(id, token); } return; }
+  await open?.(); if (!still()) return;
   if (!a || (token && (!s || s.auction !== id))) return say(a, 'Link not found', 'Please check the link with the organiser.');
   document.title = 'Register · ' + a.name;
   const sp = sport(a.sport), fail = m => { const el = $('#jerr'); el.innerHTML = `<div class="alert alert-err shake" role="alert">${esc(m)}</div>`; el.scrollIntoView({ block: 'center' }); };
@@ -1177,7 +1201,9 @@ async function pageJoin(id, token) {
   const onSend = (form, busy, fn) => { form.onsubmit = async e => {
     e.preventDefault(); const b = form.querySelector('button'), label = b.textContent; if (b.disabled) return;
     b.disabled = true; b.textContent = busy; b.classList.add('busy'); form.querySelector('.over')?.classList.add('hit'); $('#jerr').innerHTML = '';
-    try { await fn(new FormData(form)); } catch (ex) { if (still()) fail(ex.message); }
+    let shown = null; const h = setTimeout(() => { shown = loader(0, busy); }, 450); // the ball is hit first, then the loader covers the wait
+    let bad = ''; try { await fn(new FormData(form)); } catch (ex) { bad = ex.message; }
+    clearTimeout(h); await shown?.(); if (bad && form.isConnected) fail(bad);
     b.disabled = false; b.textContent = label; b.classList.remove('busy'); form.querySelector('.over')?.classList.remove('hit');
   }; };
 
@@ -1931,7 +1957,10 @@ function importPlayers(t, sp, rows) {
 }
 
 /* ---------------- control room ---------------- */
+let liveSeen = false;
 function pageControl(t) {
+  if (!liveSeen && t.cur.status !== 'bidding' && !$('.intro')) loader(1000); // the first time only, and never over a player being sold
+  liveSeen = true;
   render(shell(`
   <div class="row between" style="margin-bottom:12px"><span class="muted" id="ctlHint">Choose a player. The bidding opens in a popup.</span><button class="btn btn-sm btn-ghost" id="openProj">📽️ Open big screen</button></div>
   <div class="cr"><div>
@@ -2100,13 +2129,14 @@ function pageProjector(t) {
   render(`<div class="gate" id="gate">🔊 Click anywhere to start the screen with sound<small>Press F for full screen</small></div>
   <div class="scr"><div class="hdr"><div class="tname">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<span>${esc(t.name)}</span></div><div class="hdr-r"><img class="pbrand" src="${LOGO}" alt=""><span class="live">Live auction</span></div></div>
   <div class="pmain" id="pmain"></div><div class="pfoot"><div class="ticker" id="ticker"></div>${WM}</div></div><div class="stamp" id="stamp"><div></div></div>`, true);
-  let last = null, sound = false;
-  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; if (!calm()) { const d = document.createElement('div'); d.className = 'dark'; document.body.appendChild(d); setTimeout(() => d.remove(), 1200); } };
+  let last = null, sound = false, brand = null;
+  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
   document.onkeydown = e => { if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
   const ph = (p, cls) => avatar(p.photo, p.name, cls, 'div');
   function draw() {
     t = T(tid) || null; if (!t) return; const s = stateOf(t), p = forScreen(s.player);
     if (last && s.v === last.v) return;
+    brand?.now(); // a bid is never hidden behind the loader
     const pm = $('#pmain'), changed = !last || (last.player?.id ?? null) !== (p?.id ?? null) || (last.bidStatus === 'idle') !== (s.bidStatus === 'idle');
     pm.classList.toggle('enter', changed);
     if (!p || s.bidStatus === 'idle') {
@@ -2120,6 +2150,7 @@ function pageProjector(t) {
         <div class="pbid"><div><div class="plbl">${L ? 'Current bid' : 'Starting at'}</div><div class="pamt" id="pamt">${money(s.bid)}</div></div>
         <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="--c:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;
     }
+    if (last && p && s.bidStatus === 'bidding' && last.player?.id !== p.id) { $('#stamp').className = 'stamp'; brand = loader(1200); brand.gone.then(() => { pm.classList.remove('enter'); void pm.offsetWidth; pm.classList.add('enter'); }); }
     $('#ticker').innerHTML = s.teams.map(tm => `<div class="tk" style="--c:${esc(tm.color)}"><b>${esc(tm.short)}</b><span>${money(tm.remaining)} · ${tm.count}/${t.maxSquad}</span><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (t.purse || 1) * 100))}%"><i></i></span></div>`).join('');
     if (last) {
       if (s.bidStatus !== last.bidStatus && (s.bidStatus === 'sold' || s.bidStatus === 'unsold')) {
