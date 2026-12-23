@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             unset($_SESSION['login_tries']);
             $_SESSION['uid'] = (int)$u['id'];
+            $to = (string)($_SESSION['after_login'] ?? ''); unset($_SESSION['after_login']);
+            if (preg_match('~^/(?![/\\\\])~', $to) && strpos($to, url()) === 0) { header('Location: ' . $to); exit; } // the page that asked for the login, on this site only
             redirect('dashboard.php');
         }
         $_SESSION['login_tries'] = $tries + 1;

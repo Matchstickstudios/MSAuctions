@@ -341,6 +341,17 @@ dialog.sheet { padding:0; }
 .pw { position:relative; display:block; } .pw input { width:100%; padding-right:52px; } .pw input::-ms-reveal { display:none; }
 .pw-eye { position:absolute; right:2px; top:50%; width:44px; height:44px; margin-top:-22px; padding:0; display:grid; place-items:center; border:0; border-radius:10px; background:none; color:var(--muted); cursor:pointer; } .pw-eye:hover { color:var(--text); }
 .pw-eye .cut { display:none; } .pw-eye[aria-pressed="true"] .cut { display:block; }
+/* ---- error pages: the ball stands in for every 0 ---- */
+.err { max-width:620px; margin:clamp(16px,6vh,64px) auto!important; padding:34px 26px 38px; text-align:center; overflow:hidden; }
+.err-n { display:flex; justify-content:center; align-items:center; gap:.05em; margin-bottom:.16em; font:800 clamp(6rem,26vw,10rem)/.86 var(--ff-display); color:var(--text); }
+.err-n img { width:.68em; height:.68em; animation:errBall .9s var(--ease) both; } .err-n img + img { animation-delay:.12s; }
+@keyframes errBall { from { opacity:0; transform:translateX(-2.2em) rotate(-540deg); } }
+.err .eyebrow { margin:0 auto 4px; color:var(--hi); } .err h1 { font-size:clamp(1.7rem,6vw,2.3rem); margin:0 0 10px; } .err p { margin:0 auto 20px; max-width:46ch; } .err .row { justify-content:center; }
+main.err-page { min-height:100dvh; display:grid; align-content:center; } .err-page .err { width:100%; margin-block:16px!important; } .err-page .by { display:flex; justify-content:center; align-items:center; gap:10px; color:var(--muted); } .err-page .by .wm { position:static; opacity:1; }
+.gate .btn { margin-top:3vh; font-size:max(16px,2.2vh); }
+/* phones: the way back to all auctions, beside the auction's name */
+.t-back { display:none; }
+@media (max-width:760px){ .t-back { display:grid; place-items:center; flex:none; width:44px; height:44px; margin:0 -8px 0 -12px; border-radius:50%; color:var(--text)!important; } .t-back svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; } }
 @media print { .tabbar,.fab { display:none!important; } .t-head { position:static; } }
 
 /* ---- parts only the standalone app has ---- */
@@ -388,6 +399,7 @@ body.ovl { background:#00b140; } /* green screen: remove it in OBS with a Chroma
 </head>
 <body>
 <div id="app"></div>
+<noscript><main class="wrap"><div class="card"><h1>StrikeBid needs JavaScript</h1><p>Turn on JavaScript in your browser settings, then load this page again.</p></div></main></noscript>
 <script>
 'use strict';
 /* =====================================================================
@@ -998,7 +1010,7 @@ async function logIn(email, password) {
     if (e.code !== 'user_session_already_exists') throw e;
     await account(at, 'DELETE', '/sessions/current'); return start();
   });
-  setSession({ ...at, cookies });
+  setSession({ ...at, cookies }); Net.ended = false; Net.code = '';
 }
 function logOut() { if (session) account(session, 'DELETE', '/sessions/current').catch(() => {}); setSession(null); picCache.clear(); }
 let passing = null; // several requests may need a new pass together: get it once
@@ -1044,8 +1056,13 @@ const Net = {
     if (!cloudOn() || !session) return this.show('');
     if (this.busy) { this.again = true; return; }
     this.busy = true;
-    try { await (navigator.locks ? navigator.locks.request('strikebid-online', () => this.round()) : this.round()); this.show(this.clash.size ? 'clash' : this.full ? 'full' : 'saved'); }
-    catch (e) { this.why = e.message; this.show(!session ? '' : !navigator.onLine || /^(No connection|Could not reach)/.test(e.message) ? 'offline' : 'error'); }
+    try { await (navigator.locks ? navigator.locks.request('strikebid-online', () => this.round()) : this.round()); this.show(this.clash.size ? 'clash' : this.full ? 'full' : 'saved'); this.code = ''; }
+    catch (e) {
+      const first = this.code !== e.code; this.why = e.message; this.code = e.code; const quiet = /^#\/(join|screen)/.test(location.hash) || $('dialog[open]') || unsaved();
+      if (!session) { this.ended = true; if (!quiet) toast('Your login has ended. Log in again to keep saving online.', true); }
+      else if (e.code === 'not_organiser' && first && !quiet) location.hash === '#/login' ? pageLogin() : go('#/login');
+      this.show(!session ? '' : !navigator.onLine || /^(No connection|Could not reach)/.test(e.message) ? 'offline' : 'error');
+    }
     this.busy = false;
     if (this.again) { this.again = false; this.soon(300); }
   },
@@ -1135,16 +1152,21 @@ function loginForm(done) {
   setTimeout(() => { const f = $('#cl'); if (f) f.onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(f), b = f.querySelector('.btn'); b.disabled = true;
     try { await logIn(fd.get('email').trim(), fd.get('password')); Net.soon(0); done(); }
-    catch (ex) { b.disabled = false; if ($('#cerr')) $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(ex.code === 'user_invalid_credentials' ? 'Wrong email or password.' : ex.message)}</div>`; }
+    catch (ex) { b.disabled = false; if ($('#cerr')) $('#cerr').innerHTML = `<div class="alert alert-err" role="alert">${esc(ex.code === 'user_invalid_credentials' ? 'Wrong email or password. Check the spelling of the email too.' : ex.status === 429 ? 'Too many tries with this email. Check that the email is spelled correctly. If it is, wait an hour and try again.' : ex.message)}</div>`; }
   }; });
-  return `<form class="card" id="cl" style="max-width:460px"><h2>Organiser login</h2><p class="muted">Log in to save every auction online and see it on any phone or computer. Use the user you made in Appwrite.</p><div id="cerr"></div>
+  return `<form class="card" id="cl" style="max-width:460px;margin:clamp(8px,4vh,40px) auto"><h2>Organiser login</h2><p class="muted">Log in to save every auction online and see it on any phone or computer.</p><div id="cerr">${Net.ended ? '<div class="alert alert-err" role="alert"><b>Your login has ended (error 401).</b> Log in again. Your auctions are safe in this browser.</div>' : ''}</div>
       <div class="field"><label for="ce">Email</label><input type="email" id="ce" name="email" required autocomplete="username"></div><div class="field"><label for="cp">Password</label><span class="pw"><input type="password" id="cp" name="password" required autocomplete="current-password"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="cut" d="M4 4l16 16"/></svg></button></span></div>
-      <button class="btn">Log in</button></form>`;
+      <button class="btn btn-lg" style="width:100%">Log in</button><p class="muted small" style="margin:14px 0 0">Forgot the password? Ask the person who gave you this login to set a new one.</p></form>`;
 }
 function pageLogin() {
   if (!cloudOn()) return go('#/');
   if (!session) return render(shell(loginForm(() => go('#/'))));
-  render(shell(`<div class="card" style="max-width:560px"><h2>Online saving is on</h2><p id="netWhy">${esc(Net.explain())}</p>
+  if (Net.code === 'not_organiser') {
+    render(shell(errCard(403, 'No ball', 'This login is not an organiser', 'The email and password are right, but this login may not manage auctions. Ask the person who runs the site to give it organiser access, then press Try again.', '<button class="btn btn-lg" id="eTry">Try again</button><button class="btn btn-lg btn-ghost" id="eOut">Use another login</button>')));
+    $('#eTry').onclick = async e => { e.target.disabled = true; Net.code = ''; await pass(true).catch(() => {}); await Net.run(); if (session && Net.code !== 'not_organiser') go('#/'); else pageLogin(); };
+    $('#eOut').onclick = () => { logOut(); clearTimeout(Net.timer); Net.state = Net.code = ''; pageLogin(); }; return;
+  }
+  render(shell(`<div class="card" style="max-width:560px;margin-inline:auto"><h2>Online saving is on</h2><p id="netWhy">${esc(Net.explain())}</p>
     <p class="muted small">Log out on a computer that other people use. Auctions already on it stay there until you delete them.</p>
     <div class="row"><button class="btn" id="netNow">Save now</button><button class="btn btn-ghost" id="netOut">Log out</button></div></div>`));
   $('#netNow').onclick = () => Net.soon(0); $('#netOut').onclick = async () => { if (['saving', 'offline', 'error'].includes(Net.state) && !await sure('Your latest changes are not saved online yet. They stay in this browser.', 'Log out', { title: 'Log out now?' })) return; logOut(); clearTimeout(Net.timer); Net.state = ''; go('#/'); };
@@ -1197,14 +1219,14 @@ async function pageJoin(id, token) {
   const here = location.hash, still = () => location.hash === here, saved = 'msa_join_' + id, trial = inPractice({ auction: id });
   const frame = (a, body) => render(`<main class="wrap join"><div class="card banner"><h1>${esc(a?.name || APP_NAME)}</h1>${a ? `<p style="margin:8px 0 0">Player registration${a.date ? ' · Auction on ' + esc(new Date(a.date).toDateString()) : ''}${a.venue ? ' · ' + esc(a.venue) : ''}</p>` : ''}${themeSwitch()}</div>${trial ? '<div class="alert alert-info"><b>Practice form.</b> Use made-up details. Nothing is sent, and no money is taken.</div>' : ''}${body}</main><footer class="by" aria-label="Powered by Matchstick Studios"><span>Powered by</span>${WM}</footer>`, true);
   const say = (a, h, p, extra = '') => frame(a, `<div class="card" style="text-align:center"><h2>${h}</h2><p class="muted">${p}</p>${extra}</div>`);
-  if (!cloudOn() && !inPractice({ auction: id })) return say(null, 'Sign-up is not ready', 'The organiser has not connected it yet.');
+  if (!cloudOn() && !inPractice({ auction: id })) return errPage(503, 'Not started yet', 'Sign-up is not ready', 'The organiser has not connected it yet. Please try again later.', '');
   const open = joinSeen ? null : loader(); joinSeen = true; // only when the link is opened, not each time the status is looked up
   render('<main class="wrap join"><p class="muted" style="text-align:center">Loading…</p></main>');
   let a, s = null;
   try { [a, s] = await Promise.all([ask('info', { auction: id || '' }), token ? ask('status', { auction: id, token }) : null]); }
-  catch (e) { await open?.(); if (still()) { say(null, 'Could not load this page', esc(e.message), '<button class="btn" id="again">Try again</button>'); $('#again').onclick = () => pageJoin(id, token); } return; }
+  catch (e) { await open?.(); if (still()) { errPage(503, 'Rain stopped play', 'Could not load this page', esc(e.message), '<button class="btn btn-lg" id="again">Try again</button>'); $('#again').onclick = () => pageJoin(id, token); } return; }
   await open?.(); if (!still()) return;
-  if (!a || (token && (!s || s.auction !== id))) return say(a, 'Link not found', 'Please check the link with the organiser.');
+  if (!a || (token && (!s || s.auction !== id))) { errPage(404, 'Clean bowled', token && a ? 'Registration not found' : 'Link not found', token && a ? 'We could not find this registration. Ask the organiser, or fill in the form again.' : 'This sign-up link is wrong, or the auction was removed. Ask the organiser to send the link again.', `${token && a ? `<a class="btn btn-lg" href="${esc(joinUrl(id))}">Open the form</a>` : ''}<button class="btn btn-lg ${token && a ? 'btn-ghost' : ''}" id="again">Try again</button>`); $('#again').onclick = () => pageJoin(id, token); return; }
   document.title = 'Register · ' + a.name;
   const sp = sport(a.sport), fail = m => { const el = $('#jerr'); el.innerHTML = `<div class="alert alert-err shake" role="alert">${esc(m)}</div>`; el.scrollIntoView({ block: 'center' }); };
   /** Run a form's work once, with the button locked. */
@@ -1371,7 +1393,7 @@ async function pageSignups(t) {
         <button class="btn ${a.open ? 'btn-ghost' : ''}" id="tog">${a.open ? 'Close registration' : 'Open registration'}</button><button class="btn btn-ghost" id="se">Change fee or UPI ID</button></div>
       ${t.practice || /^https:/.test(location.href) ? '' : '<div class="alert alert-info" style="margin:14px 0 0">You opened the app from this computer, so this link will not work on phones. Open the app from its web address and share the link from there.</div>'}`}</div>
   ${a ? `<div class="card"><div class="row between"><div class="tabs" style="margin:0">${tabs.map(([k, l, st]) => `<a class="${tab === k ? 'active' : ''}" data-su="${k}" role="button" tabindex="0">${l} (${by(st).length})</a>`).join('')}</div><button class="btn btn-sm btn-ghost" id="rf">Refresh</button></div>
-    ${missing.length ? `<div class="alert alert-info" style="margin-top:14px"><div class="row between"><span>${missing.length} approved player(s) are not in this browser's player list.</span><button class="btn btn-sm" id="bring">Add them</button></div></div>` : ''}
+    ${missing.length ? `<div class="alert alert-info" style="margin-top:14px"><div class="row between"><span>${missing.length} approved ${missing.length === 1 ? 'player is' : 'players are'} not in this browser's player list.</span><button class="btn btn-sm" id="bring">Add them</button></div></div>` : ''}
     ${tab === 'submitted' && a.fee && shown.length ? `<div class="row small" style="margin-top:14px"><span>Check many at once with your bank statement (CSV):</span><input type="file" id="bank" accept=".csv,.txt,.xls,.tsv" style="max-width:260px" aria-label="Bank statement"></div>${ui.bank ? `<div class="row" style="margin-top:10px"><button class="btn btn-ok btn-sm" id="bankok" ${shown.some(s => ui.bank[s.id]?.[0] === 'ok') ? '' : 'disabled'}>Approve the ${shown.filter(s => ui.bank[s.id]?.[0] === 'ok').length} found</button><span class="small muted">The file stays on this computer.</span></div>` : ''}` : ''}
     ${tab === 'unpaid' && shown.length ? '<p class="muted small">These players have not finished, or you did not approve their payment. If someone paid you in cash, approve them here.</p>' : ''}
     ${shown.length ? shown.map(s => `<div class="su-row"><span class="avatar" data-pic="${esc(s.id)}-p">${esc(initials(s.name))}</span>
@@ -1542,6 +1564,21 @@ function qrSvg(text) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Payment QR code"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path d="${d}"/></svg>`;
 }
 
+/* ---------------- error pages ---------------- */
+/** One look for everything that can go wrong: a number, what happened, and a way on. h and p are plain text; buttons is HTML. */
+const errCard = (code, word, h, p, buttons) => `<section class="card err"><div class="err-n" aria-hidden="true">${String(code).replace(/./g, c => (c === '0' ? `<img src="${BALL}" alt="">` : c))}</div>
+  <p class="eyebrow">${word} · Error ${code}</p><h1>${h}</h1><p class="muted">${p}</p><div class="row">${buttons}</div></section>`;
+/** An error page with nothing around it, for screens and for when the page itself broke. */
+const errPage = (...a) => { document.body.className = ''; render(`<main class="wrap err-page">${errCard(...a)}<div class="by"><span>Powered by</span>${WM}</div></main>`, true); };
+const HOME = '<a class="btn btn-lg" href="#/">Go to My Auctions</a>';
+function crashed(e) {
+  console.error(e); document.title = 'Error · ' + APP_NAME;
+  errPage(500, 'Rain stopped play', 'Something went wrong on this page', 'Your auctions are safe in this browser. Load the page again. If it keeps happening, download a backup and send it to Matchstick Studios.',
+    `<button class="btn btn-lg" id="eAgain">Load again</button><a class="btn btn-lg btn-ghost" href="#/">My Auctions</a><button class="btn btn-lg btn-ghost" id="eSave">Download backup</button>`);
+  $('#eAgain').onclick = () => location.reload();
+  $('#eSave').onclick = () => download('strikebid-backup-' + new Date().toISOString().slice(0, 10) + '.json', localStorage.getItem(STORE) || '{}', 'application/json');
+}
+
 /* ---------------- router & layout ---------------- */
 const go = h => { location.hash = h; };
 let ui = {}; // per-page UI state (editing ids, filters)
@@ -1550,14 +1587,15 @@ window.addEventListener('hashchange', async () => {
   if (me && to !== me.at) { history.replaceState(null, '', me.at); if (await leaveOk()) { me.done = true; go(to); } return; }
   ui = {}; route(); scrollTo(0, 0);
 });
-function route() {
+function route() { try { openPage(); } catch (e) { crashed(e); } }
+function openPage() {
   document.title = PAGE_TITLE;
   onExternalChange = () => {};
   document.body.className = '';
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [a, id, tab] = parts;
   const app = $('#app'); app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); clearTimeout(app._h); app._h = setTimeout(() => app.classList.remove('enter'), 900);
-  if (a === 'screen') { const t = T(id); if (!t) return render('<main class="wrap"><p>Auction not found.</p></main>'); return tab === 'overlay' ? pageOverlay(t) : pageProjector(t); }
+  if (a === 'screen') { const t = T(id); if (!t) return errPage(404, 'Clean bowled', 'There is no auction on this screen', 'It was deleted, or this screen was opened in a different browser. Open the big screen again from the Live auction page.', HOME); return tab === 'overlay' ? pageOverlay(t) : pageProjector(t); }
   if (a === 'join') return pageJoin(id, tab);
   if (a === 'new') return pageForm(null);
   if (a === 'login') return pageLogin();
@@ -1566,9 +1604,10 @@ function route() {
     return location.replace(to);
   }
   if (a === 't') {
-    const t = T(id); if (!t) return go('#/');
+    const t = T(id); if (!t) { document.title = 'Not found · ' + APP_NAME; return render(shell(errCard(404, 'Clean bowled', 'This auction is not here', 'It may have been deleted, or it was made in a different browser.' + (cloudOn() && !session ? ' If you saved it online, log in to see it.' : ''), HOME + (cloudOn() && !session ? '<a class="btn btn-lg btn-ghost" href="#/login">Log in</a>' : '')))); }
     return ({ overview: pageOverview, settings: pageForm, teams: pageTeams, players: pagePlayers, control: pageControl, results: pageResults, ...(cloudOn() ? { signups: pageSignups } : {}) }[tab] || pageOverview)(t);
   }
+  if (a) { document.title = 'Not found · ' + APP_NAME; return render(shell(errCard(404, 'Clean bowled', 'This page does not exist', 'The link may be old or typed wrongly.', HOME))); }
   pageDashboard();
 }
 /** Screens for the venue and the stream place the watermark themselves. */
@@ -1604,7 +1643,7 @@ function shell(body, t = null, tab = '') {
   const tabs = [['overview', 'Overview'], ['teams', 'Teams'], ['players', 'Players'], ...(cloudOn() || t?.practice ? [['signups', 'Sign-ups']] : []), ['control', 'Live auction'], ['results', 'Results'], ['settings', 'Settings']];
   return `<header class="topbar"><a class="brand" href="#/" title="${APP_NAME}"><img src="${LOGO}" alt="">${WORD}</a>
     <nav>${themeSwitch()}${Net.pill()}<a href="#/">My Auctions</a><a class="btn btn-sm" href="#/new">+ New auction</a></nav></header>
-  ${t ? `<div class="t-head"><div class="wrap"><div class="t-title">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
+  ${t ? `<div class="t-head"><div class="wrap"><div class="t-title"><a class="t-back" href="#/" aria-label="Back to My Auctions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
     <div><h1>${esc(t.name)}</h1><span class="badge badge-${t.status}" id="hdrBadge">${t.status}</span></div></div>
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
   <main class="wrap">${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
@@ -1823,7 +1862,7 @@ function pagePlayers(t) {
     <div class="row"><button class="btn btn-sm not-sm" data-new>+ Add player</button><button class="btn btn-sm btn-ghost" id="tpl">⬇ Excel template</button><label class="btn btn-sm btn-ghost" style="margin:0">📥 Import CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label></div></div>
     <div class="row" style="margin:14px 0"><input type="search" id="q" value="${esc(f.q)}" placeholder="Search name, city, phone" style="max-width:260px">
       <select id="catf" style="max-width:200px"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-    ${noConsent ? `<div class="alert alert-info">${noConsent} player(s) have no consent recorded. Their details will still show on the big screen, so please ask them before the auction.</div>` : ''}
+    ${noConsent ? `<div class="alert alert-info">${noConsent} ${noConsent === 1 ? 'player has' : 'players have'} no consent recorded. Their details will still show on the big screen, so please ask them before the auction.</div>` : ''}
     ${f.status === 'archived' ? '<p class="muted small">Archived players keep all their details, but take no part in the auction.</p>' : ''}${!list.length ? `<p class="muted">${f.status === 'archived' ? 'Nobody is archived.' : 'No players here yet. Add one, or import a CSV saved from Excel.'}</p>` : `<div class="table-wrap"><table class="rows"><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
     ${list.map(p => `<tr><td class="muted no-sm">${p.order || ''}</td><td><div class="row" style="flex-wrap:nowrap">${avatar(p.photo, p.name)}<div><b>${esc(p.name)}</b>
       <div class="muted small">${esc([p.role, ...Object.values(p.extra || {}).filter(v => v && v !== 'None'), p.city, p.age ? p.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div>
@@ -2136,15 +2175,15 @@ function pageResults(t) {
 function pageProjector(t) {
   const tid = t.id;
   document.body.className = 'proj'; document.title = t.name + ' · Live Auction';
-  render(`<div class="gate" id="gate">🔊 Click anywhere to start the screen with sound<small>Press F for full screen</small></div>
+  render(`<div class="gate" id="gate">🔊 Click anywhere to start the screen with sound<small>Press F for full screen</small><a class="btn btn-ghost" href="#/t/${tid}/control">← Back to the auction</a></div>
   <div class="scr"><div class="hdr"><div class="tname">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<span>${esc(t.name)}</span></div><div class="hdr-r"><img class="pbrand" src="${LOGO}" alt=""><span class="live">Live auction</span></div></div>
   <div class="pmain" id="pmain"></div><div class="pfoot"><div class="ticker" id="ticker"></div>${WM}</div></div><div class="stamp" id="stamp"><div></div></div>`, true);
   let last = null, sound = false, brand = null;
-  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
+  $('#gate').onclick = e => { if (e.target.closest('a')) { if (opener) { e.preventDefault(); close(); } return; } $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
   document.onkeydown = e => { if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
   const ph = (p, cls) => avatar(p.photo, p.name, cls, 'div');
   function draw() {
-    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = forScreen(s.player);
+    t = T(tid) || null; if (!t) return route(); const s = stateOf(t), p = forScreen(s.player);
     if (last && s.v === last.v) return;
     brand?.now(); // a bid is never hidden behind the loader
     const pm = $('#pmain'), changed = !last || (last.player?.id ?? null) !== (p?.id ?? null) || (last.bidStatus === 'idle') !== (s.bidStatus === 'idle');
@@ -2183,7 +2222,7 @@ function pageOverlay(t) {
   render(`<div class="bar" id="bar"><div class="ph" id="oph"></div><div class="info"><div class="cat" id="ocat"></div><div class="nm" id="onm"></div><div class="sub" id="osub"></div></div>
     <div class="bid"><small id="obl"></small><b id="oamt"></b><span class="tm" id="otm"></span></div></div><div class="oticker" id="otk"></div>${WM}`, true);
   function draw() {
-    t = T(tid) || null; if (!t) return; const s = stateOf(t), p = forScreen(s.player), bar = $('#bar');
+    t = T(tid) || null; if (!t) return $('#app').replaceChildren(); /* never an error on the live video */ const s = stateOf(t), p = forScreen(s.player), bar = $('#bar');
     if (!p || s.bidStatus === 'idle') bar.className = 'bar';
     else {
       bar.className = 'bar on ' + (s.bidStatus === 'sold' ? 'sold' : s.bidStatus === 'unsold' ? 'unsold' : '');

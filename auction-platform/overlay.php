@@ -2,7 +2,7 @@
 /** Transparent lower-third for OBS / vMix. Add as a Browser Source, 1920x1080. */
 require __DIR__ . '/includes/bootstrap.php';
 $t = tournament_by_key((string)($_GET['k'] ?? ''));
-if (!$t) { http_response_code(404); exit('Auction not found.'); }
+if (!$t) stop_page(404, 'Clean bowled', 'There is no auction for this overlay', 'The link is wrong, or the auction was deleted. Copy the overlay link again from the Links page.', ['Home' => url('index.php')]);
 ?><!DOCTYPE html>
 <html lang="en" style="color-scheme:normal"><!-- keeps the background transparent in OBS -->
 <head>

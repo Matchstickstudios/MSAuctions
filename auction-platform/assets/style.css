@@ -330,6 +330,17 @@ dialog.sheet { padding:0; }
 .pw { position:relative; display:block; } .pw input { width:100%; padding-right:52px; } .pw input::-ms-reveal { display:none; }
 .pw-eye { position:absolute; right:2px; top:50%; width:44px; height:44px; margin-top:-22px; padding:0; display:grid; place-items:center; border:0; border-radius:10px; background:none; color:var(--muted); cursor:pointer; } .pw-eye:hover { color:var(--text); }
 .pw-eye .cut { display:none; } .pw-eye[aria-pressed="true"] .cut { display:block; }
+/* ---- error pages: the ball stands in for every 0 ---- */
+.err { max-width:620px; margin:clamp(16px,6vh,64px) auto!important; padding:34px 26px 38px; text-align:center; overflow:hidden; }
+.err-n { display:flex; justify-content:center; align-items:center; gap:.05em; margin-bottom:.16em; font:800 clamp(6rem,26vw,10rem)/.86 var(--ff-display); color:var(--text); }
+.err-n img { width:.68em; height:.68em; animation:errBall .9s var(--ease) both; } .err-n img + img { animation-delay:.12s; }
+@keyframes errBall { from { opacity:0; transform:translateX(-2.2em) rotate(-540deg); } }
+.err .eyebrow { margin:0 auto 4px; color:var(--hi); } .err h1 { font-size:clamp(1.7rem,6vw,2.3rem); margin:0 0 10px; } .err p { margin:0 auto 20px; max-width:46ch; } .err .row { justify-content:center; }
+main.err-page { min-height:100dvh; display:grid; align-content:center; } .err-page .err { width:100%; margin-block:16px!important; } .err-page .by { display:flex; justify-content:center; align-items:center; gap:10px; color:var(--muted); } .err-page .by .wm { position:static; opacity:1; }
+.gate .btn { margin-top:3vh; font-size:max(16px,2.2vh); }
+/* phones: the way back to all auctions, beside the auction's name */
+.t-back { display:none; }
+@media (max-width:760px){ .t-back { display:grid; place-items:center; flex:none; width:44px; height:44px; margin:0 -8px 0 -12px; border-radius:50%; color:var(--text)!important; } .t-back svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; } }
 @media print { .tabbar,.fab { display:none!important; } .t-head { position:static; } }
 
 /* ---- pages only the website has ---- */

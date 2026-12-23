@@ -1,6 +1,11 @@
 Options -Indexes
 DirectoryIndex index.php
 
+# Error pages. If the site is in a subfolder, put the folder in front, for example /auction/error.php
+ErrorDocument 403 /error.php
+ErrorDocument 404 /error.php
+ErrorDocument 500 /error.php
+
 # Block direct access to internal files
 <FilesMatch "^(config\.php|install\.sql|README\.md)$">
   Require all denied

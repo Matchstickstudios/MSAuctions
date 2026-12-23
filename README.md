@@ -47,7 +47,7 @@ an optional Payment ID and screenshot, and approval in the **Sign-ups** tab. The
 5. Add a **Web** platform with the hostname of your site, for example `matchstickstudios.github.io` (needed for the organiser login).
 6. Copy the function's web address from its **Domains** tab into `CLOUD` near the top of the script in `MatchstickAuctions.html`.
    It is meant to be public. Never put an API key or password in that file.
-7. Publish the file as `index.html`, together with `manifest.webmanifest`, `sw.js` and the `icon-*.png` files beside it (they make the site installable). Open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
+7. Publish the file as `index.html`, together with `manifest.webmanifest`, `sw.js`, `404.html` and the `icon-*.png` files beside it (they make the site installable; `404.html` is what GitHub Pages shows for a wrong address). Open it from its web address, open your auction's **Sign-ups** tab, log in and create the link.
    The first login makes the tables and the picture storage.
 
 ### Online saving

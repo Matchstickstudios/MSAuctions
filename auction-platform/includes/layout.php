@@ -33,6 +33,42 @@ function brand_loader(int $ms = 1000): void { ?>
 <div class="ld auto" role="status" style="--d:<?= $ms ?>ms"><div><svg viewBox="0 0 60 104" aria-hidden="true"><path class="fl" d="M31 0c3 17-11 26-20 41C1 58 0 76 10 90c3 5 7 8 12 10-7-14-4-26 4-37 7 8 13 17 11 28-1 4-2 7-4 10 12-4 21-14 23-27 3-20-9-31-17-43C32 21 30 11 31 0Z" fill="#F36A21"/><path d="M22 100c-3-13 0-23 6-32 6 8 9 15 7 24-1 4-2 6-4 9Z" fill="#FFF"/></svg><small>Powered by</small><b>Matchstick</b><i>studios</i><span class="burn"><u></u></span></div></div>
 <?php }
 
+/** One look for everything that can go wrong: a number, what happened, and a way on. $links: label => address. */
+function err_card(int $code, string $word, string $title, string $text, array $links = []): void { ?>
+<section class="card err"><div class="err-n" aria-hidden="true"><?php foreach (str_split((string)$code) as $c) echo $c === '0' ? '<img src="' . e(asset('ball.svg')) . '" alt="">' : $c; ?></div>
+  <p class="eyebrow"><?= e($word) ?> · Error <?= $code ?></p><h1><?= e($title) ?></h1><p class="muted"><?= e($text) ?></p>
+  <div class="row"><?php $first = true; foreach ($links as $label => $href): ?><a class="btn btn-lg <?= $first ? '' : 'btn-ghost' ?>" href="<?= e($href) ?>"><?= e($label) ?></a><?php $first = false; endforeach; ?></div></section>
+<?php }
+
+/** Stop with an error page. It needs no database, so it also works when the database is down. The api/ files answer in JSON. */
+function stop_page(int $code, string $word, string $title, string $text, array $links = []): void {
+    while (ob_get_level() > 0) ob_end_clean();
+    if (strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false) json_out(['ok' => false, 'error' => $title . '. ' . $text], $code);
+    if (!headers_sent()) { http_response_code($code); header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); } ?><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
+<?php head_assets(); theme_start(); ?>
+</head>
+<body><main class="wrap err-page"><?php err_card($code, $word, $title, $text, $links); ?><div class="by"><span>Powered by</span><?php watermark(); ?></div></main></body>
+</html>
+<?php exit;
+}
+/** The address of this page, to load it again. */
+function here(): string { return (string)($_SERVER['REQUEST_URI'] ?? url()); }
+
+// Anything unexpected: written to the server's log, never shown to the visitor.
+if (PHP_SAPI !== 'cli') ob_start(); // keeps a half-made page back, so an error page can replace it
+if (PHP_SAPI !== 'cli') set_exception_handler(function (Throwable $ex): void {
+    error_log((string)$ex);
+    if ($ex instanceof PDOException && in_array((int)($ex->errorInfo[1] ?? $ex->getCode()), [1040, 1044, 1045, 1049, 2002, 2003, 2006], true))
+        stop_page(503, 'Rain stopped play', 'The site is not ready', 'The database is not answering. Please try again in a few minutes.', ['Try again' => here()]);
+    stop_page(500, 'Rain stopped play', 'Something went wrong', 'Nothing you saved is lost. Please try again. If it keeps happening, tell the organiser.', ['Try again' => here(), 'Home' => url('index.php')]);
+});
+
 /** The small pictures in the tab bar and menu (same as the standalone app). */
 function ico(string $k): string {
     static $all = [
@@ -123,7 +159,7 @@ function page_header(string $title, ?array $t = null, string $tab = ''): void {
 <?php if ($t): $id = (int)$t['id']; ?>
 <div class="t-head">
   <div class="wrap t-head-in">
-    <div class="t-title">
+    <div class="t-title"><a class="t-back" href="<?= e(url('dashboard.php')) ?>" aria-label="Back to My Auctions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
       <?php if ($t['logo']): ?><img src="<?= e(url($t['logo'])) ?>" alt=""><?php else: ?><span class="t-icon"><?= sport($t['sport'])['icon'] ?></span><?php endif; ?>
       <div><h1><?= e($t['name']) ?></h1><span class="badge badge-<?= e($t['status']) ?>"><?= e(ucfirst($t['status'])) ?></span></div>
     </div>

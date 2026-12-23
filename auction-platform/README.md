@@ -12,6 +12,7 @@ from a control room. Projector screen, OBS overlay and team-owner phone bidding 
 1. Upload the whole folder to your hosting (e.g. `public_html/`).
 2. Edit `config.php`: set `APP_NAME`, the database name/user/password, and `BASE_URL`
    (`''` if the site is at the domain root, or `'/auction'` for a subfolder).
+   For a subfolder, also put it in front of the three `ErrorDocument` lines in `.htaccess` (the 403, 404 and 500 pages).
 3. Open `https://yourdomain/install.php` once. It creates the tables.
 4. **Delete `install.php`** from the server.
 5. Open the site straight away and create your organiser account. Sign-up closes after the first account

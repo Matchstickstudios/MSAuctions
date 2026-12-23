@@ -3,7 +3,7 @@
 require __DIR__ . '/../includes/bootstrap.php';
 $key = (string)($_GET['k'] ?? '');
 $t = tournament_by_key($key);
-if (!$t) { http_response_code(404); exit('Auction not found. Check the link you were sent.'); }
+if (!$t) stop_page(404, 'Clean bowled', 'Link not found', 'This bidding link is wrong, or the auction was deleted. Ask the organiser to send the link again.', ['Try again' => here()]);
 $tid = (int)$t['id'];
 $pdo = db();
 

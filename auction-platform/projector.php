@@ -1,7 +1,8 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 $t = tournament_by_key((string)($_GET['k'] ?? ''));
-if (!$t) { http_response_code(404); exit('Auction not found.'); }
+if (!$t) stop_page(404, 'Clean bowled', 'There is no auction on this screen', 'The link is wrong, or the auction was deleted. Open the big screen again from the Links page.', ['Home' => url('index.php')]);
+$u = current_user();
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,7 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
 <script src="<?= e(asset('app.js')) ?>"></script>
 </head>
 <body class="proj">
-<div class="gate" id="gate">🔊 Click anywhere to start the screen with sound<small>Press F for full screen</small></div>
+<div class="gate" id="gate">🔊 Click anywhere to start the screen with sound<small>Press F for full screen</small><?php if ($u && (int)$u['id'] === (int)$t['user_id']): ?><a class="btn btn-ghost" href="<?= e(url('control.php?t=' . (int)$t['id'])) ?>">← Back to the auction</a><?php endif; ?></div>
 <div class="scr">
   <div class="hdr">
     <div class="tname"><?php if ($t['logo']): ?><img src="<?= e(url($t['logo'])) ?>" alt=""><?php endif; ?><span><?= e($t['name']) ?></span></div>
@@ -25,7 +26,7 @@ if (!$t) { http_response_code(404); exit('Auction not found.'); }
 <div class="stamp" id="stamp"><div></div></div>
 <script>
   let last = null, sound = false, brand = null;
-  $('#gate').onclick = () => { $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
+  $('#gate').onclick = e => { if (e.target.closest('a')) { if (opener) { e.preventDefault(); close(); } return; } $('#gate').remove(); Sfx.on(); sound = true; brand = loader(1900); };
   document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } });
 
   function photo(p, cls) { return p.photo ? `<img class="${cls}" src="${esc(p.photo)}" alt="">` : `<div class="${cls}">${esc(initials(p.name))}</div>`; }

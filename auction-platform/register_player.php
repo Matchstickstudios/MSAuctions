@@ -4,7 +4,7 @@ require __DIR__ . '/includes/bootstrap.php';
 require __DIR__ . '/includes/player_fields.php';
 $key = (string)($_GET['k'] ?? '');
 $t = tournament_by_key($key);
-if (!$t) { http_response_code(404); exit('Registration link not found.'); }
+if (!$t) stop_page(404, 'Clean bowled', 'Link not found', 'This sign-up link is wrong, or the auction was removed. Ask the organiser to send the link again.', ['Try again' => here()]);
 $sport = sport($t['sport']);
 $fee = (int)$t['reg_fee'];
 $err = '';
@@ -16,7 +16,7 @@ if (!empty($_GET['p'])) {
     $st = db()->prepare('SELECT * FROM players WHERE reg_token = ? AND tournament_id = ?');
     $st->execute([(string)$_GET['p'], $t['id']]);
     $p = $st->fetch() ?: null;
-    if (!$p) { http_response_code(404); exit('This registration was not found. Please contact the organiser.'); }
+    if (!$p) stop_page(404, 'Clean bowled', 'Registration not found', 'We could not find this registration. Ask the organiser, or fill in the form again.', ['Open the form' => url('register_player.php?k=' . $t['public_key'])]);
 }
 $self = 'register_player.php?k=' . $t['public_key'];
 $payOpen = $p && $p['status'] === 'pending' && in_array($p['pay_status'], ['unpaid', 'rejected'], true); // the player can (still) send payment details

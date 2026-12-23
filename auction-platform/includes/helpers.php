@@ -32,8 +32,7 @@ function csrf_field(): string { return '<input type="hidden" name="csrf" value="
 function csrf_check(): void {
     $sent = $_POST['csrf'] ?? ($_SERVER['HTTP_X_CSRF'] ?? '');
     if (!is_string($sent) || !hash_equals(csrf_token(), $sent)) {
-        http_response_code(419);
-        exit('Session expired. Go back, refresh the page and try again.');
+        stop_page(419, 'Bad light', 'This page was open too long', 'For your safety it has to be loaded again. What you typed last was not saved.', ['Load the page again' => here()]);
     }
 }
 
@@ -56,7 +55,10 @@ function current_user(): ?array {
 }
 function require_login(): array {
     $u = current_user();
-    if (!$u) { flash('err', 'Please log in first.'); redirect('login.php'); }
+    if (!$u) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') $_SESSION['after_login'] = here(); // back to this page after logging in
+        flash('err', 'Please log in to open this page.'); redirect('login.php');
+    }
     return $u;
 }
 
@@ -72,7 +74,7 @@ function own_tournament($id): array {
     $st = db()->prepare('SELECT * FROM tournaments WHERE id = ? AND user_id = ?');
     $st->execute([(int)$id, $u['id']]);
     $t = $st->fetch();
-    if (!$t) { http_response_code(404); exit('Tournament not found.'); }
+    if (!$t) stop_page(404, 'Clean bowled', 'This auction is not here', 'It may have been deleted, or it belongs to another login.', ['Go to My Auctions' => url('dashboard.php')]);
     return $t;
 }
 

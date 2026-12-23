@@ -311,6 +311,7 @@ function pollState(url, onState, interval = 1000) {
     busy = true;
     try {
       const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'v=' + v, { cache: 'no-store', credentials: 'same-origin' });
+      if (r.status === 404 && !document.body.classList.contains('ovl')) return location.reload(); // the auction was deleted: show that, but never on the live video
       if (r.ok) {
         const s = await r.json();
         if (!s.same) { v = s.v; onState(s); }
