@@ -820,7 +820,7 @@ let holdSave = false; // many steps at once are saved together at the end
 function save() {
   if (holdSave) return;
   DB.tournaments.forEach(t => { t.cid ||= t.league ? 'practiceleague' : t.sample ? 'practicesample' : hexId(8); }); // the auction's name online
-  try { localStorage.setItem(STORE, JSON.stringify(DB)); }
+  try { Net.put(STORE, JSON.stringify(DB)); }
   catch (e) { toast('Browser storage is full. Use smaller photos or delete old auctions (back up first).', true); throw e; }
   Net.soon();
 }
@@ -831,6 +831,9 @@ function reload() {
   DB.tournaments = DB.tournaments.map(n => { const o = old.find(x => x.id === n.id); if (!o) return n; Object.keys(o).forEach(k => delete o[k]); return Object.assign(o, n); });
 }
 const newId = () => DB.seq++;
+/** A number for a new player, team or category. It comes from the clock, so two devices never give the same one. */
+let lastItem = 0;
+const itemId = () => (lastItem = Math.max(lastItem + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)));
 const T = id => DB.tournaments.find(t => t.id === +id);
 // Other windows (projector/overlay) re-read data when this window saves.
 /* Installed on a phone or computer, the site opens in its own window, and also without internet. The files next to this one are needed for that. */
@@ -1126,11 +1129,45 @@ const joinUrl = (id, token) => appUrl('#/join/' + id + (token ? '/' + token : ''
 /* ---------------- online saving ----------------
    Every auction is kept in this browser first, so bidding never waits for the internet, and then saved online.
    An auction is the same online under its "cid". SYNCED remembers, for this browser, which online save each auction came from. */
-const SYNCED = 'strikebid_online';
+const SYNCED = 'strikebid_online', BASE = 'strikebid_base_';
+/** Two devices changed one auction since the save they both know (base). Put both sets of changes together.
+    Throws when they cannot both be true, for example one player sold to two teams: then the organiser chooses. */
+function mergeSaves(base, mine, theirs) {
+  const sorted = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x)), same = (a, b) => sorted(a) === sorted(b);
+  const no = () => { throw new Error('Both changed'); }, one = (b, m, t) => (same(m, b) || same(m, t) ? t : same(t, b) ? m : no());
+  const fields = (b, m, t, special = {}) => { const o = {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = (special[k] || one)(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
+  const sale = p => ['status', 'team', 'price', 'icon'].map(k => p[k] ?? null);
+  // A deleted one stays deleted, except a player who was sold or changed team on the other device in the meantime.
+  const list = (b = [], m = [], t = []) => {
+    const at = l => new Map(l.map(x => [x.id, x])), B = at(b), M = at(m), here = at(t), gone = (x, was) => { if (!same(sale(x), sale(was))) no(); };
+    return [...t.flatMap(x => { const y = M.get(x.id), z = B.get(x.id); if (!z) return y && !same(x, y) ? no() : [x]; if (!y) return gone(x, z) || []; return [fields(z, y, x)]; }),
+      ...m.filter(y => { if (here.has(y.id)) return false; const z = B.get(y.id); if (z) gone(y, z); return !z; })];
+  };
+  const bids = (b = [], m = [], t = []) => { const of = (l, id) => l.filter(x => x.pid === id); return [...new Set([...t, ...m].map(x => x.pid))].flatMap(id => one(of(b, id), of(m, id), of(t, id))); };
+  // Only one player can be on stage. A device that is bidding goes first; what was sold is kept with the players.
+  const stage = (b, m, t) => { try { return one(b, m, t); } catch { const on = [m, t].filter(c => c.status === 'bidding'); return on.length > 1 ? no() : on[0] || { pid: null, bid: 0, team: null, status: 'idle' }; } };
+  const o = fields(base, mine, theirs, { teams: list, players: list, cats: list, bids, cur: stage, v: (b, m, t) => Math.max(m || 0, t || 0) + 1 });
+  const seen = new Set(); o.players = o.players.filter(p => { if (!p.signup || !seen.has(p.signup)) { seen.add(p.signup); return true; } return p.status === 'available' && o.cur.pid !== p.id ? false : no(); }); // the same sign-up approved on both
+  // The result must follow the rules of an auction.
+  const cats = new Set(o.cats.map(x => x.id)), teams = new Set(o.teams.map(x => x.id)), who = new Map(o.players.map(x => [x.id, x]));
+  o.players.forEach(p => { if (p.cat && !cats.has(p.cat)) p.cat = null; if (p.team && !teams.has(p.team)) no(); });
+  o.bids = o.bids.filter(b => who.has(b.pid)); if (o.bids.some(b => !teams.has(b.team))) no();
+  const c = o.cur; if (c.pid && !who.has(c.pid) || c.team && !teams.has(c.team)) no();
+  if (c.status === 'bidding' && (o.status === 'finished' || who.get(c.pid)?.status !== 'available')) no();
+  const wrong = t => new Set(teamStats(t).filter(x => x.remaining < 0 || x.count > t.maxSquad || t.players.filter(p => p.icon && p.team === x.id).length > 5 || (t.cur.status === 'bidding' && t.cur.team === x.id && t.cur.bid > x.maxBid)).map(x => x.id));
+  const before = [wrong(mine), wrong(theirs)]; for (const id of wrong(o)) if (!before.some(w => w.has(id))) no();
+  return o;
+}
 const Net = {
-  timer: 0, busy: false, again: false, state: '', clash: new Set(), skip: new Set(), hashes: new Map(),
+  stale: false, hot: Date.now(), based: new Set(), timer: 0, busy: false, again: false, state: '', clash: new Set(), skip: new Set(), hashes: new Map(),
   memo() { let m = null; try { m = JSON.parse(localStorage.getItem(SYNCED)); } catch { /* start fresh */ } return { dev: hexId(8), docs: {}, gone: {}, ...m }; },
-  keep(change) { const m = this.memo(); change(m); localStorage.setItem(SYNCED, JSON.stringify(m)); return m; },
+  keep(change) { const m = this.memo(); change(m); this.put(SYNCED, JSON.stringify(m)); return m; },
+  /** Write to browser storage. The copies kept for putting changes together make room when it is full. */
+  put(key, text) { try { localStorage.setItem(key, text); } catch { Object.keys(localStorage).filter(k => k.startsWith(BASE)).forEach(k => localStorage.removeItem(k)); this.based.clear(); localStorage.setItem(key, text); } },
+  /** The online save this browser last agreed with, to see later who changed what. */
+  setBase(cid, rev, data) { this.based.add(cid); try { localStorage.setItem(BASE + cid, JSON.stringify({ rev, data })); } catch { this.dropBase(cid); this.based.add(cid); } },
+  getBase(cid, rev) { try { const b = JSON.parse(localStorage.getItem(BASE + cid)); return b?.rev === rev ? JSON.parse(b.data) : null; } catch { return null; } },
+  dropBase(cid) { this.based.delete(cid); localStorage.removeItem(BASE + cid); },
   /** A short fingerprint, to see whether an auction changed. */
   mark(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); },
   isPic: v => typeof v === 'string' && v.startsWith('data:image/'),
@@ -1169,21 +1206,21 @@ const Net = {
     const heads = await me('heads'); for (const h of heads) await this.pull(h);
   },
   async push(t) {
-    const p = await this.pack(t), m = this.memo(), was = m.docs[t.cid]; if (was?.mark === p.mark) return;
+    const p = await this.pack(t), m = this.memo(), was = m.docs[t.cid]; if (was?.mark === p.mark) { if (!this.based.has(t.cid) && !this.getBase(t.cid, was.rev)) this.setBase(t.cid, was.rev, p.data); this.based.add(t.cid); return; }
     this.show('saving');
     const sent = new Set(was?.pics || []), todo = [...p.pics].filter(([, id]) => !sent.has(id)).map(([v]) => v);
     while (todo.length) { const some = [todo.pop()]; let size = some[0].length; while (todo.length && some.length < 25 && size + todo[todo.length - 1].length < 500000) { size += todo[todo.length - 1].length; some.push(todo.pop()); } await me('putpics', { doc: t.cid, pics: some }); }
     this.keep(x => { x.dev = m.dev; });
-    try { const rev = await me('keep', { doc: t.cid, rev: was?.rev || 0, by: m.dev, data: p.data }); this.keep(x => { x.docs[t.cid] = { rev, mark: p.mark, pics: [...p.pics.values()] }; }); }
+    try { const rev = await me('keep', { doc: t.cid, rev: was?.rev || 0, by: m.dev, data: p.data }); this.keep(x => { x.docs[t.cid] = { rev, mark: p.mark, pics: [...p.pics.values()] }; if (t.cid in x.gone) x.gone[t.cid] = rev; }); this.setBase(t.cid, rev, p.data); } // deleted while it was being saved: delete that save
     catch (e) { if (e.code !== 'newer') throw e; } // settled in pull()
   },
   /** Bring one auction up to date with its online save. */
   async pull(h, force) {
     const cid = h.doc, find = () => load().tournaments.find(x => x.cid === cid), m = this.memo(), was = m.docs[cid];
     let mine = find(); const p = mine && await this.pack(mine), changed = mine && was?.mark !== p.mark, raw = JSON.stringify(mine);
-    if (m.gone[cid]) return;
+    if (cid in m.gone) return;
     if (h.gone) {
-      this.clash.delete(cid); if (!mine || !was) return;
+      this.clash.delete(cid); if (!mine || !was) return; this.dropBase(cid);
       if (changed) { this.edit(() => { const t = DB.tournaments.find(x => x.cid === cid); t.cid = hexId(8); }); this.keep(x => { delete x.docs[cid]; }); toast(`${mine.name} was deleted on another device. Your changed copy is kept.`); return this.soon(100); }
       this.keep(x => { delete x.docs[cid]; }); return this.edit(() => { DB.tournaments = DB.tournaments.filter(x => x.cid !== cid); }, true);
     }
@@ -1191,34 +1228,38 @@ const Net = {
     const untouched = mine && !was && (mine.league || mine.sample) && mine.status === 'setup' && !mine.bids.length; // a new practice auction gives way to the one online
     if (this.skip.has(cid + h.rev) && !force) { this.full = true; return; }
     if (this.clash.has(cid) && !force) return;
-    const got = await me('open', { doc: cid });
+    const got = await me('open', { doc: cid }); let both = null;
     if (changed && !force && !untouched) {
-      if (this.mark(got.data) === p.mark) return void this.keep(x => { x.docs[cid] = { rev: got.rev, mark: p.mark, pics: [...p.pics.values()] }; }); // both are the same
-      this.clash.add(cid); return this.refresh();
+      if (this.mark(got.data) === p.mark) { this.setBase(cid, got.rev, p.data); return void this.keep(x => { x.docs[cid] = { rev: got.rev, mark: p.mark, pics: [...p.pics.values()] }; }); } // both are the same
+      const base = was && this.getBase(cid, was.rev); if (base) try { both = JSON.stringify(mergeSaves(base, JSON.parse(p.data), JSON.parse(got.data))); } catch { /* the organiser chooses */ }
+      if (!both) { this.clash.add(cid); return this.refresh(); }
     }
-    const ids = [...new Set([...got.data.matchAll(/"pic:([0-9a-f]{32})"/g)].map(x => x[1]))], have = new Map(p ? [...p.pics].map(([v, i]) => [i, v]) : []);
+    const data = both || got.data, ids = [...new Set([...got.data.matchAll(/"pic:([0-9a-f]{32})"/g)].map(x => x[1]))], have = new Map(p ? [...p.pics].map(([v, i]) => [i, v]) : []);
     const need = ids.filter(i => !have.has(i));
     for (let i = 0; i < need.length; i += 15) { const some = need.slice(i, i + 15), r = await me('getpics', { doc: cid, ids: some }); some.forEach((x, k) => have.set(x, r[k])); }
     if (JSON.stringify(find()) !== raw) return this.soon(300); // changed here in the meantime: look again
     this.edit(() => {
-      const old = DB.tournaments.find(x => x.cid === cid), first = JSON.parse(got.data); let top = 0;
-      JSON.stringify(first, (k, v) => { if (k === 'id' && Number.isInteger(v)) top = Math.max(top, v); return v; }); DB.seq = Math.max(DB.seq, top + 1); // new teams and players here must not reuse a number
-      const id = old ? old.id : newId(), t = JSON.parse(got.data, (k, v) => (v === 'practice-0' ? 'practice-' + id : typeof v === 'string' && /^pic:[0-9a-f]{32}$/.test(v) ? have.get(v.slice(4)) || v : v));
+      const old = DB.tournaments.find(x => x.cid === cid), first = JSON.parse(data); let top = 0;
+      JSON.stringify(first, (k, v) => { if (k === 'id' && Number.isInteger(v) && v < 1e12) top = Math.max(top, v); return v; }); DB.seq = Math.max(DB.seq, top + 1); // new teams and players here must not reuse a number
+      const id = old ? old.id : newId(), t = JSON.parse(data, (k, v) => (v === 'practice-0' ? 'practice-' + id : typeof v === 'string' && /^pic:[0-9a-f]{32}$/.test(v) ? have.get(v.slice(4)) || v : v));
       const before = JSON.stringify(DB);
       if (old) { Object.keys(old).forEach(k => delete old[k]); Object.assign(old, { id, ...t }); } else DB.tournaments.push({ id, ...t });
-      try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch { DB = JSON.parse(before); if (!old) DB.tournaments.pop(); this.skip.add(cid + h.rev); this.full = true; return; }
-      this.clash.delete(cid); this.keep(x => { x.docs[cid] = { rev: got.rev, mark: this.mark(got.data), pics: ids }; });
+      try { this.put(STORE, JSON.stringify(DB)); } catch { DB = JSON.parse(before); if (!old) DB.tournaments.pop(); this.skip.add(cid + h.rev); this.full = true; return; }
+      this.clash.delete(cid); this.keep(x => { x.docs[cid] = { rev: got.rev, mark: this.mark(got.data), pics: ids }; }); this.setBase(cid, got.rev, got.data); this.hot = Date.now();
     }, true);
+    if (both) this.soon(100); // the other devices need the changes made here
   },
   /** Change the data on behalf of another device, then show it. */
-  edit(change, show) { reload(); change(); localStorage.setItem(STORE, JSON.stringify(DB)); if (show) this.refresh(); },
+  edit(change, show) { reload(); change(); this.put(STORE, JSON.stringify(DB)); if (show) this.refresh(); },
   refresh() {
     const h = location.hash; if (/^#\/(join|login|new)/.test(h)) return;
     if (/^#\/screen\//.test(h)) return onExternalChange();
     if ($('#bidBox[open]') && !$('dialog.ask')) return onExternalChange();
-    if (document.activeElement?.closest?.('form') || $('dialog[open]') || unsaved()) return toast('This page has newer data from another device. Finish typing, then open it again.');
-    const y = scrollY; route(); scrollTo(0, y);
+    if (this.typing()) { if (!this.stale) toast('Newer data arrived. This page shows it as soon as you finish here.'); this.stale = true; return; }
+    const y = scrollY, on = document.activeElement, id = on?.id, pos = on?.type === 'search' ? on.selectionStart : null; route(); scrollTo(0, y);
+    if (id && pos != null && $('#' + id)) { $('#' + id).focus({ preventScroll: true }); $('#' + id).setSelectionRange(pos, pos); }
   },
+  typing: () => !!(document.activeElement?.closest?.('form')?.getClientRects().length || $('dialog[open]') || unsaved()),
   /** Both this browser and another device changed the auction: the organiser chooses. */
   async settle(t, online) {
     const cid = t.cid, h = (await me('heads')).find(x => x.doc === cid);
@@ -1226,7 +1267,7 @@ const Net = {
     else { this.keep(m => { m.docs[cid] = { rev: h.gone ? 0 : h.rev, mark: '', pics: m.docs[cid]?.pics || [] }; }); this.clash.delete(cid); }
     await this.run(); route();
   },
-  forget(t) { if (this.memo().docs[t.cid]) this.keep(m => { m.gone[t.cid] = m.docs[t.cid].rev; }); this.clash.delete(t.cid); },
+  forget(t) { if (t.cid && (session || this.memo().docs[t.cid])) this.keep(m => { m.gone[t.cid] = m.docs[t.cid]?.rev || 0; }); this.dropBase(t.cid); this.clash.delete(t.cid); },
   words() { return { saved: ['☁', 'Saved online'], saving: ['↻', 'Saving online…'], offline: ['⚠', 'Not online'], error: ['⚠', 'Not saved online'], clash: ['⚠', 'Choose a version'], full: ['⚠', 'Browser is full'] }[this.state]; },
   pill() { const w = this.words(); return !cloudOn() ? '' : !session ? '<a href="#/login">Log in</a>' : `<a class="cloud ${this.state}" href="#/login" title="${w?.[1] || 'Online saving'}">${w ? `${w[0]}<span> ${w[1]}</span>` : '☁'}</a>`; },
   show(s) { this.state = s; const e = $('.cloud'); if (e) e.outerHTML = this.pill(); const d = $('#netWhy'); if (d) d.textContent = this.explain(); },
@@ -1236,9 +1277,11 @@ addEventListener('online', () => Net.soon(200));
 addEventListener('storage', e => { if (e.key !== SESSION) return; try { session = JSON.parse(e.newValue); } catch { session = null; } Net.show(session ? Net.state : ''); if (session) Net.soon(200); }); // logged in or out in another window
 document.addEventListener('visibilitychange', () => { if (session) Net.soon(document.hidden ? 0 : 200); });
 addEventListener('beforeunload', e => { if (session && ['saving', 'offline', 'error'].includes(Net.state) && !/^#\/(join|screen)/.test(location.hash)) e.preventDefault(); });
-// Look for changes from other devices: often on the big screen, now and then elsewhere.
+// Look for changes from other devices: every 5 seconds, and less often when nobody has used this page for 10 minutes.
 document.addEventListener('click', async e => { const b = e.target.closest?.('#useOnline,#useMine'); if (!b) return; const t = T(location.hash.split('/')[2]); if (!t || (b.id === 'useMine' && !await sure('It replaces the online version on every device.', 'Keep this version', { title: 'Keep the version on this screen?' }))) return; b.disabled = true; Net.settle(t, b.id === 'useOnline').catch(x => { b.disabled = false; toast(x.message, true); }); });
-let netTick = 0; setInterval(() => { netTick++; if (session && !document.hidden && !Net.busy && !/^#\/join/.test(location.hash) && netTick % (/^#\/screen/.test(location.hash) ? 1 : 4) === 0) Net.run(); }, 5000);
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { Net.hot = Date.now(); }, { passive: true });
+setInterval(() => { if (Net.stale && !Net.typing()) Net.refresh(); }, 1000);
+let netTick = 0; setInterval(() => { netTick++; if (session && !document.hidden && !Net.busy && !/^#\/join/.test(location.hash) && netTick % (/^#\/screen/.test(location.hash) || Date.now() - Net.hot < 600000 ? 1 : 4) === 0) Net.run(); }, 5000);
 
 function loginForm(done) {
   setTimeout(() => { const f = $('#cl'); if (f) f.onsubmit = async e => {
@@ -1407,7 +1450,7 @@ async function bringIn(t, s) {
   let photo = null; try { photo = await readImage((await privatePic(s.id + '-p')).blob); } catch { /* the player is added without a photo */ }
   const extra = {}; Object.entries(sp.fields).forEach(([k, f]) => { if (f.options.includes(s.extra?.[k])) extra[k] = s.extra[k]; });
   if (p) { p.signup = s.id; p.photo ||= photo; if (p.consent == null) p.consent = s.consent; }
-  else t.players.push({ id: newId(), photo, status: 'available', team: null, price: null, name: s.name, cat: null, role: sp.roles.includes(s.role) ? s.role : null, extra, consent: s.consent, age: s.age, city: s.city, phone: s.phone, base: t.base, order: 0, signup: s.id });
+  else t.players.push({ id: itemId(), photo, status: 'available', team: null, price: null, name: s.name, cat: null, role: sp.roles.includes(s.role) ? s.role : null, extra, consent: s.consent, age: s.age, city: s.city, phone: s.phone, base: t.base, order: 0, signup: s.id });
   t.v++; save();
 }
 /** Bank statement rows → which waiting players paid. Only money received, for the exact fee, counts. */
@@ -1682,7 +1725,8 @@ window.addEventListener('hashchange', async () => {
 function route() { try { openPage(); } catch (e) { crashed(e); } }
 function openPage() {
   document.title = PAGE_TITLE;
-  onExternalChange = () => {};
+  Net.stale = false;
+  onExternalChange = () => { if (!/^#\/screen\//.test(location.hash)) Net.refresh(); else if (T(location.hash.split('/')[2])) route(); };
   document.body.className = '';
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [a, id, tab] = parts;
@@ -1738,7 +1782,7 @@ function shell(body, t = null, tab = '') {
   ${t ? `<div class="t-head"><div class="wrap"><div class="t-title"><a class="t-back" href="#/" aria-label="Back to My Auctions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="t-icon">${sport(t.sport).icon}</span>`}
     <div><h1>${esc(t.name)}</h1><span class="badge badge-${t.status}" id="hdrBadge">${t.status}</span></div></div>
     <nav class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'active' : ''}" href="#/t/${t.id}/${k}">${l}</a>`).join('')}</nav></div></div>` : ''}
-  <main class="wrap">${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
+  <main class="wrap">${t && cloudOn() && !session && !t.sample && !t.league ? '<div class="alert alert-info row between" id="onlyHere"><span><b>Only on this device.</b> Log in to see this auction, and everything you add or delete, on all your devices.</span><a class="btn btn-sm" href="#/login">Log in</a></div>' : ''}${t && session && Net.clash.has(t.cid) ? `<div class="card" id="clash" role="alert"><h2>This auction was also changed on another device</h2><p>Choose the version to continue with. Until then, your changes here are kept in this browser only.</p>
     <div class="row"><button class="btn" id="useOnline">Use the online version</button><button class="btn btn-ghost" id="useMine">Keep the version on this screen</button></div><p class="muted small" style="margin-bottom:0">If you use the online version, the one here is kept as a separate copy in My Auctions.</p></div>` : ''}${body}</main>
   <footer class="foot wrap muted">${APP_NAME} · ${!cloudOn() ? 'Data is saved in this browser only. Keep a copy with Backup on the My Auctions page.' : session ? 'Your auctions are saved online and in this browser.' : 'Saved in this browser only. <a href="#/login">Log in to save online</a>.'} · Powered by Matchstick Studios</footer>${phoneNav(t, tab, tabs)}`;
 }
@@ -1953,7 +1997,7 @@ function checkIcons(t, id, rows) {
 /** Saves checked rows. A player taken off the list goes back to the players to be auctioned. */
 function saveIcons(t, id, rows) {
   const kept = rows.map(r => {
-    let p = r.player; if (!p) t.players.push(p = { id: newId(), photo: null, cat: null, extra: {}, consent: null, age: null, city: '', phone: '', base: t.base, order: 0 });
+    let p = r.player; if (!p) t.players.push(p = { id: itemId(), photo: null, cat: null, extra: {}, consent: null, age: null, city: '', phone: '', base: t.base, order: 0 });
     Object.assign(p, { name: r.name, role: r.role || p.role || null, status: 'sold', icon: true, team: id, price: r.price }); if (r.photo) p.photo = r.photo; delete p.soldAt;
     if (t.cur.pid === p.id) Object.assign(t.cur, { pid: null, bid: 0, team: null, status: 'idle' }); // was still shown as unsold
     return p;
@@ -1976,7 +2020,7 @@ function teamPop(t, id = null) {
     const now = T(t.id), old = ed && now?.teams.find(x => x.id === id); if (!now || ed && !old) return toast('This team was deleted in another window.', true); // the data may have been changed there while the popup was open
     const v = { name, short, color: fd.get('color'), owner: fd.get('owner').trim(), phone: fd.get('phone').trim() }; if (logo) v.logo = logo;
     const icons = now.status !== 'finished' && !!$('.ic-list', f); if (icons) try { checkIcons(now, old ? id : null, rows); } catch (ex) { return toast(ex.message, true); }
-    const tid = old ? id : newId(); if (old) Object.assign(old, v); else now.teams.push({ id: tid, logo: null, ...v });
+    const tid = old ? id : itemId(); if (old) Object.assign(old, v); else now.teams.push({ id: tid, logo: null, ...v });
     if (icons) saveIcons(now, tid, rows);
     now.v++; save(); editing.done = true; toast(old ? 'Team updated.' : `Team "${name}" added.`); pageTeams(now); if (more) teamPop(now);
   };
@@ -2024,7 +2068,7 @@ function playerPop(t, id = null) {
     const extra = {}; Object.keys(sp.fields).forEach(k => { const v = fd.get('x_' + k); if (v) extra[k] = v; });
     const v = { name, cat, role: fd.get('role') || null, extra, consent: parseConsent(fd.get('consent')), age: +fd.get('age') || null, city: fd.get('city').trim(), phone: fd.get('phone').trim(),
       base: parseAmount(fd.get('base')) || (catObj && catObj.base) || now.base, order: +fd.get('order') || 0 }; if (photo) v.photo = photo;
-    if (old) Object.assign(old, v); else now.players.push({ id: newId(), photo: null, status: 'available', team: null, price: null, ...v });
+    if (old) Object.assign(old, v); else now.players.push({ id: itemId(), photo: null, status: 'available', team: null, price: null, ...v });
     now.v++; save(); editing.done = true; toast(old ? 'Player updated.' : name + ' added to the pool.'); pagePlayers(now); if (more) playerPop(now);
   };
   formPop(d, () => d.remove());
@@ -2077,7 +2121,7 @@ function pagePlayers(t) {
     const p = t.players.find(x => x.id === +b.dataset.back); p.status = p.was || 'available'; delete p.was; t.v++; save(); toast(`${p.name} is back in the list.`); rerender();
   });
   $$('[data-delcat]').forEach(b => b.onclick = async () => { const id = +b.dataset.delcat; if (!await sure('Its players stay in the auction, without a category.', 'Remove', { title: 'Remove this category?', bad: true })) return; t.cats = t.cats.filter(c => c.id !== id); t.players.forEach(p => { if (p.cat === id) p.cat = null; }); t.v++; save(); rerender(); });
-  $('#cf').onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target); t.cats.push({ id: newId(), name: fd.get('name').trim(), base: parseAmount(fd.get('base')) || null }); t.v++; save(); rerender(); };
+  $('#cf').onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target); t.cats.push({ id: itemId(), name: fd.get('name').trim(), base: parseAmount(fd.get('base')) || null }); t.v++; save(); rerender(); };
   const cols = ['Name', 'Category', 'Role', ...Object.values(sp.fields).map(x => x.label), 'Age', 'City', 'Phone', 'Base Price', 'Order No', 'Consent'];
   $('#tpl').onclick = () => download('players-template.csv', '\uFEFF' + csvRow(cols) + '\n' + csvRow(['Rahul Patil', 'Marquee', sp.roles[0], ...Object.values(sp.fields).map(x => x.options[0]), 24, 'Pune', '9800000000', '', 1, 'Yes']) + '\n');
   $('#csv').onchange = async e => {
@@ -2176,11 +2220,11 @@ function importPlayers(t, sp, rows) {
       continue;
     }
     let cat = null; const cn = cell(r, I.cat);
-    if (cn) { cat = t.cats.find(x => x.name.toLowerCase() === cn.toLowerCase()); if (!cat) { cat = { id: newId(), name: cn.slice(0, 60), base: null }; t.cats.push(cat); } }
+    if (cn) { cat = t.cats.find(x => x.name.toLowerCase() === cn.toLowerCase()); if (!cat) { cat = { id: itemId(), name: cn.slice(0, 60), base: null }; t.cats.push(cat); } }
     const extra = {}; for (const [k2, f] of Object.entries(sp.fields)) { const o = matchOption(f.options, cell(r, fieldIdx[k2])); if (o) extra[k2] = o; }
     let age = parseInt(cell(r, I.age), 10) || null;
     if (!age) { const y = (cell(r, I.dob).match(/(19|20)\d\d/) || [])[0]; if (y) age = new Date().getFullYear() - +y; }
-    const pl = { id: newId(), name: name.slice(0, 120), cat: cat ? cat.id : null, role: matchOption(sp.roles, cell(r, I.role)), extra, age: age > 3 && age < 100 ? age : null,
+    const pl = { id: itemId(), name: name.slice(0, 120), cat: cat ? cat.id : null, role: matchOption(sp.roles, cell(r, I.role)), extra, age: age > 3 && age < 100 ? age : null,
       city: cell(r, I.city).slice(0, 100), phone, photo: photoFromLink(cell(r, I.photo)),
       base: parseAmount(cell(r, I.base)) || (cat && cat.base) || t.base, order: parseInt(cell(r, I.order), 10) || 0, consent, status: 'available', team: null, price: null };
     t.players.push(pl); seen.set(k, pl); added++;
