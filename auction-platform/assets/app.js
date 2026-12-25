@@ -305,6 +305,28 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => document.body.classList.remove('enter'), 900);
 });
 
+/** Players list: tick players, then download them or put them in Google Sheets. Each tick box holds its row (name, base price, sold price, team) in data-row. */
+function pickTools(sel = null) {
+  const all = $('#pkAll'), boxes = $$('.pk'); if (!all) return;
+  const on = () => boxes.filter(b => b.checked), safe = v => { v = String(v ?? '').replace(/[\t\r\n]+/g, ' '); return /^[=+\-@]/.test(v) ? "'" + v : v; };
+  const rows = () => [['Name', 'Base Price', 'Sold Price', 'Team'], ...on().map(b => JSON.parse(b.dataset.row))];
+  const show = () => { const n = on().length; $('#pkN').textContent = n ? n + ' selected' : ''; $('#pkDown').disabled = $('#pkSheet').disabled = !n; all.checked = n > 0 && n === boxes.length; };
+  const set = (b, v) => { b.checked = v; if (sel) sel[v ? 'add' : 'delete'](b.value); };
+  boxes.forEach(b => { if (sel) b.checked = sel.has(b.value); b.onchange = () => { set(b, b.checked); show(); }; });
+  all.onchange = () => { const v = all.checked; boxes.forEach(b => set(b, v)); show(); };
+  $('#pkDown').onclick = () => {
+    const text = '\uFEFF' + rows().map(r => r.map(v => { v = safe(v); return /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n') + '\r\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = all.dataset.file + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast(on().length + ' player(s) downloaded. The file opens in Google Sheets and Excel.');
+  };
+  $('#pkSheet').onclick = async () => {
+    const text = rows().map(r => r.map(safe).join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(text); } catch { const x = document.createElement('textarea'); x.value = text; (document.querySelector('dialog[open]') || document.body).appendChild(x); x.select(); const ok = document.execCommand('copy'); x.hidden = true; if (!ok) return toast('Could not copy. Use Download instead.', true); }
+    if (await sure('A new Google Sheet opens. Click the first cell and press Ctrl+V. On a phone, tap and hold the cell, then tap Paste.', 'Open Google Sheets', { title: on().length + ' player(s) copied', no: 'Close' })) window.open('https://sheets.new', '_blank', 'noopener');
+  };
+  show();
+}
+document.addEventListener('DOMContentLoaded', () => pickTools());
 async function postJSON(path, data) {
   const body = new FormData();
   Object.entries(data).forEach(([k, v]) => body.append(k, v));
