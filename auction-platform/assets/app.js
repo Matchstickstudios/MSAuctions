@@ -124,7 +124,7 @@ document.addEventListener('submit', e => { const bad = [...e.target.elements].fi
 function bidBar(stepAt, purse, paint) {
   const c = $('#customAmt'), box = $('#nextBar'), say = n => parseAmount(money(n)) === n ? money(n) : '₹ ' + n.toLocaleString('en-IN');
   const raw = Math.max(1, purse / 100), ten = 10 ** Math.floor(Math.log10(raw)), unit = Math.max(1, (raw >= 5 * ten ? 5 : raw >= 2 * ten ? 2 : 1) * ten);
-  let want = null, st = { next: 0, bid: 0, led: false, top: 0 }; // want: an amount the organiser chose; null means the normal next bid
+  let want = null, asked = false, st = { next: 0, bid: 0, led: false, top: 0 }; // want: an amount the organiser chose; null means the normal next bid
   const typing = () => document.activeElement === c, amount = () => want ?? st.next;
   const low = () => want === null || want >= st.bid + (st.led ? 1 : 0) ? '' : st.led ? `The bid is already ${say(st.bid)}. Type more than that.` : `The base price is ${say(st.bid)}. Type that or more.`;
   const why = () => (typing() || c.getAttribute('aria-invalid') ? numWhy(c) : '') || low();
@@ -134,15 +134,23 @@ function bidBar(stepAt, purse, paint) {
     $('[data-less]', box).disabled = amount() <= st.next; $('[data-more]', box).disabled = now + step > st.top;
     $$('[data-add]', box).forEach((b, i) => { b.hidden = !adds[i]; b.dataset.add = adds[i] || 0; b.textContent = '+' + say(adds[i] || 0); b.disabled = now + adds[i] > st.top; });
   }
-  function set(n) { want = n === null || n === st.next ? null : n; c.value = say(amount()); c.setCustomValidity(''); showWhy(c, ''); buttons(); }
-  c.addEventListener('input', () => { const v = c.value.trim(); want = v ? parseAmount(v) : null; if (want === st.next) want = null; c.setCustomValidity(numWhy(c) || low()); buttons(); paint(); });
+  /** After Enter, the left side shows the typed amount as the asking price, until a team takes it or it is cleared. */
+  function left() {
+    const el = $('#stage .stage-bid'), on = asked && !low() && st.next > 0 && amount() !== st.bid; let n = $('#askNote');
+    if (!on) { asked = false; if (n && el) { n.remove(); el.textContent = say(st.bid); el.classList.remove('asking'); } return; }
+    if (!el) return;
+    if (!n) { n = document.createElement('div'); n.id = 'askNote'; n.className = 'ask-note'; el.after(n); }
+    el.textContent = say(amount()); el.classList.add('asking'); n.textContent = 'Asking price. Click the team that bids it.';
+  }
+  function set(n) { want = n === null || n === st.next ? null : n; c.value = say(amount()); c.setCustomValidity(''); showWhy(c, ''); buttons(); left(); }
+  c.addEventListener('input', () => { const v = c.value.trim(); want = v ? parseAmount(v) : null; if (want === st.next) want = null; c.setCustomValidity(numWhy(c) || low()); asked = false; left(); buttons(); paint(); });
   c.addEventListener('focus', () => c.select());
   c.addEventListener('blur', () => { if (!why() && c.validity.valid) c.value = say(amount()); }); // the team buttons are not redrawn here, so a click on one is never lost
   c.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== 'Escape') return;
     e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') set(null); else if (why()) return showWhy(c, why());
-    $('#bidBox').focus({ preventScroll: true }); paint(); // now the number keys choose the team
+    asked = e.key === 'Enter'; left(); $('#bidBox').focus({ preventScroll: true }); paint(); // now the number keys choose the team
   });
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -151,7 +159,7 @@ function bidBar(stepAt, purse, paint) {
   });
   return { amount, why, set,
     /** New state: a new bid or player brings back the normal next bid, unless an amount is being typed. */
-    update(next, bid, led, top, fresh) { const moved = fresh || st.next !== next || st.bid !== bid || st.led !== led; st = { next, bid, led, top }; if (moved && (fresh || !typing())) set(null); else buttons(); } };
+    update(next, bid, led, top, fresh) { const moved = fresh || st.next !== next || st.bid !== bid || st.led !== led; st = { next, bid, led, top }; if (moved && (fresh || !typing())) { asked = false; set(null); } else { buttons(); left(); } } };
 }
 
 /* ---------------- settings: the Save bar ---------------- */

@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const s = S, bidding = live(), amt = bar.amount(), low = !!bar.why();
     $('#teamBids').innerHTML = s.teams.length ? s.teams.map((tm, i) => {
       const lead = s.leader && s.leader.id === tm.id, can = bidding && !lead && !low && tm.max_bid >= amt;
-      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${teamLogo(tm.logo)}${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slots_left <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slots_left}</small><small>Max bid ${money(tm.max_bid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></button>`;
+      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)};--ink:${inkOn(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${teamLogo(tm.logo)}${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slots_left <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slots_left}</small><small>Max bid ${money(tm.max_bid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (s.tournament.purse || 1) * 100))}%"><i></i></span></button>`;
     }).join('') : '<p class="muted">Add teams first.</p>';
   }
 
