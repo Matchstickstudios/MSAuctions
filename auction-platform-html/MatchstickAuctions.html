@@ -763,7 +763,7 @@ document.addEventListener('click', async e => {
   const tid = +location.hash.split('/')[2], blob = await editPhoto(src, T(tid)?.players.find(p => p.id === id)?.name, 420); if (!blob) return;
   const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
   const t = T(tid), p = t?.players.find(x => x.id === id); if (!p) return toast('This player was deleted in another window.', true);
-  p.photo = url; t.v++; save(); toast('Photo saved.');
+  p.photo = url; p.cut = true; t.v++; save(); toast('Photo saved.');
   if ($('#bidBox')) return onExternalChange(); const y = scrollY; route(); scrollTo(0, y);
 });
 /** Download a player's photo, for <button data-save-photo="Name"> beside it. WEBP and drawings become PNG, which every app opens. */
@@ -1443,6 +1443,21 @@ async function privatePic(name) {
   if (!picCache.has(name)) picCache.set(name, me('pic', { id: name }).then(t => { const blob = new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type: 'image/jpeg' }); return { blob, url: URL.createObjectURL(blob) }; }));
   try { return await picCache.get(name); } catch (e) { picCache.delete(name); throw e; }
 }
+/* The auction screens show the photo as the player sent it. This browser keeps only a small copy of each photo, to have room for every player;
+   the photo from the sign-up form is kept online, and is fetched when the player comes on stage. That needs the organiser's login. */
+const bigPic = new Map(); // sign-up → the full photo's address in this window, or '' when there is none to use
+const best = p => (p?.photo && !p.cut && bigPic.get(p.signup)) || p?.photo;
+async function sharpen(img, p, t) {
+  if (!img || img.tagName !== 'IMG' || !p?.signup || !p.photo || p.cut || t?.practice || bigPic.has(p.signup) || !session || !cloudOn()) return;
+  const small = img.src; bigPic.set(p.signup, '');
+  try {
+    const { url } = await privatePic(p.signup + '-p'), big = new Image(); big.src = url; await big.decode();
+    const mine = new Image(); mine.src = p.photo; await mine.decode();
+    // a photo that was cut with Edit photo has another shape: it stays as it was cut
+    if (big.naturalWidth <= mine.naturalWidth || Math.abs(big.naturalWidth / big.naturalHeight / (mine.naturalWidth / mine.naturalHeight) - 1) > .04) return;
+    bigPic.set(p.signup, url); if (img.isConnected && img.src === small) img.src = url;
+  } catch { if (!navigator.onLine) bigPic.delete(p.signup); } // no internet now: try again the next time
+}
 /** Put an approved sign-up in this browser's player list. */
 async function bringIn(t, s) {
   const sp = sport(t.sport), digits = v => String(v ?? '').replace(/\D/g, '').slice(-10);
@@ -2074,6 +2089,57 @@ function playerPop(t, id = null) {
   };
   formPop(d, () => d.remove());
 }
+/** A .zip made of files as they are (not made smaller): [[name, bytes], …]. */
+function zipStore(files) {
+  const T = zipStore.t ||= Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const enc = new TextEncoder(), parts = [], dir = []; let at = 0;
+  for (const [name, data] of files) {
+    const n = enc.encode(name), sum = crc(data), h = new DataView(new ArrayBuffer(30)), d = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true); h.setUint32(14, sum, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
+    d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint16(8, 0x800, true); d.setUint16(14, 0x21, true); d.setUint32(16, sum, true); d.setUint32(20, data.length, true); d.setUint32(24, data.length, true); d.setUint16(28, n.length, true); d.setUint32(42, at, true);
+    parts.push(h.buffer, n, data); dir.push(d.buffer, n); at += 30 + n.length + data.length;
+  }
+  const size = dir.reduce((a, x) => a + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, end.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+/** An Excel file with one sheet, which Google Sheets opens too. Each row starts with its picture ({ jpg: bytes, w, h }) or null; the other cells are text or numbers. */
+function xlsxFile(head, rows) {
+  const enc = new TextEncoder(), XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', O = 'http://schemas.openxmlformats.org/', REL = O + 'officeDocument/2006/relationships', PKG = O + 'package/2006/relationships';
+  const x = s => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cell = (v, r, c) => (typeof v === 'number' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}"><v>${v}</v></c>` : typeof v === 'string' && v !== '' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>` : '');
+  const rels = list => XML + `<Relationships xmlns="${PKG}">${list.map(([id, type, to]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${to}"/>`).join('')}</Relationships>`;
+  const pics = rows.map((r, i) => [r[0], i]).filter(([p]) => p?.jpg), PX = 9525;
+  const files = [['[Content_Types].xml', XML + `<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${pics.length ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>`],
+    ['_rels/.rels', rels([['rId1', 'officeDocument', 'xl/workbook.xml']])],
+    ['xl/workbook.xml', XML + `<workbook xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheets><sheet name="Players" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', rels([['rId1', 'worksheet', 'worksheets/sheet1.xml'], ['rId2', 'styles', 'styles.xml']])],
+    ['xl/styles.xml', XML + `<styleSheet xmlns="${O}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', XML + `<worksheet xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/><col min="5" max="5" width="28" customWidth="1"/></cols><sheetData><row r="1">${head.map((v, c) => cell(v, 1, c)).join('')}</row>${rows.map((r, i) => `<row r="${i + 2}" ht="96" customHeight="1">${r.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${pics.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`]];
+  if (pics.length) {
+    files.push(['xl/worksheets/_rels/sheet1.xml.rels', rels([['rId1', 'drawing', '../drawings/drawing1.xml']])],
+      ['xl/drawings/drawing1.xml', XML + `<xdr:wsDr xmlns:xdr="${O}drawingml/2006/spreadsheetDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:r="${REL}">${pics.map(([p, i], n) => {
+        const k = Math.min(80 / p.h, 84 / p.w), w = Math.round(p.w * k) * PX, h = Math.round(p.h * k) * PX; // fits inside its cell, in its own shape
+        return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${4 * PX}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX}</xdr:rowOff></xdr:from><xdr:to><xdr:col>0</xdr:col><xdr:colOff>${4 * PX + w}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX + h}</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Photo ${n + 1}" descr="${x(rows[i][1])}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`;
+      }).join('')}</xdr:wsDr>`],
+      ['xl/drawings/_rels/drawing1.xml.rels', rels(pics.map((p, n) => [`rId${n + 1}`, 'image', `../media/image${n + 1}.jpeg`]))],
+      ...pics.map(([p], n) => [`xl/media/image${n + 1}.jpeg`, p.jpg]));
+  }
+  return zipStore(files.map(([n, d]) => [n, typeof d === 'string' ? enc.encode(d) : d]));
+}
+/** A photo as the player gave it, as a JPEG that Excel and Google Sheets can show. Nothing when it cannot be read, such as a photo kept on another website. */
+async function photoJpg(src) {
+  try {
+    const blob = await (await fetch(src)).blob(), u = URL.createObjectURL(blob), img = new Image(); img.src = u;
+    try { await img.decode(); } finally { URL.revokeObjectURL(u); }
+    const W = img.naturalWidth, H = img.naturalHeight; if (!W || !H) return null;
+    const k = Math.min(1, 480 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+    const g = c.getContext('2d'); g.fillStyle = '#FFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+    return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
+  } catch { return null; }
+}
 /** Players list: tick players, then download them or put them in Google Sheets. Each tick box holds its row (name, base price, sold price, team) in data-row. */
 function pickTools(sel = null) {
   const all = $('#pkAll'), boxes = $$('.pk'); if (!all) return;
@@ -2083,15 +2149,19 @@ function pickTools(sel = null) {
   const set = (b, v) => { b.checked = v; if (sel) sel[v ? 'add' : 'delete'](b.value); };
   boxes.forEach(b => { if (sel) b.checked = sel.has(b.value); b.onchange = () => { set(b, b.checked); show(); }; });
   all.onchange = () => { const v = all.checked; boxes.forEach(b => set(b, v)); show(); };
-  $('#pkDown').onclick = () => {
-    const text = '\uFEFF' + rows().map(r => r.map(v => { v = safe(v); return /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n') + '\r\n';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = all.dataset.file + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast(on().length + ' player(s) downloaded. The file opens in Google Sheets and Excel.');
+  $('#pkDown').onclick = async e => {
+    const b = e.currentTarget, list = on(), out = []; let none = 0; b.disabled = true; b.textContent = 'Preparing…';
+    try {
+      for (const box of list) { const src = box.closest('tr')?.querySelector('img.avatar')?.src, pic = src ? await photoJpg(src) : null; if (!pic) none++; out.push([pic, ...JSON.parse(box.dataset.row)]); }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Name', 'Base Price', 'Sold Price', 'Team'], out)); a.download = all.dataset.file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(list.length + ' player(s) downloaded' + (none === list.length ? '. None of them has a photo.' : none ? '. ' + none + ' of them had no photo.' : ' with photos.') + ' The file opens in Excel and Google Sheets.');
+    } catch { toast('The file could not be made. Please try again.', true); }
+    b.textContent = '⬇ Download with photos'; show();
   };
   $('#pkSheet').onclick = async () => {
     const text = rows().map(r => r.map(safe).join('\t')).join('\n');
     try { await navigator.clipboard.writeText(text); } catch { const x = document.createElement('textarea'); x.value = text; (document.querySelector('dialog[open]') || document.body).appendChild(x); x.select(); const ok = document.execCommand('copy'); x.hidden = true; if (!ok) return toast('Could not copy. Use Download instead.', true); }
-    if (await sure('A new Google Sheet opens. Click the first cell and press Ctrl+V. On a phone, tap and hold the cell, then tap Paste.', 'Open Google Sheets', { title: on().length + ' player(s) copied', no: 'Close' })) window.open('https://sheets.new', '_blank', 'noopener');
+    if (await sure('A new Google Sheet opens. Click the first cell and press Ctrl+V. On a phone, tap and hold the cell, then tap Paste. Photos are not copied: for those, use Download with photos.', 'Open Google Sheets', { title: on().length + ' player(s) copied', no: 'Close' })) window.open('https://sheets.new', '_blank', 'noopener');
   };
   show();
 }
@@ -2108,7 +2178,7 @@ function pagePlayers(t) {
     <div class="row" style="margin:14px 0"><input type="search" id="q" value="${esc(f.q)}" placeholder="Search name, city, phone" style="max-width:260px">
       <select id="catf" style="max-width:200px"><option value="0">All categories</option>${t.cats.map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     ${noConsent ? `<div class="alert alert-info">${noConsent} ${noConsent === 1 ? 'player has' : 'players have'} no consent recorded. Their details will still show on the big screen, so please ask them before the auction.</div>` : ''}
-    ${f.status === 'archived' ? '<p class="muted small">Archived players keep all their details, but take no part in the auction.</p>' : ''}${!list.length ? `<p class="muted">${f.status === 'archived' ? 'Nobody is archived.' : 'No players here yet. Add one, or import a CSV saved from Excel.'}</p>` : `<div class="row pkbar"><label class="check small"><input type="checkbox" id="pkAll" data-file="${esc(t.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")) || "auction"}-players"> Select all</label><b class="small" id="pkN" role="status"></b><button type="button" class="btn btn-sm" id="pkDown">⬇ Download</button><button type="button" class="btn btn-sm btn-ghost" id="pkSheet">📊 Open in Google Sheets</button></div><div class="table-wrap"><table class="rows"><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
+    ${f.status === 'archived' ? '<p class="muted small">Archived players keep all their details, but take no part in the auction.</p>' : ''}${!list.length ? `<p class="muted">${f.status === 'archived' ? 'Nobody is archived.' : 'No players here yet. Add one, or import a CSV saved from Excel.'}</p>` : `<div class="row pkbar"><label class="check small"><input type="checkbox" id="pkAll" data-file="${esc(t.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")) || "auction"}-players"> Select all</label><b class="small" id="pkN" role="status"></b><button type="button" class="btn btn-sm" id="pkDown">⬇ Download with photos</button><button type="button" class="btn btn-sm btn-ghost" id="pkSheet">📊 Open in Google Sheets</button></div><div class="table-wrap"><table class="rows"><tr><th>#</th><th>Player</th><th>Category</th><th>Base</th><th>Status</th><th></th></tr>
     ${list.map(p => `<tr><td class="muted no-sm">${p.order || ''}</td><td><div class="row" style="flex-wrap:nowrap"><input type="checkbox" class="pk" value="${p.id}" aria-label="Select ${esc(p.name)}" data-row="${esc(JSON.stringify([p.name, p.base, p.status === 'sold' ? p.price ?? '' : '', p.status === 'sold' ? teamName[p.team] || '' : '']))}">${avatar(p.photo, p.name)}<div><b>${esc(p.name)}</b>
       <div class="muted small">${esc([p.role, ...Object.values(p.extra || {}).filter(v => v && v !== 'None'), p.city, p.age ? p.age + ' yrs' : ''].filter(Boolean).join(' · '))}</div>
       ${p.consent === true ? '' : `<div class="small ${p.consent === false ? 'c-no' : 'muted'}">${p.consent === false ? 'Consent: No (details hidden on screens)' : 'Consent not recorded'}</div>`}</div></div></td>
@@ -2324,7 +2394,8 @@ function pageControl(t) {
     const won = s.bidStatus === 'sold' && s.leader; box.classList.toggle('done', done); box.classList.toggle('won', !!won);
     if (won) { $('#stage').style.setProperty('--c', won.color); $('#stage').style.setProperty('--ink', inkOn(won.color)); }
     $('#bidT').className = 'badge badge-' + (bidding ? 'live' : s.bidStatus); $('#bidT').textContent = bidding ? 'Bidding' : s.bidStatus.toUpperCase(); $('#bidLeft').textContent = `${left - (bidding ? 1 : 0)} more to come`;
-    $('#stage').innerHTML = `${won ? '<div class="congrats">🎉 Congratulations!</div>' : ''}<div class="stage-player">${avatar(p.photo, p.name, 'stage-photo')}<div style="flex:1;min-width:0">
+    setTimeout(() => sharpen($('#stage img.stage-photo'), p, t));
+    $('#stage').innerHTML = `${won ? '<div class="congrats">🎉 Congratulations!</div>' : ''}<div class="stage-player">${avatar(best(p), p.name, 'stage-photo')}<div style="flex:1;min-width:0">
         <div class="stage-name">${esc(p.name)}</div><div>${[p.category, p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">Base price ${money(p.base)}${p.consent === false ? ' · <span class="c-no">No consent: photo, age and city are hidden on the big screen</span>' : ''}</div>${p.photo && !won ? `<div class="ph-b"><button type="button" class="btn btn-sm btn-ghost" data-edit-photo="${p.id}">✂ Edit photo</button><button type="button" class="btn btn-sm btn-ghost" data-save-photo="${esc(p.name)}">⬇ Download photo</button></div>` : ''}</div></div>
       ${s.bidStatus === 'unsold' ? '<div class="stage-bid">Unsold</div><div class="muted">You can bring unsold players back later.</div>' : `<div class="stage-bid">${money(s.bid)}</div>
@@ -2446,7 +2517,8 @@ function pageProjector(t) {
         <div class="sold-grid">${s.recent.map(r => `<div class="sg">${ph(forScreen(r), 'ph')}<div><b>${esc(r.name)}</b><span>${teamLogo(r.logo)}${esc(r.short)} · ${money(r.price)}</span></div></div>`).join('')}</div></div>`;
     } else {
       const L = s.leader;
-      $('#pmain').innerHTML = `<div>${ph(p, 'pphoto')}</div><div><div class="pcat">${esc(p.category || 'Player')}</div><div class="pname">${esc(p.name)}</div>
+      setTimeout(() => sharpen($('#pmain img.pphoto'), p, t));
+      $('#pmain').innerHTML = `<div>${avatar(best(p), p.name, 'pphoto', 'div')}</div><div><div class="pcat">${esc(p.category || 'Player')}</div><div class="pname">${esc(p.name)}</div>
         <div class="pchips">${[p.role, ...p.extras, p.age ? p.age + ' yrs' : '', p.city].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}<span>Base ${money(p.base)}</span></div>
         <div class="pbid"><div><div class="plbl">${L ? 'Current bid' : 'Starting at'}</div><div class="pamt" id="pamt">${money(s.bid)}</div></div>
         <div class="plead">${L ? `<div class="plbl">Highest bidder</div>${L.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<div class="tn" style="--c:${esc(L.color)}">${esc(L.name)}</div>` : '<div class="plbl">Waiting for first bid</div>'}</div></div></div>`;

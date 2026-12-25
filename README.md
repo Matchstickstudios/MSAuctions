@@ -16,7 +16,8 @@ There are two versions in this repo:
 - Give each team up to 5 **icon players**: they are in its squad and are not auctioned, and can be changed until the auction is finished
 - Archive a player instead of deleting: they leave the auction but keep all their details in the **Archived** tab, and one click brings them back
 - Delete a player for good with the **Delete** button in the Players section. If they are already in a team, they leave its squad and the money goes back to the team
-- In **Players**, tick players (or **Select all**) and press **Download** or **Open in Google Sheets** to get their name, base price, sold price and team.
+- In **Players**, tick players (or **Select all**) and press **Download with photos** to get an Excel file with their photo, name, base price, sold price and team (in Google Sheets: File > Import > Upload). **Open in Google Sheets** pastes the same list without photos.
+- The live auction popup and the big screen show each photo as the player sent it in the sign-up form (standalone app: while logged in; the browser itself keeps a small copy of each photo, to have room for every player).
 - Works like an app on a phone: tabs at the bottom, popups from the bottom, and **Install app** when it is opened from a web address
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely
 - **Try an IPL-style auction**: 13 teams (ten named, three for you to name), 195 made-up players in sets, ₹125 Cr per team and IPL-style bid steps; one button can auction everyone who is left. In the standalone app, a link ending in `#/ipl` opens it directly
