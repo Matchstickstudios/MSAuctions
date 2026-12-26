@@ -77,8 +77,8 @@ if (!$teams) { ?>
 <?php endif;
 $final = [];
 foreach ($teams as $tm) foreach ($byTeam[(int)$tm['id']] ?? [] as $p)
-    $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'] . ($p['is_icon'] ? ' (Icon player)' : ''), $p['sold_price'] === null ? '' : (int)$p['sold_price'], (int)$p['base_price'], $tm['name']];
-foreach ($unsold as $p) $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'], '', (int)$p['base_price'], 'Unsold'];
+    $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'] . ($p['is_icon'] ? ' (Icon player)' : ''), $tm['name'], $p['sold_price'] === null ? '' : (int)$p['sold_price'], (int)$p['base_price']];
+foreach ($unsold as $p) $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'], 'Unsold', '', (int)$p['base_price']];
 ?>
 <script>
 document.getElementById('exF').onclick = e => resultFile(<?= json_encode(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $t['name']), '-') . '-final-result') ?>, <?= json_encode($final, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, e.currentTarget);

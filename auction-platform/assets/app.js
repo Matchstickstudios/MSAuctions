@@ -331,7 +331,7 @@ function zipStore(files) {
   return new Blob([...parts, ...dir, end.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 /** An Excel file with one sheet, which Google Sheets opens too. Each row starts with its picture ({ jpg: bytes, w, h }) or null; the other cells are text or numbers. */
-function xlsxFile(head, rows) {
+function xlsxFile(head, rows, wide = [30, 14, 14, 28]) {
   const enc = new TextEncoder(), XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', O = 'http://schemas.openxmlformats.org/', REL = O + 'officeDocument/2006/relationships', PKG = O + 'package/2006/relationships';
   const x = s => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cell = (v, r, c) => (typeof v === 'number' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}"><v>${v}</v></c>` : typeof v === 'string' && v !== '' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>` : '');
@@ -342,7 +342,7 @@ function xlsxFile(head, rows) {
     ['xl/workbook.xml', XML + `<workbook xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheets><sheet name="Players" sheetId="1" r:id="rId1"/></sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels', rels([['rId1', 'worksheet', 'worksheets/sheet1.xml'], ['rId2', 'styles', 'styles.xml']])],
     ['xl/styles.xml', XML + `<styleSheet xmlns="${O}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>`],
-    ['xl/worksheets/sheet1.xml', XML + `<worksheet xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/><col min="5" max="5" width="28" customWidth="1"/></cols><sheetData><row r="1">${head.map((v, c) => cell(v, 1, c)).join('')}</row>${rows.map((r, i) => `<row r="${i + 2}" ht="96" customHeight="1">${r.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${pics.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`]];
+    ['xl/worksheets/sheet1.xml', XML + `<worksheet xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="13" customWidth="1"/>${wide.map((w, i) => `<col min="${i + 2}" max="${i + 2}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${head.map((v, c) => cell(v, 1, c)).join('')}</row>${rows.map((r, i) => `<row r="${i + 2}" ht="96" customHeight="1">${r.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${pics.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`]];
   if (pics.length) {
     files.push(['xl/worksheets/_rels/sheet1.xml.rels', rels([['rId1', 'drawing', '../drawings/drawing1.xml']])],
       ['xl/drawings/drawing1.xml', XML + `<xdr:wsDr xmlns:xdr="${O}drawingml/2006/spreadsheetDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:r="${REL}">${pics.map(([p, i], n) => {
@@ -366,12 +366,12 @@ async function photoJpg(src) {
     return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
   } catch { return null; }
 }
-/** The final result as an Excel file with photos. list: [photo address or nothing, player, sold price, base price, team], in the order to show. */
+/** The final result as an Excel file with photos. list: [photo address or nothing, player, team it was sold to, sold price, base price], in the order to show. */
 async function resultFile(file, list, b) {
   const text = b.textContent, out = []; let none = 0; b.disabled = true; b.textContent = 'Preparing…';
   try {
     for (const [src, ...row] of list) { const pic = src ? await photoJpg(src) : null; if (!pic) none++; out.push([pic, ...row]); }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Sold Price', 'Base Price', 'Team'], out)); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Sold To (Team)', 'Sold Price', 'Base Price'], out, [30, 28, 14, 14])); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast('Final result downloaded: ' + list.length + ' player(s)' + (none === list.length ? ', none of them has a photo.' : none ? ', ' + none + ' of them had no photo.' : ' with photos.') + ' The file opens in Excel and Google Sheets.');
   } catch { toast('The file could not be made. Please try again.', true); }
   b.disabled = false; b.textContent = text;
