@@ -2120,13 +2120,13 @@ function zipStore(files) {
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
   return new Blob([...parts, ...dir, end.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-/** An Excel file with one sheet, which Google Sheets opens too. Each row starts with its picture ({ jpg: bytes, w, h }) or null; the other cells are text or numbers. */
+/** An Excel file with one sheet, which Google Sheets opens too. A cell is text, a number, or a picture ({ jpg: bytes, w, h }); the same picture object in many cells is stored once. */
 function xlsxFile(head, rows, wide = [30, 14, 14, 28]) {
   const enc = new TextEncoder(), XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', O = 'http://schemas.openxmlformats.org/', REL = O + 'officeDocument/2006/relationships', PKG = O + 'package/2006/relationships';
   const x = s => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cell = (v, r, c) => (typeof v === 'number' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}"><v>${v}</v></c>` : typeof v === 'string' && v !== '' ? `<c r="${String.fromCharCode(65 + c)}${r}" s="${r > 1 ? 2 : 1}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>` : '');
   const rels = list => XML + `<Relationships xmlns="${PKG}">${list.map(([id, type, to]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${to}"/>`).join('')}</Relationships>`;
-  const pics = rows.map((r, i) => [r[0], i]).filter(([p]) => p?.jpg), PX = 9525;
+  const pics = rows.flatMap((r, i) => r.map((v, c) => [v, i, c]).filter(([v]) => v?.jpg)), media = [...new Set(pics.map(p => p[0]))], PX = 9525;
   const files = [['[Content_Types].xml', XML + `<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${pics.length ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>`],
     ['_rels/.rels', rels([['rId1', 'officeDocument', 'xl/workbook.xml']])],
     ['xl/workbook.xml', XML + `<workbook xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheets><sheet name="Players" sheetId="1" r:id="rId1"/></sheets></workbook>`],
@@ -2135,12 +2135,12 @@ function xlsxFile(head, rows, wide = [30, 14, 14, 28]) {
     ['xl/worksheets/sheet1.xml', XML + `<worksheet xmlns="${O}spreadsheetml/2006/main" xmlns:r="${REL}"><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="13" customWidth="1"/>${wide.map((w, i) => `<col min="${i + 2}" max="${i + 2}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${head.map((v, c) => cell(v, 1, c)).join('')}</row>${rows.map((r, i) => `<row r="${i + 2}" ht="96" customHeight="1">${r.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${pics.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`]];
   if (pics.length) {
     files.push(['xl/worksheets/_rels/sheet1.xml.rels', rels([['rId1', 'drawing', '../drawings/drawing1.xml']])],
-      ['xl/drawings/drawing1.xml', XML + `<xdr:wsDr xmlns:xdr="${O}drawingml/2006/spreadsheetDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:r="${REL}">${pics.map(([p, i], n) => {
+      ['xl/drawings/drawing1.xml', XML + `<xdr:wsDr xmlns:xdr="${O}drawingml/2006/spreadsheetDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:r="${REL}">${pics.map(([p, i, c], n) => {
         const k = Math.min(80 / p.h, 84 / p.w), w = Math.round(p.w * k) * PX, h = Math.round(p.h * k) * PX; // fits inside its cell, in its own shape
-        return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${4 * PX}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX}</xdr:rowOff></xdr:from><xdr:to><xdr:col>0</xdr:col><xdr:colOff>${4 * PX + w}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX + h}</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Photo ${n + 1}" descr="${x(rows[i][1])}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`;
+        return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${c}</xdr:col><xdr:colOff>${4 * PX}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX}</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c}</xdr:col><xdr:colOff>${4 * PX + w}</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>${4 * PX + h}</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Photo ${n + 1}" descr="${x(rows[i][1])}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${media.indexOf(p) + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`;
       }).join('')}</xdr:wsDr>`],
-      ['xl/drawings/_rels/drawing1.xml.rels', rels(pics.map((p, n) => [`rId${n + 1}`, 'image', `../media/image${n + 1}.jpeg`]))],
-      ...pics.map(([p], n) => [`xl/media/image${n + 1}.jpeg`, p.jpg]));
+      ['xl/drawings/_rels/drawing1.xml.rels', rels(media.map((p, n) => [`rId${n + 1}`, 'image', `../media/image${n + 1}.jpeg`]))],
+      ...media.map((p, n) => [`xl/media/image${n + 1}.jpeg`, p.jpg]));
   }
   return zipStore(files.map(([n, d]) => [n, typeof d === 'string' ? enc.encode(d) : d]));
 }
@@ -2156,12 +2156,16 @@ async function photoJpg(src) {
     return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
   } catch { return null; }
 }
-/** The final result as an Excel file with photos. list: [photo address or nothing, player, team it was sold to, sold price, base price], in the order to show. */
+/** The final result as an Excel file with photos. list: [photo address or nothing, player, team logo address or nothing, team it was sold to, sold price, base price], in the order to show. */
 async function resultFile(file, list, b) {
-  const text = b.textContent, out = []; let none = 0; b.disabled = true; b.textContent = 'Preparing…';
+  const text = b.textContent, out = [], logos = new Map(); let none = 0; b.disabled = true; b.textContent = 'Preparing…';
   try {
-    for (const [src, ...row] of list) { const pic = src ? await photoJpg(src) : null; if (!pic) none++; out.push([pic, ...row]); }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Sold To (Team)', 'Sold Price', 'Base Price'], out, [30, 28, 14, 14])); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    for (const [src, name, logo, ...row] of list) {
+      const pic = src ? await photoJpg(src) : null; if (!pic) none++;
+      if (logo && !logos.has(logo)) logos.set(logo, await photoJpg(logo));
+      out.push([pic, name, logos.get(logo) || null, ...row]);
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Team Logo', 'Sold To (Team)', 'Sold Price', 'Base Price'], out, [30, 13, 28, 14, 14])); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast('Final result downloaded: ' + list.length + ' player(s)' + (none === list.length ? ', none of them has a photo.' : none ? ', ' + none + ' of them had no photo.' : ' with photos.') + ' The file opens in Excel and Google Sheets.');
   } catch { toast('The file could not be made. Please try again.', true); }
   b.disabled = false; b.textContent = text;
@@ -2508,8 +2512,8 @@ function pageResults(t) {
   ${unsold.length ? `<div class="card" style="margin-top:16px"><h2>Unsold (${unsold.length})</h2>${unsold.map(p => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>` : ''}`, t, 'results'));
   const fname = k => t.name.replace(/[^A-Za-z0-9]+/g, '-') + '-' + k + '.csv';
   $('#exF').onclick = e => resultFile(t.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-final-result', [
-    ...teams.flatMap(tm => t.players.filter(p => p.status === 'sold' && p.team === tm.id).sort((a, b) => !!b.icon - !!a.icon || b.price - a.price).map(p => [best(p), p.name + (p.icon ? ' (Icon player)' : ''), tm.name, p.price ?? '', p.base ?? ''])),
-    ...unsold.map(p => [best(p), p.name, 'Unsold', '', p.base ?? ''])], e.currentTarget);
+    ...teams.flatMap(tm => t.players.filter(p => p.status === 'sold' && p.team === tm.id).sort((a, b) => !!b.icon - !!a.icon || b.price - a.price).map(p => [best(p), p.name + (p.icon ? ' (Icon player)' : ''), tm.logo, tm.name, p.price ?? '', p.base ?? ''])),
+    ...unsold.map(p => [best(p), p.name, null, 'Unsold', '', p.base ?? ''])], e.currentTarget);
   $('#exS').onclick = () => {
     let out = '\uFEFF' + csvRow(['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price', 'Icon Player']) + '\n';
     t.players.filter(p => p.status === 'sold').sort((a, b) => a.team - b.team || b.price - a.price).forEach(p => out += csvRow([tname[p.team], p.name, cats[p.cat], p.role, p.city, p.phone, p.price, p.icon ? 'Yes' : '']) + '\n');
