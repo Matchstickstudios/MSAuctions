@@ -22,6 +22,8 @@ function initials(name) {
 /** Black or white, whichever is easier to read on this colour. */
 const inkOn = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), l = .2126 * r + .7152 * g + .0722 * b; return 1.05 / (l + .05) > (l + .05) / .059 ? '#FFF' : '#1F1713'; };
 /** A team's logo in front of its name. Nothing when the team has no logo. */
+/** The writing on the highest bidder's button: white on every colour except light ones such as yellow. */
+const inkBtn = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b < .5 ? '#FFF' : '#1F1713'; };
 const teamLogo = src => src ? `<img class="tl" src="${esc(src)}" alt="">` : '';
 function avatar(photo, name, cls = 'avatar') {
   return photo ? `<img class="${cls}" src="${esc(photo)}" alt="">` : `<span class="${cls}">${esc(initials(name))}</span>`;

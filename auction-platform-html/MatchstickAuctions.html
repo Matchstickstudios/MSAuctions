@@ -862,6 +862,8 @@ function stepFor(t, amt) { let step = 0; for (const r of slabs(t)) if (amt >= r.
 function nextBid(t) { return t.cur.team ? t.cur.bid + stepFor(t, t.cur.bid) : t.cur.bid; }
 /** Black or white, whichever is easier to read on this colour. */
 const inkOn = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), l = .2126 * r + .7152 * g + .0722 * b; return 1.05 / (l + .05) > (l + .05) / .059 ? '#FFF' : '#1F1713'; };
+/** The writing on the highest bidder's button: white on every colour except light ones such as yellow. */
+const inkBtn = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b < .5 ? '#FFF' : '#1F1713'; };
 /** A team's logo in front of its name. Nothing when the team has no logo. */
 const teamLogo = src => src ? `<img class="tl" src="${esc(src)}" alt="">` : '';
 /** The team's logo, or its short name on its colour. */
@@ -1141,23 +1143,24 @@ const joinUrl = (id, token) => appUrl('#/join/' + id + (token ? '/' + token : ''
    An auction is the same online under its "cid". SYNCED remembers, for this browser, which online save each auction came from. */
 const SYNCED = 'strikebid_online', BASE = 'strikebid_base_';
 /** Two devices changed one auction since the save they both know (base). Put both sets of changes together.
-    Throws when they cannot both be true, for example one player sold to two teams: then the organiser chooses. */
-function mergeSaves(base, mine, theirs) {
+    When both cannot be true, for example one player sold to two teams, it throws. With soft, the change that was saved online first wins instead,
+    and it throws only when the result would break the rules of the auction. */
+function mergeSaves(base, mine, theirs, soft = false) {
   const sorted = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x)), same = (a, b) => sorted(a) === sorted(b);
-  const no = () => { throw new Error('Both changed'); }, one = (b, m, t) => (same(m, b) || same(m, t) ? t : same(t, b) ? m : no());
+  const no = () => { throw new Error('Both changed'); }, one = (b, m, t) => (same(m, b) || same(m, t) ? t : same(t, b) ? m : soft ? t : no());
   const fields = (b, m, t, special = {}) => { const o = {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = (special[k] || one)(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
   const sale = p => ['status', 'team', 'price', 'icon'].map(k => p[k] ?? null);
   // A deleted one stays deleted, except a player who was sold or changed team on the other device in the meantime.
   const list = (b = [], m = [], t = []) => {
-    const at = l => new Map(l.map(x => [x.id, x])), B = at(b), M = at(m), here = at(t), gone = (x, was) => { if (!same(sale(x), sale(was))) no(); };
-    return [...t.flatMap(x => { const y = M.get(x.id), z = B.get(x.id); if (!z) return y && !same(x, y) ? no() : [x]; if (!y) return gone(x, z) || []; return [fields(z, y, x)]; }),
-      ...m.filter(y => { if (here.has(y.id)) return false; const z = B.get(y.id); if (z) gone(y, z); return !z; })];
+    const at = l => new Map(l.map(x => [x.id, x])), B = at(b), M = at(m), here = at(t), gone = (x, was) => (same(sale(x), sale(was)) ? false : soft || no()); // true: sold or moved elsewhere in the meantime, so it stays
+    return [...t.flatMap(x => { const y = M.get(x.id), z = B.get(x.id); if (!z) return y && !same(x, y) && !soft ? no() : [x]; if (!y) return gone(x, z) ? [x] : []; return [fields(z, y, x)]; }),
+      ...m.filter(y => { if (here.has(y.id)) return false; const z = B.get(y.id); return z ? gone(y, z) : true; })];
   };
   const bids = (b = [], m = [], t = []) => { const of = (l, id) => l.filter(x => x.pid === id); return [...new Set([...t, ...m].map(x => x.pid))].flatMap(id => one(of(b, id), of(m, id), of(t, id))); };
   // Only one player can be on stage. A device that is bidding goes first; what was sold is kept with the players.
-  const stage = (b, m, t) => { try { return one(b, m, t); } catch { const on = [m, t].filter(c => c.status === 'bidding'); return on.length > 1 ? no() : on[0] || { pid: null, bid: 0, team: null, status: 'idle' }; } };
+  const stage = (b, m, t) => { try { return one(b, m, t); } catch { const on = [m, t].filter(c => c.status === 'bidding'); return on.length > 1 ? (soft ? t : no()) : on[0] || { pid: null, bid: 0, team: null, status: 'idle' }; } };
   const o = fields(base, mine, theirs, { teams: list, players: list, cats: list, bids, cur: stage, v: (b, m, t) => Math.max(m || 0, t || 0) + 1 });
-  const seen = new Set(); o.players = o.players.filter(p => { if (!p.signup || !seen.has(p.signup)) { seen.add(p.signup); return true; } return p.status === 'available' && o.cur.pid !== p.id ? false : no(); }); // the same sign-up approved on both
+  const seen = new Set(); o.players = o.players.filter(p => { if (!p.signup || !seen.has(p.signup)) { seen.add(p.signup); return true; } return p.status === 'available' && o.cur.pid !== p.id ? false : soft || no(); }); // the same sign-up approved on both
   // The result must follow the rules of an auction.
   const cats = new Set(o.cats.map(x => x.id)), teams = new Set(o.teams.map(x => x.id)), who = new Map(o.players.map(x => [x.id, x]));
   o.players.forEach(p => { if (p.cat && !cats.has(p.cat)) p.cat = null; if (p.team && !teams.has(p.team)) no(); });
@@ -1241,8 +1244,12 @@ const Net = {
     const got = await me('open', { doc: cid }); let both = null;
     if (changed && !force && !untouched) {
       if (this.mark(got.data) === p.mark) { this.setBase(cid, got.rev, p.data); return void this.keep(x => { x.docs[cid] = { rev: got.rev, mark: p.mark, pics: [...p.pics.values()] }; }); } // both are the same
-      const base = was && this.getBase(cid, was.rev); if (base) try { both = JSON.stringify(mergeSaves(base, JSON.parse(p.data), JSON.parse(got.data))); } catch { /* the organiser chooses */ }
-      if (!both) { this.clash.add(cid); return this.refresh(); }
+      // Both changed: put the changes together. Where both cannot be true, what was saved online first wins, so every device ends up the same.
+      const base = was && this.getBase(cid, was.rev), M = JSON.parse(p.data), O = JSON.parse(got.data); let lost = !base;
+      if (base) try { both = JSON.stringify(mergeSaves(base, M, O)); } catch { lost = true; }
+      if (!both) try { both = JSON.stringify(mergeSaves(base || { teams: [], players: [], cats: [], bids: [] }, M, O, true)); } catch { /* the online save is used as it is */ }
+      if (both === got.data) both = null;
+      if (lost) toast(`${mine.name} was also changed on another device. Where both changed the same thing, the other device's change is kept.`);
     }
     const data = both || got.data, ids = [...new Set([...got.data.matchAll(/"pic:([0-9a-f]{32})"/g)].map(x => x[1]))], have = new Map(p ? [...p.pics].map(([v, i]) => [i, v]) : []);
     const need = ids.filter(i => !have.has(i));
@@ -2426,7 +2433,7 @@ function pageControl(t) {
   function drawTeams() {
     const s = last, bidding = live(), amt = bar.amount(), low = !!bar.why();
     $('#teamBids').innerHTML = s.teams.length ? s.teams.map((tm, i) => { const lead = s.leader && s.leader.id === tm.id, can = bidding && !lead && !low && tm.maxBid >= amt;
-      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)};--ink:${inkOn(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}>${i < 10 ? `<kbd aria-hidden="true">${(i + 1) % 10}</kbd>` : ''}<b>${teamLogo(tm.logo)}${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slotsLeft <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slotsLeft}</small><small>Max bid ${money(tm.maxBid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (t.purse || 1) * 100))}%"><i></i></span></button>`; }).join('')
+      return `<button class="team-btn ${lead ? 'leading' : ''}" style="--c:${esc(tm.color)};--ink:${inkBtn(tm.color)}" data-team="${tm.id}" ${can ? '' : 'disabled'}><b>${teamLogo(tm.logo)}${esc(tm.name)}</b><span class="go">${lead ? 'Highest bid' : can ? 'Bid ' + money(amt) : low ? 'Check the amount' : tm.slotsLeft <= 0 ? 'Squad is full' : 'Cannot bid more'}</span><small>${money(tm.remaining)} left · ${tm.count}/${tm.count + tm.slotsLeft}</small><small>Max bid ${money(tm.maxBid)}</small><span class="hp" style="--p:${Math.max(0, Math.min(100, tm.remaining / (t.purse || 1) * 100))}%"><i></i></span></button>`; }).join('')
       : `<p class="muted">Add teams first on the <a href="#/t/${t.id}/teams">Teams</a> page.</p>`;
   }
   function drawPool() {

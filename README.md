@@ -61,7 +61,7 @@ photos and bids, saves online by itself, and the same auctions show on every dev
 
 - Each auction is also kept in the browser, so bidding goes on without internet. The top of the page shows **Not online**, and the changes are sent when the internet is back.
 - What you add, change or delete on one device shows on the others within a few seconds (up to 20 seconds on a page nobody has used for 10 minutes).
-- Changes made on two devices at the same time are put together. Only when both cannot be true, such as one player sold to two teams, you choose which version to keep.
+- Changes made on two devices at the same time are put together. When both cannot be true, such as one player sold to two teams, the change that was saved online first is kept on every device, and a message says so.
 - The last 20 saves of each auction stay in the `saves` table. Deleting an auction deletes them and its photos.
 - Without a login, everything stays in that browser only, as before.
 - After updating `index.js`, upload the function again (step 2) before publishing the page. The first login adds the new tables.
