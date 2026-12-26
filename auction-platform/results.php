@@ -51,7 +51,8 @@ if (!$teams) { ?>
 <div class="row between noprint" style="margin-bottom:16px">
   <h2 style="margin:0">Squads</h2>
   <div class="row">
-    <a class="btn btn-sm" href="?t=<?= $id ?>&export=squads">⬇ Download squads (Excel)</a>
+    <button class="btn btn-sm" type="button" id="exF">⬇ Final result with photos</button>
+    <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&export=squads">⬇ Download squads (Excel)</a>
     <a class="btn btn-sm btn-ghost" href="?t=<?= $id ?>&export=players">⬇ All players (Excel)</a>
     <button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button>
   </div>
@@ -74,4 +75,13 @@ if (!$teams) { ?>
 <div class="card" style="margin-top:16px"><h2>Unsold (<?= count($unsold) ?>)</h2>
   <?php foreach ($unsold as $p): ?><span class="chip"><?= e($p['name']) ?></span><?php endforeach; ?></div>
 <?php endif;
+$final = [];
+foreach ($teams as $tm) foreach ($byTeam[(int)$tm['id']] ?? [] as $p)
+    $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'] . ($p['is_icon'] ? ' (Icon player)' : ''), $p['sold_price'] === null ? '' : (int)$p['sold_price'], (int)$p['base_price'], $tm['name']];
+foreach ($unsold as $p) $final[] = [$p['photo'] ? url($p['photo']) : '', $p['name'], '', (int)$p['base_price'], 'Unsold'];
+?>
+<script>
+document.getElementById('exF').onclick = e => resultFile(<?= json_encode(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $t['name']), '-') . '-final-result') ?>, <?= json_encode($final, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>, e.currentTarget);
+</script>
+<?php
 page_footer();

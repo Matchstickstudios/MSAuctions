@@ -366,6 +366,16 @@ async function photoJpg(src) {
     return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
   } catch { return null; }
 }
+/** The final result as an Excel file with photos. list: [photo address or nothing, player, sold price, base price, team], in the order to show. */
+async function resultFile(file, list, b) {
+  const text = b.textContent, out = []; let none = 0; b.disabled = true; b.textContent = 'Preparing…';
+  try {
+    for (const [src, ...row] of list) { const pic = src ? await photoJpg(src) : null; if (!pic) none++; out.push([pic, ...row]); }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Sold Price', 'Base Price', 'Team'], out)); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Final result downloaded: ' + list.length + ' player(s)' + (none === list.length ? ', none of them has a photo.' : none ? ', ' + none + ' of them had no photo.' : ' with photos.') + ' The file opens in Excel and Google Sheets.');
+  } catch { toast('The file could not be made. Please try again.', true); }
+  b.disabled = false; b.textContent = text;
+}
 /** Players list: tick players, then download them or put them in Google Sheets. Each tick box holds its row (name, base price, sold price, team) in data-row. */
 function pickTools(sel = null) {
   const all = $('#pkAll'), boxes = $$('.pk'); if (!all) return;

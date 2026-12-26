@@ -17,6 +17,7 @@ There are two versions in this repo:
 - Archive a player instead of deleting: they leave the auction but keep all their details in the **Archived** tab, and one click brings them back
 - Delete a player for good with the **Delete** button in the Players section. If they are already in a team, they leave its squad and the money goes back to the team
 - In **Players**, tick players (or **Select all**) and press **Download with photos** to get an Excel file with their photo, name, base price, sold price and team (in Google Sheets: File > Import > Upload). **Open in Google Sheets** pastes the same list without photos.
+- In **Results**, press **Final result with photos** to get one Excel file of every team's players with photo, sold price and base price, followed by the unsold players.
 - The live auction popup and the big screen show each photo as the player sent it in the sign-up form (standalone app: while logged in; the browser itself keeps a small copy of each photo, to have room for every player).
 - Works like an app on a phone: tabs at the bottom, popups from the bottom, and **Install app** when it is opened from a web address
 - **Try a sample auction**: one click fills an auction with made-up teams, players and sign-ups, so every feature can be tested safely

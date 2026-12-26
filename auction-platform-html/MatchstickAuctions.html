@@ -2156,6 +2156,16 @@ async function photoJpg(src) {
     return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
   } catch { return null; }
 }
+/** The final result as an Excel file with photos. list: [photo address or nothing, player, sold price, base price, team], in the order to show. */
+async function resultFile(file, list, b) {
+  const text = b.textContent, out = []; let none = 0; b.disabled = true; b.textContent = 'Preparing…';
+  try {
+    for (const [src, ...row] of list) { const pic = src ? await photoJpg(src) : null; if (!pic) none++; out.push([pic, ...row]); }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxFile(['Photo', 'Player', 'Sold Price', 'Base Price', 'Team'], out)); a.download = file + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Final result downloaded: ' + list.length + ' player(s)' + (none === list.length ? ', none of them has a photo.' : none ? ', ' + none + ' of them had no photo.' : ' with photos.') + ' The file opens in Excel and Google Sheets.');
+  } catch { toast('The file could not be made. Please try again.', true); }
+  b.disabled = false; b.textContent = text;
+}
 /** Players list: tick players, then download them or put them in Google Sheets. Each tick box holds its row (name, base price, sold price, team) in data-row. */
 function pickTools(sel = null) {
   const all = $('#pkAll'), boxes = $$('.pk'); if (!all) return;
@@ -2490,13 +2500,16 @@ function pageResults(t) {
   const unsold = t.players.filter(p => p.status === 'unsold');
   if (!teams.length) return render(shell(`<div class="card nextup"><div><h2>No results yet</h2><p class="muted">Each team's squad appears here once players are sold.</p></div><a class="btn btn-lg" href="#/t/${t.id}/teams">Add teams →</a></div>`, t, 'results'));
   render(shell(`<div class="row between noprint" style="margin-bottom:16px"><h2 style="margin:0">Squads</h2>
-    <div class="row"><button class="btn btn-sm" id="exS">⬇ Download squads (Excel)</button><button class="btn btn-sm btn-ghost" id="exP">⬇ All players (Excel)</button><button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button></div></div>
+    <div class="row"><button class="btn btn-sm" id="exF">⬇ Final result with photos</button><button class="btn btn-sm btn-ghost" id="exS">⬇ Download squads (Excel)</button><button class="btn btn-sm btn-ghost" id="exP">⬇ All players (Excel)</button><button class="btn btn-sm btn-ghost" onclick="print()">🖨 Print</button></div></div>
   <div class="grid g3">${teams.map(tm => { const sq = t.players.filter(p => p.status === 'sold' && p.team === tm.id).sort((a, b) => !!b.icon - !!a.icon || b.price - a.price);
     return `<div class="card" style="border-top:4px solid ${esc(tm.color)}"><div class="row between" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;min-width:0">${teamPic(tm)}<h3 style="margin:0">${esc(tm.name)}</h3></div><span class="chip">${tm.count} players</span></div>
       <p class="muted small">Spent ${money(tm.spent)} · Left ${money(tm.remaining)}</p>
       ${sq.map(p => `<div class="pool-item">${avatar(p.photo, p.name)}<div class="grow"><b>${esc(p.name)}</b><div class="muted small">${esc(p.role || '')}</div></div><b>${soldText(p)}</b></div>`).join('') || '<p class="muted small">No players yet.</p>'}</div>`; }).join('')}</div>
   ${unsold.length ? `<div class="card" style="margin-top:16px"><h2>Unsold (${unsold.length})</h2>${unsold.map(p => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>` : ''}`, t, 'results'));
   const fname = k => t.name.replace(/[^A-Za-z0-9]+/g, '-') + '-' + k + '.csv';
+  $('#exF').onclick = e => resultFile(t.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-final-result', [
+    ...teams.flatMap(tm => t.players.filter(p => p.status === 'sold' && p.team === tm.id).sort((a, b) => !!b.icon - !!a.icon || b.price - a.price).map(p => [best(p), p.name + (p.icon ? ' (Icon player)' : ''), p.price ?? '', p.base ?? '', tm.name])),
+    ...unsold.map(p => [best(p), p.name, '', p.base ?? '', 'Unsold'])], e.currentTarget);
   $('#exS').onclick = () => {
     let out = '\uFEFF' + csvRow(['Team', 'Player', 'Category', 'Role', 'City', 'Phone', 'Sold Price', 'Icon Player']) + '\n';
     t.players.filter(p => p.status === 'sold').sort((a, b) => a.team - b.team || b.price - a.price).forEach(p => out += csvRow([tname[p.team], p.name, cats[p.cat], p.role, p.city, p.phone, p.price, p.icon ? 'Yes' : '']) + '\n');
